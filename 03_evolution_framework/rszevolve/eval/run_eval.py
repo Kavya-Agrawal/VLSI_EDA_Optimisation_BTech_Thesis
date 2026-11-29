@@ -154,7 +154,7 @@ def run_one(binary: Path, design: Design, variant: str, out_dir: Path, knobs: Kn
 
 def run_suite(binary: Path, design_keys: list[str], variant: str, out_root: Path, knobs: Knobs, *,
               replicates: int = 1, **kw) -> list[EvalRun]:
-    runs: list[EvalRun] = []
+    jobs = []
     for key in design_keys:
         try:
             d = load_design(key)
@@ -165,7 +165,17 @@ def run_suite(binary: Path, design_keys: list[str], variant: str, out_root: Path
             log(f"skip {key}/{variant}: checkpoint or sdc missing")
             continue
         for r in range(replicates):
-            runs.append(run_one(binary, d, variant, out_root / key.replace("/", "__") / f"{variant}_r{r}", knobs, replicate=r, **kw))
+            jobs.append((d, r))
+    # Designs are independent OpenROAD processes (mostly single-threaded), so run them in parallel.
+    # Results are identical to sequential runs; only wall time changes. EVAL_JOBS=1 restores sequential.
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+    workers = max(1, min(len(jobs), int(os.environ.get("EVAL_JOBS", "4"))))
+    def _one(job):
+        d, r = job
+        return run_one(binary, d, variant, out_root / d.key.replace("/", "__") / f"{variant}_r{r}", knobs, replicate=r, **kw)
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        runs: list[EvalRun] = list(ex.map(_one, jobs))
     write_json(out_root / "runs.json", [{k: (str(v) if isinstance(v, Path) else v) for k, v in vars(x).items() if k != "metrics"} | {"post": x.post, "pre": x.pre} for x in runs])
     return runs
 
