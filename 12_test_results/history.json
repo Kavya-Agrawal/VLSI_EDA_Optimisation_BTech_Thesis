@@ -1,0 +1,67 @@
+[
+  {
+    "champion_iteration": 13,
+    "score": 0.00046830951064417314,
+    "per_design": {
+      "asap7/ibex": {
+        "score": 0.0005444821771091638,
+        "wns_cand": -100.11447266791365,
+        "wns_ref": -100.95724296927415,
+        "tns_cand": -77830.2652105976,
+        "tns_ref": -78044.63595483301,
+        "d_wns_ns": 0.8427703013605026,
+        "d_tns_ns": 214.37074423540616,
+        "d_wns_pct_period": 0.104045716217346,
+        "d_tns_pct": 0.2746771019080281,
+        "hold_cand": 17.33108108401136,
+        "hold_ref": 17.33108108401136,
+        "drv_cand": 0.0,
+        "drv_ref": 0.0,
+        "area_cand": 2449.046299091151,
+        "area_ref": 2449.060954035076,
+        "placement_violations": 0.0,
+        "deterministic": true
+      },
+      "nangate45/dynamic_node": {
+        "score": 0.00011719944812306725,
+        "wns_cand": -0.22347979654940453,
+        "wns_ref": -0.2240152571293251,
+        "tns_cand": -16.88486731557724,
+        "tns_ref": -17.24150826466696,
+        "d_wns_ns": 0.0005354605799205714,
+        "d_tns_ns": 0.3566409490897229,
+        "d_wns_pct_period": 0.020594637689252744,
+        "d_tns_pct": 2.0685020336682927,
+        "hold_cand": 0.10336706089207089,
+        "hold_ref": 0.10336706089207089,
+        "drv_cand": 0.0,
+        "drv_ref": 0.0,
+        "area_cand": 25350.864518713934,
+        "area_ref": 25313.623197575907,
+        "placement_violations": 0.0,
+        "deterministic": true
+      },
+      "nangate45/tinyRocket": {
+        "score": 0.0007432469067002883,
+        "wns_cand": -0.1009069523166969,
+        "wns_ref": -0.10235879100706002,
+        "tns_cand": -31.792976262653905,
+        "tns_ref": -34.60163808971024,
+        "d_wns_ns": 0.0014518386903631247,
+        "d_tns_ns": 2.808661827056337,
+        "d_wns_pct_period": 0.1209865575302604,
+        "d_tns_pct": 8.11713543669359,
+        "hold_cand": 0.05975453634365134,
+        "hold_ref": 0.05975453634365134,
+        "drv_cand": 0.0,
+        "drv_ref": 0.0,
+        "area_cand": 53407.47932791601,
+        "area_ref": 53370.50623666073,
+        "placement_violations": 0.0,
+        "deterministic": true
+      }
+    },
+    "reasons": [],
+    "when": "2026-11-29T21:45:25Z"
+  }
+]

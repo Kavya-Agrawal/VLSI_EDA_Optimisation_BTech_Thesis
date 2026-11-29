@@ -1,0 +1,53 @@
+{
+  "clock_period_ns": 2.6,
+  "endpoints": 4821,
+  "repair_args": "-setup -repair_tns 100 -verbose",
+  "repair_ms": 24023,
+  "placement_violations": 0,
+  "pre": {
+    "wns_setup": -0.23777541719684445,
+    "tns_setup": -13.48592298227229,
+    "wns_hold": 0.1033631126613279,
+    "tns_hold": 0.0,
+    "setup_violations": 324,
+    "hold_violations": 0,
+    "instances": 12998,
+    "pins": 44296,
+    "area_um2": 24532.116782438607,
+    "util": 0.4566547831253715,
+    "buffers": 2769,
+    "drv_slew": 0,
+    "drv_cap": 0,
+    "drv_fanout": 0
+  },
+  "post": {
+    "wns_setup": -0.22347979654940453,
+    "tns_setup": -16.88486731557724,
+    "wns_hold": 0.10336706089207089,
+    "tns_hold": 0.0,
+    "setup_violations": 326,
+    "hold_violations": 0,
+    "instances": 13062,
+    "pins": 44424,
+    "area_um2": 25350.864518713934,
+    "util": 0.47189542483660046,
+    "buffers": 2831,
+    "drv_slew": 0,
+    "drv_cap": 0,
+    "drv_fanout": 0
+  },
+  "evolve_counters": {
+    "bottleneck_rounds": 5,
+    "bottleneck_drivers_ranked": 6145,
+    "bottleneck_trials": 394,
+    "bottleneck_kept": 24,
+    "bottleneck_rejected_wns": 11,
+    "bottleneck_rejected_tns": 146
+  },
+  "repair_stats": {
+    "buffers_removed": 3,
+    "resized": 512,
+    "pins_swapped": 70,
+    "cloned": 16
+  }
+}
