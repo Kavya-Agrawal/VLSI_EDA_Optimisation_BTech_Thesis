@@ -83,7 +83,9 @@ def _provider_order(call: AgentCall) -> list[str]:
     providers = [p for p in configured if p in KNOWN_PROVIDERS]
     if not providers:
         providers = list(KNOWN_PROVIDERS)
-    if call.resume_session and ":" in call.resume_session:
+    # A per-role order is an explicit cost policy (e.g. fixes on Codex); do not let a resumable Claude
+    # session override it. Without a role order, prefer the provider that owns the session.
+    if call.resume_session and ":" in call.resume_session and not role_env:
         current = call.resume_session.split(":", 1)[0]
         if current in providers:
             providers = [current] + [p for p in providers if p != current]
