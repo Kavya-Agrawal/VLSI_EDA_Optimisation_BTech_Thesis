@@ -32,6 +32,11 @@ def _clusters() -> dict[str, Any]:
 
 
 def _code_map(clusters: dict[str, Any]) -> str:
+    try:
+        from ..context.graph_context import ensure as _graph_ensure
+        graph = _graph_ensure()
+    except Exception:
+        graph = {}
     sections: list[str] = []
     for name, spec in clusters.items():
         editable = [str(path) for path in spec.get("editable", [])]
@@ -39,7 +44,8 @@ def _code_map(clusters: dict[str, Any]) -> str:
         sections.append(f"## {name}\nDecision: {spec.get('question', '')}\n"
                         f"Editable implementation surface ({len(editable)} files): {', '.join(editable)}\n"
                         f"Key read-only dependencies: {', '.join(readonly[:30]) or '(none mapped)'}\n"
-                        f"Mapped regression tests: {len(spec.get('tests', []))}")
+                        f"Mapped regression tests: {len(spec.get('tests', []))}\n"
+                        f"Graph (Graphify): {graph.get(name, '(no graph context)')}")
     return "\n\n".join(sections)
 
 
@@ -93,7 +99,7 @@ def plan(iteration: int, knobs: Knobs, *, feedback: str, tier: str, designs: lis
     for k, v in {"ITERATION": str(iteration), "CHAMPION_SUMMARY": champ_summary, "TIER": tier, "DESIGNS": ", ".join(designs),
                  "BUDGET": budget_summary, "CLUSTERS": ", ".join(f"`{c}` ({v['question'][:60]}...)" for c, v in clusters.items()),
                  "FEEDBACK": feedback or "(first iteration: no candidate feedback yet; use 05_baseline_results/SUMMARY.md)",
-                 "KNOWLEDGE": "\n\n".join(f"--- {k}.md ---\n{v[:6000]}" for k, v in know.items() if k in ("rulebase", "lessons", "dead_ends")),
+                 "KNOWLEDGE": "\n\n".join(f"--- {k}.md ---\n{v[-6000:]}" for k, v in know.items() if k in ("rulebase", "lessons", "dead_ends", "near_misses")),
                  "LEDGER": ledger_tail, "EXPERIENCE": experience, "CODE_MAP": _code_map(clusters),
                  "REPAIR_STATS": _repair_stats(knobs, designs)}.items():
         prompt = prompt.replace("{{" + k + "}}", v)

@@ -271,3 +271,24 @@ def promote_champion(candidate_rsz: Path, iteration: int, candidate_results_dir:
     import subprocess
     diff = subprocess.run(["diff", "-ruN", str(PATHS.rsz_snapshot), str(champ)], capture_output=True, text=True).stdout
     write_text(PATHS.evolved / "champion.patch", diff)
+
+
+# ----------------------------------------------------------------------------- near misses (partial wins)
+
+def record_near_miss(iteration: int, cluster: str, title: str, per_design: dict, candidate_dir: str, min_gain: float) -> bool:
+    """Keep rejected candidates that clearly won on at least one design, so later plans can recombine them."""
+    wins = {k: v["score"] for k, v in per_design.items() if v.get("score", 0) >= min_gain}
+    if not wins:
+        return False
+    ensure_knowledge_files()
+    p = PATHS.knowledge / "near_misses.md"
+    if not p.exists():
+        write_text(p, "# Near misses (rejected overall, but won on some designs)\n\n"
+                      "Candidates here improved at least one design versus the champion of their time. Their patches are\n"
+                      "available to borrow mechanisms from; gate any borrowed behaviour by measurable netlist/timing features,\n"
+                      "never by design names.\n")
+    cells = ", ".join(f"{k.split('/')[-1]} {v['score']*1e4:+.1f}e-4" for k, v in per_design.items())
+    with p.open("a") as f:
+        f.write(f"\n## iteration {iteration} ({cluster}): {title[:120]}\n- per design vs champion: {cells}\n"
+                f"- won on: {', '.join(k.split('/')[-1] for k in wins)}\n- patch: `{candidate_dir}/candidate.patch`\n")
+    return True

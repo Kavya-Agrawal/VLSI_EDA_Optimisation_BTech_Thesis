@@ -134,6 +134,18 @@ def run_iteration(iteration: int, tier: str, designs: list[str], knobs: Knobs, b
         return _finish(iteration, tag, h, cr, None, verdict, log_dir, t0, "build_failed")
     ce = evaluate(cr.rsz_dir, knobs, tier=tier, replicates=replicates, tag=tag, skip_build=True, design_keys=designs)
     mark("evaluated", accepted=ce.accepted, score=ce.vs_champion.score)
+    if any(r.startswith("new logic never fired") for r in ce.vs_champion.reasons) and knobs.applicability_repairs > 0:
+        counters_txt = (ce.out_dir / "evolve_counters.json").read_text() if (ce.out_dir / "evolve_counters.json").exists() else ""
+        log("new logic never applied; one applicability repair round (fix provider order) then re-evaluate")
+        cr2 = coder_mod.fix_applicability(cr, counters_txt, knobs, log_dir=log_dir)
+        budget.charge(role="coder:fix", iteration=iteration, result=cr2.raw)
+        build2 = build_candidate(cr2.rsz_dir, knobs, tag=f"{tag}_applic")
+        if build2.ok:
+            cr = cr2
+            ce = evaluate(cr.rsz_dir, knobs, tier=tier, replicates=replicates, tag=tag, skip_build=True, design_keys=designs)
+            mark("re_evaluated_after_applicability_fix", accepted=ce.accepted, score=ce.vs_champion.score)
+        else:
+            mark("applicability_fix_build_failed")
 
     # 6. evaluator agent feedback
     fb_md, fb_js = make_feedback(iteration, tag, h.cluster, h.hypothesis, ce, knobs, log_dir=log_dir)
@@ -144,6 +156,10 @@ def run_iteration(iteration: int, tier: str, designs: list[str], knobs: Knobs, b
     if ce.accepted:
         promote_champion(cr.rsz_dir, iteration, ce.out_dir, ce.vs_baseline.score, h.hypothesis)
         log(f"iteration {iteration}: NEW CHAMPION (score vs champion {ce.vs_champion.score:+.5f}, vs baseline {ce.vs_baseline.score:+.5f})")
+    if not ce.accepted and ce.vs_champion.per_design:
+        from .knowledge.ledger import record_near_miss
+        if record_near_miss(iteration, h.cluster, h.title, ce.vs_champion.per_design, str(cr.rsz_dir.parent), knobs.near_miss_min_gain):
+            log(f"iteration {iteration}: recorded as near miss (won on some designs)")
     if fb_js.get("lesson"):
         append_section("lessons.md", f"iteration {iteration} ({h.cluster})", str(fb_js["lesson"]))
     if fb_js.get("dead_end"):

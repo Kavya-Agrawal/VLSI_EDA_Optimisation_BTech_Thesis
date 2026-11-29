@@ -146,7 +146,8 @@ class Knobs:
     planner_max_turns: int = 30
     coder_max_turns: int = 80
     evaluator_max_turns: int = 20
-    repair_attempts: int = 3                   # compile-error fix rounds per candidate
+    repair_attempts: int = 3
+    applicability_repairs: int = 1             # rounds to make a never-applied mechanism act (fix provider order)                   # compile-error fix rounds per candidate
     # evaluation
     repair_timing_args: str = "-setup -repair_tns 100 -verbose"
     eval_timeout_s: int = 1800
@@ -157,6 +158,8 @@ class Knobs:
     # acceptance
     min_score_gain: float = 0.002              # paired score must beat champion by this much
     hold_wns_tolerance_ns: float = 0.005
+    max_design_regression: float = 0.0005      # any single design may lose at most this score vs champion
+    near_miss_min_gain: float = 0.0002         # per-design gain that earns a place in near_misses.md
     drv_tolerance: int = 0                     # extra DRV violations allowed vs champion
     area_tolerance_pct: float = 10.0           # candidate may grow area by at most this %
     # unit tests (bazel targets, pass/fail) and smoke tcl tests (must not crash/error)

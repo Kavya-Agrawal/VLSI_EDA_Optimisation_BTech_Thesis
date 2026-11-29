@@ -27,6 +27,14 @@ class CodeResult:
     raw: dict[str, Any]
 
 
+def _graph_md(cluster: str) -> str:
+    try:
+        from ..context.graph_context import cluster_markdown
+        return cluster_markdown(cluster)[:12000]
+    except Exception as e:  # graph context is advisory; never block coding on it
+        return f"(graph context unavailable: {e})"
+
+
 def new_candidate_dir(iteration: int, cluster: str) -> Path:
     cand = PATHS.candidates / f"{iteration:04d}_{cluster}"
     if cand.exists():
@@ -93,7 +101,7 @@ def code(iteration: int, h: Hypothesis, knobs: Knobs, *, log_dir: Path, budget_c
     rsz = cand / "rsz"
     c, dossier, contract, editable = _cluster_pack(h.cluster)
     prompt = (PATHS.prompts / "coder.md").read_text()
-    for k, v in {"CLUSTER": h.cluster, "HYPOTHESIS": f"**{h.title}**\n\n{h.hypothesis}\n\nSuggested files: {', '.join(h.files)}\nSuccess criteria: {h.success_criteria}\nRisk: {h.risk}",
+    for k, v in {"GRAPH": _graph_md(h.cluster), "CLUSTER": h.cluster, "HYPOTHESIS": f"**{h.title}**\n\n{h.hypothesis}\n\nSuggested files: {', '.join(h.files)}\nSuccess criteria: {h.success_criteria}\nRisk: {h.risk}",
                  "DOSSIER": dossier[:60000], "EDITABLE": editable, "READONLY": ", ".join(c.get("readonly_context", [])), "EVAL_CONTRACT": contract}.items():
         prompt = prompt.replace("{{" + k + "}}", v)
     call = AgentCall(role=f"coder:{h.cluster}", prompt=prompt, cwd=rsz, model=knobs.coder_model, max_turns=knobs.coder_max_turns,
@@ -127,3 +135,9 @@ def fix(cr: CodeResult, diagnostics: str, knobs: Knobs, *, log_dir: Path, attemp
     write_text(cr.rsz_dir.parent / "candidate.patch", patch)
     return CodeResult(cr.rsz_dir, res.session_id or cr.session_id, [str(f) for f in js.get("files_changed", [])] or cr.files_changed,
                       str(js.get("summary", cr.summary)), patch, res.raw)
+
+
+def fix_applicability(cr: CodeResult, counters_txt: str, knobs: Knobs, *, log_dir: Path) -> CodeResult:
+    """One cheap round (fix-role provider order, Codex first) to make an inapplicable mechanism actually act."""
+    diag = (PATHS.prompts / "coder_applicability.md").read_text().replace("{{COUNTERS}}", counters_txt[:6000])
+    return fix(cr, diag, knobs, log_dir=log_dir, attempt=90)

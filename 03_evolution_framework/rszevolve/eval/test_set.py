@@ -40,6 +40,8 @@ def test_champion(knobs: Knobs, replicates: int = 1) -> int:
     if not br.ok:
         log("champion build failed:\n" + br.diagnostics()); return 1
     binary = PATHS.build / "bin" / f"openroad_champion_{it:04d}"
+    if binary.exists():
+        binary.chmod(0o755); binary.unlink()
     shutil.copy2(PATHS.openroad_evolved, binary)
     out = TEST_ROOT / f"champion_{it:04d}"
     runs = run_suite(binary, list(base), knobs.sdc_variant, out / "runs", knobs, replicates=replicates)

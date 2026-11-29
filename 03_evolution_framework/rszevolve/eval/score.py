@@ -73,6 +73,11 @@ def judge(cand_agg: dict[str, dict[str, Any]], ref_agg: dict[str, dict[str, Any]
     if not scores:
         return Verdict(False, 0.0, reasons or ["no design could be compared"], per)
     total = sum(scores) / len(scores)
+    worst = min(per.values(), key=lambda d: d["score"]) if per else None
+    if require_gain and worst is not None and worst["score"] < -knobs.max_design_regression:
+        wk = min(per, key=lambda k: per[k]["score"])
+        reasons.append(f"{wk}: regresses {worst['score']:+.5f} vs reference (limit -{knobs.max_design_regression}); "
+                       "trade-offs that win on one design and lose on another tend not to generalise")
     if require_gain and total < knobs.min_score_gain:
         reasons.append(f"score {total:+.5f} below required gain {knobs.min_score_gain:+.5f}")
     return Verdict(not reasons, total, reasons, per)

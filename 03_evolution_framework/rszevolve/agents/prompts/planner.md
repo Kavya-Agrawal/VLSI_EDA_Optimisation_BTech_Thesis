@@ -28,6 +28,12 @@ Hard rules:
   under ~5 % of the relevant moves on aes and ibex, choose a bigger idea.
 - **No retreat.** After a rejection, do not propose a narrower variant of the same idea. Either change paradigm or
   change cluster. Rotate clusters: do not choose the same cluster more than twice in a row.
+- **Recombine partial wins.** `near_misses.md` lists rejected candidates that clearly won on some designs, with
+  their patch paths. A strong plan may port such a mechanism onto the champion and decide *when* to apply it from
+  measurable features (fanout distribution, logic depth, slack histogram, share of endpoints on shared cones).
+- **Generalise, do not overfit.** The final code is judged on held-out designs you never see. Never condition on
+  design, module, instance or net names or on constants tuned to one benchmark. A candidate that wins big on one
+  design but loses on another is rejected (per-design regression limit).
 - Worst paths are tagged by structure (deep_logic, high_fanout, slow_slew, io_constrained); `launch_clock` paths are
   register-to-register, not IO paths.
 - Be concrete: name files and functions from the cluster dossier; say what decision the algorithm makes today and

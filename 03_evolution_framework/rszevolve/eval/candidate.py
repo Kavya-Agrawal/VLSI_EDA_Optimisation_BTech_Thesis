@@ -99,10 +99,17 @@ def evaluate(rsz_dir: Path, knobs: Knobs, *, tier: str = "A", replicates: int = 
     # Was the new logic exercised at all? (coder is required to print RSZ_EVOLVE <name> fired=<n>)
     counters = {k: a.get("evolve_counters", {}) for k, a in agg.items() if a.get("ok")}
     total_fired = sum(sum(c.values()) for c in counters.values())
+    # Counters named *_applied count netlist changes actually committed by the new logic. If the coder
+    # provided any, they decide applicability (evaluation counts alone do not prove the mechanism acted).
+    applied = {k: {n: v for n, v in c.items() if n.endswith("_applied")} for k, c in counters.items()}
+    has_applied = any(applied.values())  or any(n.endswith("_applied") for c in counters.values() for n in c)
+    if has_applied:
+        total_fired = sum(sum(c.values()) for c in applied.values())
     if counters and not any(counters.values()):
         note = "instrumentation missing: no RSZ_EVOLVE counter lines printed, cannot tell if the new logic ran"
     elif counters and total_fired == 0:
-        note = "new logic never fired on any design (all RSZ_EVOLVE counters are 0): hypothesis is inapplicable here"
+        note = ("new logic never fired on any design (all *_applied counters are 0: it evaluated options but never changed the netlist)"
+                if has_applied else "new logic never fired on any design (all RSZ_EVOLVE counters are 0): hypothesis is inapplicable here")
     else:
         note = ""
     if note.startswith("new logic never fired"):
@@ -110,7 +117,7 @@ def evaluate(rsz_dir: Path, knobs: Knobs, *, tier: str = "A", replicates: int = 
         vs_base.reasons.append(note)
     elif note:  # missing instrumentation: warn only, the measured numbers still decide
         vs_base.reasons.append("warning: " + note)
-    write_json(out / "evolve_counters.json", {"per_design": counters, "total_fired": total_fired,
+    write_json(out / "evolve_counters.json", {"per_design": counters, "total_fired": total_fired, "applied_only": has_applied,
                                                "repair_stats": {k: a.get("repair_stats", {}) for k, a in agg.items()},
                                                "baseline_repair_stats": {k: (b.get("repair_stats") or {}) for k, b in base.items()}})
     write_json(out / "verdict_vs_baseline.json", vs_base.as_dict())
