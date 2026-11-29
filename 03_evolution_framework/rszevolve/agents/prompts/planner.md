@@ -15,6 +15,10 @@ Hard rules:
 - Use the durable cross-iteration memory, not only the latest feedback. Once two valid experiments exist, cite at
   least two iteration numbers: one supporting the new direction and one failure/dead end the plan avoids. Records
   marked infrastructure/no-code are not algorithmic evidence.
+- **Objective priority: WNS first.** WNS decides the achievable clock frequency and is weighted 70% in the
+  score; TNS is secondary (30%). A candidate that worsens any design's WNS by more than 0.5% of the period is
+  rejected even if TNS improves. Prefer mechanisms that shorten the single worst paths (critical-path restructuring,
+  sizing/buffering on the worst-slack cone, load isolation of the critical sink) over broad TNS clean-up.
 - **Novelty requirement.** The hypothesis must replace or restructure a *decision procedure* (how targets are ranked,
   how a move is chosen, how cost/delay is estimated, how the search proceeds, when to stop) with a named different
   paradigm: e.g. global slack-budgeting instead of greedy worst-path-first; Lagrangian-relaxation / sensitivity-based

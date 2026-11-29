@@ -25,7 +25,7 @@ class Verdict:
         return {"accepted": self.accepted, "score": round(self.score, 6), "reasons": self.reasons, "per_design": self.per_design}
 
 
-def design_score(cand: dict[str, Any], ref: dict[str, Any]) -> dict[str, Any]:
+def design_score(cand: dict[str, Any], ref: dict[str, Any], wns_weight: float = 0.7) -> dict[str, Any]:
     period = float(cand.get("period_ns") or ref.get("period_ns") or 1.0)
     eps = max(1, int(cand.get("endpoints") or ref.get("endpoints") or 1))
     cw, rw = cand["post"]["wns_setup"]["mean"], ref["post"]["wns_setup"]["mean"]
@@ -33,7 +33,7 @@ def design_score(cand: dict[str, Any], ref: dict[str, Any]) -> dict[str, Any]:
     d_wns = (cw - rw) / period
     d_tns = (ct - rt) / (period * eps)
     return {
-        "score": 0.5 * d_wns + 0.5 * d_tns,
+        "score": wns_weight * d_wns + (1.0 - wns_weight) * d_tns, "d_wns_frac_period": d_wns,
         "wns_cand": cw, "wns_ref": rw, "tns_cand": ct, "tns_ref": rt,
         "d_wns_ns": cw - rw, "d_tns_ns": ct - rt,
         "d_wns_pct_period": 100.0 * d_wns, "d_tns_pct": (100.0 * (ct - rt) / abs(rt)) if rt else 0.0,
@@ -57,9 +57,11 @@ def judge(cand_agg: dict[str, dict[str, Any]], ref_agg: dict[str, dict[str, Any]
             continue
         if not ref.get("ok"):
             continue
-        ds = design_score(cand, ref)
+        ds = design_score(cand, ref, knobs.wns_weight)
         per[key] = ds
         scores.append(ds["score"])
+        if require_gain and ds["d_wns_frac_period"] < -knobs.max_wns_regression_frac:
+            reasons.append(f"{key}: WNS worse than reference by {-100*ds['d_wns_frac_period']:.2f}% of the period (limit {100*knobs.max_wns_regression_frac:.2f}%)")
         if not ds["deterministic"]:
             reasons.append(f"{key}: non-deterministic results across replicates")
         if ds["hold_cand"] < min(ds["hold_ref"], 0.0) - knobs.hold_wns_tolerance_ns:

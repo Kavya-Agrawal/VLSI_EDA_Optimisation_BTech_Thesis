@@ -158,6 +158,8 @@ class Knobs:
     # acceptance
     min_score_gain: float = 0.002              # paired score must beat champion by this much
     hold_wns_tolerance_ns: float = 0.005
+    wns_weight: float = 0.7                    # score = w*dWNS/period + (1-w)*dTNS/(period*endpoints)
+    max_wns_regression_frac: float = 0.005     # no design's WNS may get worse than champion by >0.5% of period
     max_design_regression: float = 0.0005      # any single design may lose at most this score vs champion
     near_miss_min_gain: float = 0.0002         # per-design gain that earns a place in near_misses.md
     drv_tolerance: int = 0                     # extra DRV violations allowed vs champion
