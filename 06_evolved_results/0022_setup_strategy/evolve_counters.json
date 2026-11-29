@@ -1,0 +1,128 @@
+{
+  "per_design": {
+    "nangate45/gcd": {
+      "bottleneck_kept_first_pass": 17,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 10,
+      "reclaim_batches_tried": 2,
+      "reclaim_batches_rejected": 0,
+      "reclaim_cells_committed_applied": 10,
+      "gt_moves_recovered_from_rejected_applied": 0,
+      "gt_moves_dropped_from_accepted": 0,
+      "gt_bisect_splits": 0,
+      "gt_culprits_tabu": 0,
+      "gt_tabu_skipped": 0,
+      "bottleneck_rounds": 11,
+      "bottleneck_drivers_ranked": 1773,
+      "bottleneck_trials": 713,
+      "bottleneck_kept": 23,
+      "bottleneck_rejected_wns": 74,
+      "bottleneck_rejected_tns": 89
+    },
+    "nangate45/aes": {
+      "bottleneck_kept_first_pass": 22,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 250,
+      "reclaim_batches_tried": 201,
+      "reclaim_batches_rejected": 176,
+      "reclaim_cells_committed_applied": 150,
+      "gt_moves_recovered_from_rejected_applied": 102,
+      "gt_moves_dropped_from_accepted": 49,
+      "gt_bisect_splits": 108,
+      "gt_culprits_tabu": 68,
+      "gt_tabu_skipped": 32,
+      "bottleneck_rounds": 9,
+      "bottleneck_drivers_ranked": 10367,
+      "bottleneck_trials": 506,
+      "bottleneck_kept": 25,
+      "bottleneck_rejected_wns": 26,
+      "bottleneck_rejected_tns": 31
+    },
+    "nangate45/ibex": {
+      "bottleneck_kept_first_pass": 30,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 20,
+      "reclaim_batches_tried": 8,
+      "reclaim_batches_rejected": 4,
+      "reclaim_cells_committed_applied": 19,
+      "gt_moves_recovered_from_rejected_applied": 6,
+      "gt_moves_dropped_from_accepted": 0,
+      "gt_bisect_splits": 3,
+      "gt_culprits_tabu": 1,
+      "gt_tabu_skipped": 0,
+      "bottleneck_rounds": 14,
+      "bottleneck_drivers_ranked": 10237,
+      "bottleneck_trials": 994,
+      "bottleneck_kept": 84,
+      "bottleneck_rejected_wns": 77,
+      "bottleneck_rejected_tns": 256
+    },
+    "nangate45/jpeg": {
+      "bottleneck_kept_first_pass": 34,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 225,
+      "reclaim_batches_tried": 21,
+      "reclaim_batches_rejected": 6,
+      "reclaim_cells_committed_applied": 222,
+      "gt_moves_recovered_from_rejected_applied": 3,
+      "gt_moves_dropped_from_accepted": 0,
+      "gt_bisect_splits": 3,
+      "gt_culprits_tabu": 3,
+      "gt_tabu_skipped": 0,
+      "bottleneck_rounds": 11,
+      "bottleneck_drivers_ranked": 46657,
+      "bottleneck_trials": 1087,
+      "bottleneck_kept": 85,
+      "bottleneck_rejected_wns": 538,
+      "bottleneck_rejected_tns": 124
+    }
+  },
+  "total_fired": 512,
+  "applied_only": true,
+  "repair_stats": {
+    "nangate45/gcd": {
+      "resized": 42,
+      "pins_swapped": 4
+    },
+    "nangate45/aes": {
+      "buffers_removed": 7,
+      "buffers_inserted": 487,
+      "resized": 1402,
+      "pins_swapped": 139,
+      "cloned": 70
+    },
+    "nangate45/ibex": {
+      "resized": 204,
+      "pins_swapped": 24,
+      "cloned": 11
+    },
+    "nangate45/jpeg": {
+      "buffers_removed": 1,
+      "resized": 348,
+      "pins_swapped": 121,
+      "cloned": 1
+    }
+  },
+  "baseline_repair_stats": {
+    "nangate45/gcd": {
+      "resized": 24,
+      "pins_swapped": 1
+    },
+    "nangate45/aes": {
+      "buffers_removed": 7,
+      "buffers_inserted": 481,
+      "resized": 1388,
+      "pins_swapped": 132,
+      "cloned": 70
+    },
+    "nangate45/ibex": {
+      "resized": 149,
+      "pins_swapped": 14,
+      "cloned": 9
+    },
+    "nangate45/jpeg": {
+      "resized": 282,
+      "pins_swapped": 117
+    }
+  }
+}

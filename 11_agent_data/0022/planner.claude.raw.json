@@ -1,0 +1,180 @@
+{
+  "duration_api_ms": 58961,
+  "stop_reason": "end_turn",
+  "session_id": "ccfdffc9-6f9c-4ece-91a5-a1b5e8c00525",
+  "total_cost_usd": 0.5249136000000001,
+  "usage": {
+    "input_tokens": 4,
+    "cache_creation_input_tokens": 50136,
+    "cache_read_input_tokens": 69048,
+    "output_tokens": 5500,
+    "output_tokens_details": {
+      "thinking_tokens": 1747
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 50136,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 3889,
+        "cache_read_input_tokens": 56436,
+        "cache_creation_input_tokens": 6312,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 6312
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-opus-5-5": {
+      "inputTokens": 4,
+      "outputTokens": 5500,
+      "cacheReadInputTokens": 69048,
+      "cacheCreationInputTokens": 50136,
+      "webSearchRequests": 0,
+      "costUSD": 0.5249136000000001,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1747,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 50136,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "# Iteration 22 plan: group-testing batch acceptance in the post-recovery phase\n\n## Observation\n- **Iteration 21 is not a sizing failure.** It is a failure of how batches are accepted. The TILOS phase in 0021 beat the champion on three designs: Ibex TNS went from \u221228.9 to \u221217.5 ns and WNS improved by 5.5 ps, AES TNS from \u22120.963 to \u22120.760 ns, and gcd TNS from \u22120.338 to \u22120.320 ns. It lost on JPEG only because WNS fell from \u22120.0853 to \u22120.0882 ns. That single regression is the `dct_block_1.dct_unit_2.macu.mult_res[16]` endpoint going from \u22120.0831 to \u22120.0882 ns, while the other JPEG endpoints improved and JPEG TNS still gained 0.94 ns.\n- **The 0021 counters show the acceptance step is crude.** From the JPEG log:\n  - `sens_batches_tried=360`, `sens_batches_rejected=270`, `sens_committed_applied=253`.\n  - Each batch is accepted or rejected as one unit.\n  - The 270 rejected batches threw away every move in them, even when only one or two moves caused the damage.\n  - The 90 accepted batches carried 253 moves into the design, including at least one that pushed a near-WNS JPEG endpoint below the champion.\n  - Ibex: 360 tried, 301 rejected, 105 committed. gcd: 268 tried, 257 rejected, 14 committed.\n- **The JPEG worst paths are all one structure.** They are deep FA_X1/HA_X1 multiplier chains (deep_logic, slow_slew) with endpoints packed within about 1 ps of each other. A batch can raise TNS while also lowering one of these WNS-critical endpoints.\n- **History:**\n  - Iterations 13 and 20 both succeeded with \"champion recovery first, then a measured phase under an anchored floor\".\n  - Iterations 12 and 16 failed because acceptance used aggregate or rolling criteria.\n  - Iteration 19 failed because its search replaced the champion recovery instead of running after it.\n\n## Cluster choice and why\n**`setup_strategy`.** The previous iteration was sizing, so this keeps the rotation rule. The lever is the acceptance and search procedure: which subset of a proposed batch gets committed. Cell selection is not the problem. This also recombines the strongest near-miss (0021, which won on gcd, AES and Ibex), as `near_misses.md` invites. It is not a narrower version of 0021: the sensitivity ranking stays the same, and the decision procedure that turns proposals into commits is replaced.\n\n## Hypothesis\n- **Problem:** In batched post-recovery optimisation, accepting or rejecting whole batches commits harmful moves that are hidden inside beneficial batches, which caused the JPEG WNS regression. It also discards beneficial moves that are hidden inside harmful batches: 75\u201396 % of batches were rejected.\n- **Current heuristic (0021 port):** Rank cells by Lagrangian-weighted sensitivity, apply a batch of k resizes, run measured STA, and keep the batch if design TNS improves and WNS is at or above the floor. Otherwise reject all of it.\n- **New approach: adaptive group testing (delta debugging) with Pareto acceptance over the critical set.**\n  1. Run the champion `runGreedyTnsRecovery` and its ILS reclamation unchanged first (rule from iteration 20), then print its kept counts.\n  2. Snapshot the slacks of the critical set C: every endpoint within 3 ps of the current WNS, plus every endpoint that is currently violating.\n  3. For each proposed batch B, journal it, measure it, and classify it:\n     - **(a) Accept:** TNS improves, no endpoint in C gets worse than max(its own snapshot, champion-final WNS floor) \u2212 0.2 ps, and the ratcheting WNS floor holds.\n     - **(b) Reject outright:** TNS does not improve.\n     - **(c) Mixed:** TNS improves but some endpoint in C is violated. Split B in half, restore the checkpoint, and test each half recursively, down to single moves, with at most log\u2082k levels.\n  4. A rejected batch that improved TNS on any half is also bisected.\n  5. Every endpoint violation is attributed to a specific minimal move set. That set is put on a tabu list for the rest of the phase, and the \u03bb weight of its endpoint is raised so later rankings avoid it.\n- **Why WNS/TNS should improve:**\n  - On JPEG, the move that damaged `mult_res[16]` is isolated and dropped while the 0.94 ns TNS gain is kept, so the per-design score turns from \u22120.00142 to \u2265 0.\n  - On Ibex and gcd, beneficial moves inside the 301 and 257 rejected batches are recovered, so TNS should beat 0021's \u221217.5 ns.\n- **Risks:**\n  - Runtime: in the worst case each batch costs about 2\u00b7log\u2082k extra STA runs. A hard cap of 40 bisections per round is needed so JPEG stays within the 10-minute limit.\n  - Drift after legalization can still push a final endpoint below the floor. The 0.2 ps margin per endpoint absorbs part of it.\n  - Interaction effects (a pair of moves that helps only together) are lost when a batch is split. The halves are always tested on top of the committed state, so the result can be no worse than whole-batch rejection.\n\n## Implementation sketch\n- **`src/policy/SetupLegacyPolicy.cc` / `.hh`:**\n  - Port the sensitivity ranking from the 0021 patch (`candidates/0021_sizing/candidate.patch`) as `proposeSensBatch()`. Use the propagated input slew, per the rule from iteration 21.\n  - Add `evaluateBatchGroupTest(moves, depth)`. It journals and restores one identical checkpoint for each sub-test (rule from iteration 8) and uses `critSetSnapshot()` / `critSetViolated()`.\n  - Add a tabu set keyed by instance pointer, iterated deterministically in instance-ID order.\n  - Order of the phase: `runTnsRecovery()` (champion, unchanged), then the ILS reclamation, then `runGroupTestSizing()`.\n- **Counters to print:**\n  - `RSZ_EVOLVE gt_batches`, `gt_accept_whole`, `gt_reject_whole`, `gt_bisected`, `gt_subsets_committed`, `gt_moves_recovered_from_rejected`, `gt_moves_dropped_from_accepted`, `gt_tabu`, `gt_crit_set_size`, `gt_floor_ps`.\n  - Per-phase runtime.\n\n## Trigger estimate\nUsing the 0021 counters as the stock statistics for this phase:\n- **JPEG:** the 270 rejected and 90 accepted batches are all exposed to bisection, so an estimated \u2265 30 % of phase decisions change.\n- **Ibex:** 301/360 rejected batches are exposed.\n- **AES:** about the same scale (360 batches tried).\n\nCompared with the stock resize counts (1388 on AES, 149 on Ibex), the committed set is expected to change by \u226b 5 %.\n\n## Success criteria\n- Every design scores \u2265 \u22120.0005 against the champion.\n- JPEG WNS \u2265 \u22120.0853 ns and JPEG TNS \u2264 \u221229.5 ns.\n- Ibex TNS better than \u221220 ns.\n- `gt_moves_recovered_from_rejected` > 0 and `gt_moves_dropped_from_accepted` > 0 on JPEG.\n- Overall score against the champion \u2265 +0.0020.\n- JPEG runtime under the cap.\n\n## Fallback if it fails\n- **If JPEG still regresses after legalization**, while the floor held before legalization: the issue is drift in the timing model. Move to `timing_model`, estimating displacement-aware wire parasitics for resized cells.\n- **If bisection recovers nothing**: harm and benefit are coupled. Switch the paradigm to a Lagrangian dual update driven by the measured attributions, not by bisection.\n\n```json\n{\"cluster\": \"setup_strategy\", \"title\": \"Adaptive group-testing (delta-debugging) acceptance with critical-set Pareto guard for post-recovery sensitivity batches\", \"hypothesis\": \"Iteration 21's sensitivity batches won on gcd/aes/ibex but whole-batch accept/reject both discarded 75-96% of batches and committed a hidden harmful move that dropped JPEG WNS 2.9 ps. Replace monolithic batch acceptance with adaptive group testing: run champion recovery+ILS unchanged, then for each sensitivity batch accept it whole only if TNS improves and no endpoint in the critical set (within 3 ps of WNS or violating) falls below max(own snapshot, champion floor)-0.2 ps; otherwise recursively bisect on identical restored checkpoints down to single moves, commit beneficial subsets, and tabu plus re-price the minimal culprit sets. This isolates WNS-damaging moves on dense FA/HA chains while recovering beneficial moves from rejected batches, so JPEG keeps its TNS gain without the WNS loss and Ibex/gcd gain more TNS.\", \"files\": [\"src/policy/SetupLegacyPolicy.cc\", \"src/policy/SetupLegacyPolicy.hh\"], \"evidence_iterations\": [21, 20, 13, 12, 16, 19], \"success_criteria\": \"All designs >= -0.0005 vs champion, JPEG WNS >= -0.0853 ns, Ibex TNS better than -20 ns, total score >= +0.0020, gt_moves_recovered_from_rejected>0 and gt_moves_dropped_from_accepted>0 on JPEG\", \"risk\": \"Bisection STA cost may exceed JPEG timeout and post-legalization drift may still breach the per-endpoint guard\", \"rule_updates\": \"Batched measured phases must report moves committed from rejected batches and moves dropped from accepted batches, and must guard every critical-set endpoint (within 3 ps of WNS) individually, not only global WNS.\"}\n```",
+  "ttft_ms": 18133,
+  "type": "result",
+  "duration_ms": 59429,
+  "uuid": "f85f42e9-5054-4c33-be7c-003a8e453a46",
+  "ttft_stream_ms": 2960,
+  "time_to_request_ms": 430,
+  "time_to_request_phases_ms": {
+    "other": 2,
+    "system_prompt": 49,
+    "resume_other": 0,
+    "process_user_input": 1,
+    "input_attachments": 7,
+    "input_hooks": 0,
+    "conversation_append": 1,
+    "transcript_persist": 1,
+    "tool_pool_refresh": 1,
+    "init_message": 1,
+    "init_frame_send": 2,
+    "engine_pickup": 0,
+    "loop_entry": 1,
+    "message_prep": 0,
+    "model_config_wait": 1,
+    "autocompact": 0,
+    "request_announcements": 93,
+    "query_setup": 1,
+    "model_gates": 259,
+    "tool_schema_build": 5,
+    "message_normalization": 0,
+    "client_creation": 2,
+    "request_build": 3
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 9,
+  "time_to_request_cpu_ms": 120,
+  "time_to_request_major_faults": 496,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 2,
+    "cpu_ms": 10,
+    "major_faults": 35,
+    "setup_ms": 0,
+    "prompt_producers_ms": 1,
+    "ambient_start_ms": 2,
+    "ambient_wait_ms": 2,
+    "render_ms": 0,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 2,
+    "render_ms": 2,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 12,
+    "new_schemas": 12
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 0,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 13,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 0,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 0,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 2960,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-12-24T23:17:23.195Z",
+  "stderr_tail": ""
+}

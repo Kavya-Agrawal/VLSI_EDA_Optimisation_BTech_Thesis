@@ -1,0 +1,40 @@
+[
+  {
+    "step": "planned",
+    "t": 131.6,
+    "ts": "2026-11-29T22:16:12Z",
+    "cluster": "buffering",
+    "title": "Measured critical-sink load shielding (buffer the tolerant side sinks) for non-upsizable drivers as a third ILS move after champion recovery"
+  },
+  {
+    "step": "coded",
+    "t": 243.1,
+    "ts": "2026-11-29T22:18:03Z",
+    "files": [
+      "src/policy/SetupLegacyPolicy.cc",
+      "src/policy/SetupLegacyPolicy.hh",
+      "HYPOTHESIS.md"
+    ],
+    "recovered": false
+  },
+  {
+    "step": "built",
+    "t": 315.1,
+    "ts": "2026-11-29T22:19:15Z",
+    "ok": true,
+    "attempts": 0,
+    "seconds": 72
+  },
+  {
+    "step": "evaluated",
+    "t": 547.4,
+    "ts": "2026-11-29T22:23:08Z",
+    "accepted": true,
+    "score": 0.0008827567623299986
+  },
+  {
+    "step": "feedback",
+    "t": 894.2,
+    "ts": "2026-11-29T22:28:54Z"
+  }
+]

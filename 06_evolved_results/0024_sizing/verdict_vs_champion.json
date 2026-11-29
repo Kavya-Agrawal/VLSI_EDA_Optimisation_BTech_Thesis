@@ -1,0 +1,50 @@
+{
+  "accepted": false,
+  "score": -0.001017,
+  "reasons": [
+    "nangate45/ibex: candidate evaluation failed (timeout)",
+    "nangate45/jpeg: candidate evaluation failed (timeout)",
+    "nangate45/gcd: regresses -0.00209 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise",
+    "score -0.00102 below required gain +0.00030"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": -0.0020890748570074843,
+      "wns_cand": -0.02321701230315884,
+      "wns_ref": -0.021833535597470425,
+      "tns_cand": -0.3510373757702034,
+      "tns_ref": -0.33783765630136514,
+      "d_wns_ns": -0.0013834767056884155,
+      "d_tns_ns": -0.013199719468838245,
+      "d_wns_pct_period": -0.36892712151691076,
+      "d_tns_pct": -3.907119062258575,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 840.2940010476811,
+      "area_ref": 835.7720071572317,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 5.560246355587383e-05,
+      "wns_cand": -0.02215327983760545,
+      "wns_ref": -0.02215327983760545,
+      "tns_cand": -0.8398875166408558,
+      "tns_ref": -0.9423099234290261,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.10242240678817027,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 10.86929090330063,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 20608.615258765894,
+      "area_ref": 20591.32597764801,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  }
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "step": "planned",
+    "t": 55.4,
+    "ts": "2026-11-29T21:57:20Z",
+    "cluster": "sizing",
+    "title": "Global TILOS-style sensitivity sizing with Lagrangian endpoint weights, slew-propagation and upstream-cap terms, as a measured batch phase after champion recovery"
+  },
+  {
+    "step": "coded",
+    "t": 158.4,
+    "ts": "2026-11-29T21:59:03Z",
+    "files": [
+      "src/policy/SetupLegacyPolicy.cc",
+      "src/policy/SetupLegacyPolicy.hh",
+      "HYPOTHESIS.md"
+    ],
+    "recovered": false
+  },
+  {
+    "step": "built",
+    "t": 231.0,
+    "ts": "2026-11-29T22:00:16Z",
+    "ok": true,
+    "attempts": 0,
+    "seconds": 73
+  },
+  {
+    "step": "evaluated",
+    "t": 567.4,
+    "ts": "2026-11-29T22:05:52Z",
+    "accepted": false,
+    "score": 0.000372282834558331
+  },
+  {
+    "step": "feedback",
+    "t": 596.0,
+    "ts": "2026-11-29T22:06:21Z"
+  }
+]

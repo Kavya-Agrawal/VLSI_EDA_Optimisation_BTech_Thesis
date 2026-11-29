@@ -3,11 +3,15 @@
 
 #pragma once
 
+#include <cstdint>
+#include <string>
 #include <utility>
+#include <vector>
 
 #include "SetupLegacyBase.hh"
 #include "sta/Delay.hh"
 #include "sta/Graph.hh"
+#include "sta/Liberty.hh"
 
 namespace rsz {
 
@@ -60,6 +64,49 @@ class SetupLegacyPolicy : public SetupLegacyBase
   // a trial move only if design WNS stays >= the post-stock WNS and design TNS
   // improves.  Only active for the LEGACY phase.
   void runTnsRecovery();
+
+  // Slack reclamation (iterated local search perturbation): downsizes
+  // positive-slack cells that load violating data paths, in journaled batches
+  // with bisection rollback, floored at the ratcheted WNS.
+  struct ReclaimStats
+  {
+    int64_t ranked{0};
+    int64_t batches{0};
+    int64_t rejected{0};
+    int64_t applied{0};
+    int64_t evals_left{0};
+  };
+  struct ReclaimCandidate
+  {
+    std::string load_pin;
+    sta::LibertyCell* old_cell{nullptr};
+    sta::LibertyCell* new_cell{nullptr};
+    double score{0.0};
+  };
+  void reclaimSlack(sta::Slack& floor_wns,
+                    float& cur_tns,
+                    ReclaimStats& stats);
+  std::vector<ReclaimCandidate> collectReclaimCandidates();
+  void tryReclaimGroup(const std::vector<ReclaimCandidate>& cands,
+                       size_t lo,
+                       size_t hi,
+                       sta::Slack& floor_wns,
+                       float& cur_tns,
+                       ReclaimStats& stats);
+  // Critical-sink load shielding: for non-upsizable data-path drivers, buffer
+  // the slack-tolerant sinks (best-of-3 buffer strengths, real STA, journaled).
+  struct ShieldStats
+  {
+    int64_t drivers{0};
+    int64_t tried{0};
+    int64_t rejected_wns{0};
+    int64_t rejected_endpoint{0};
+    int64_t rejected_tns{0};
+    int64_t applied{0};
+  };
+  void shieldTolerantLoads(sta::Slack& floor_wns,
+                           float& cur_tns,
+                           ShieldStats& stats);
   bool pathImproved(sta::Slack end_slack,
                     sta::Slack worst_slack,
                     sta::Slack prev_end_slack,

@@ -1,0 +1,205 @@
+{
+  "duration_api_ms": 72281,
+  "stop_reason": "end_turn",
+  "session_id": "claude:6d9494f5-c3a4-4b7f-89a3-9262b955d6ba",
+  "total_cost_usd": 0.5365549,
+  "usage": {
+    "input_tokens": 6,
+    "cache_creation_input_tokens": 47181,
+    "cache_read_input_tokens": 120907,
+    "output_tokens": 6583,
+    "output_tokens_details": {
+      "thinking_tokens": 2167
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 47181,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 4874,
+        "cache_read_input_tokens": 56836,
+        "cache_creation_input_tokens": 981,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 981
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 32250,
+      "outputTokens": 33,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0032415000000000005,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-5": {
+      "inputTokens": 6,
+      "outputTokens": 6583,
+      "cacheReadInputTokens": 120907,
+      "cacheCreationInputTokens": 47181,
+      "webSearchRequests": 0,
+      "costUSD": 0.5333133999999999,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 2167,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 47181,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "# Iteration 20 plan: Iterated Local Search with slack reclamation (setup_strategy)\n\n## Observation\n- **What already works.** The champion is iteration 13. It runs the unchanged stock LEGACY loop, then `SetupLegacyPolicy::runTnsRecovery`, a greedy phase that tries moves on the top 50 bottleneck drivers. Every trial is journaled and measured, and the WNS may not fall below the stock result. It is the only change that has improved every design: Ibex TNS went from \u221265.7 to \u221244.4 ns, and WNS improved on all four designs.\n- **Replacing champion recovery always loses.** Iterations 14, 16 and 19 each put something in front of that greedy recovery or in place of it (window DP, Lagrangian prices, a beam search). All three lost to the champion. Iteration 19 lost the most: \u22120.00145 overall, all 21.3 ns of Ibex TNS, because Ibex replay failed and AES got zero trials.\n- **The greedy search stops at a local optimum.** In iteration 17 the recovery kept 17/22/30/34 moves on gcd/AES/Ibex/JPEG, and then the 5 rounds ended. It only ever makes critical cells stronger. Nothing ever takes back drive strength that is no longer needed.\n- **Stock leaves oversized cells behind.** Stock repair is greedy worst-path-first. It makes 1388 resizes on AES, 282 on JPEG and 149 on Ibex. Many of those upsized cells later end up with positive slack, and their larger input pins still load drivers on violating paths.\n- **JPEG's worst paths can't be upsized.** They are 19\u201323-stage multiplier chains through FA_X1/HA_X1 cells, which have no stronger variant (iteration 19 feedback). The only way to speed up those stages is to give them less load. The current `kSizeDownFanout` move only acts on the fanout of the driver being targeted, and only within its 3 attempts per driver. It never looks across the design for oversized cells to shrink.\n\n## Cluster choice and why\n**setup_strategy.** This changes the search procedure, not the generators or the timing model.\n- It doesn't break the rotation rule: iteration 18 was buffering, so this is only the second setup_strategy pick in a row.\n- It doesn't retreat to a narrower version of iteration 19's beam. The paradigm moves from depth-limited lookahead to **Iterated Local Search**: run the champion greedy to a local optimum, perturb the design by reclaiming slack, run the greedy again.\n- The champion trajectory runs first and is left exactly as it is. That avoids the iteration 13 dead end (no shared-cone ranking inside the stock loop) and the iteration 19 dead end (no bypassing the greedy recovery).\n\n## Hypothesis\n- **Problem.** After recovery finishes, the remaining negative slack sits on deep chains. Their stages either can't be upsized (FA/HA) or have hit the greedy's local optimum. Their delay is inflated by side loads, many of which are cells that stock or recovery upsized and that now have positive slack.\n- **Current heuristic.** Recovery is a monotone greedy: it only applies moves that strengthen critical drivers and accepts the first one that improves TNS. Once no single move helps, it stops. It has no step that gives slack back.\n- **New approach: Iterated Local Search with slack reclamation.** After the champion's `runTnsRecovery()` finishes:\n  1. **Anchor the floor.** Record the champion-state WNS as `W*` and the TNS as `T*`.\n  2. **Find reclaim candidates.** These are instances where all of the following hold:\n     - a smaller equivalent master exists;\n     - the worst slack on every output pin is greater than k \u00d7 the delay increase the stock `DelayEstimator` predicts for that downsize, with k = 2 as a safety factor rather than a tuned value;\n     - at least one input pin loads a net whose driver is on a currently violating data path. Clock-network pins before launch CK\u2192Q are excluded.\n  3. **Rank them** by the predicted reduction in driver delay multiplied by the number of violating endpoints in that driver's fanout cone.\n  4. **Apply in batches.** Apply candidates in journaled batches of 16. Measure STA after each batch. Keep the batch only if WNS \u2265 max(`W*`, best committed WNS) and TNS improves. If a batch fails, split it in half and retry each half (at most log\u2082 16 = 4 levels). That gives batch-level measured acceptance without per-move cost.\n  5. **Re-run the greedy.** Call the unchanged `runTnsRecovery()` greedy again, with the WNS floor ratcheted to the current WNS. Lighter loads now make upsizing moves that were rejected before profitable.\n  6. **Repeat** for at most 2 cycles. Stop when a cycle gains less than 0.1% of TNS.\n- **Why WNS/TNS should improve.**\n  - Every accepted state has WNS at or above the champion's and TNS better than it, so the result vs champion is monotone by construction.\n  - Downsizing a side load lowers the capacitance on critical nets. That speeds up the one kind of stage the greedy can't fix (FA/HA drivers on JPEG). The re-run greedy then reaches a better local optimum.\n- **Trigger estimate.**\n  - AES has about 1388 stock resizes plus 132 pin swaps. I expect roughly 15\u201330% of upsized cells to end with slack above 2\u00d7 their downsize penalty and to sit next to a violating net. That is about 150\u2013300 reclaim decisions evaluated and 50\u2013150 committed, or 4\u201310% of AES's 1869 sizing/buffer moves, and the re-run greedy adds more on top.\n  - On Ibex (149 resizes, 1484 violators), off-critical upsized gates are common in the side cones of the shared datapath. I expect about 30\u201380 reclaims plus a second greedy pass of up to 30 moves, over 20% of Ibex's stock moves.\n  - JPEG: about 50\u2013150 reclaims around the FA/HA chains.\n- **Risks.**\n  - Downsizing can create slew or capacitance violations. Mitigation: reject any batch that raises the DRV count.\n  - Runtime from the extra STA calls. Mitigation: caps of 2 cycles \u00d7 at most 20 batches.\n  - Reclaims can make the second greedy pass worse. The measured floor plus journal rollback means the worst case is the champion result.\n  - The gcd candidate pool may be tiny (24 resizes). Expect no change there.\n\n## Implementation sketch\n- **`src/policy/SetupLegacyPolicy.cc`**\n  - Rename the champion body to `runGreedyTnsRecovery(Slack floor)` and keep its logic identical.\n  - The new `runTnsRecovery()` does three things: calls the greedy once (identical to the champion), loops over `runSlackReclaim(floor)` \u2192 greedy for up to 2 cycles, and prints the counters.\n  - `runSlackReclaim` collects candidates (equivalent-cell lookup through the resizer's swappable-cells API; slack per output pin from STA; data-path check skipping clock-network vertices), ranks them, and applies batches as nested journals using bisection rollback through the existing journal begin/restore used by the champion.\n  - Downsizes go through `MoveCommitter` / the existing resize path so placement legality and move tracking are unchanged.\n- **`src/policy/SetupLegacyPolicy.hh`** gets the new declarations and counters.\n- **Counters** (prefixed `RSZ_EVOLVE`):\n  - `reclaim_candidates`, `reclaim_batches_tried`, `reclaim_batches_kept`, `reclaim_cells_committed`, `reclaim_rejected_wns`, `reclaim_rejected_drv`;\n  - `ils_cycle_k_greedy_kept`, the floor value, and TNS before and after each cycle;\n  - `clock_stages_excluded`;\n  - stock-phase move counts, to prove the stock trajectory is byte-identical.\n\n## Success criteria\n- First-pass greedy counters exactly match the champion: gcd/AES/Ibex/JPEG kept 17/22/30/34.\n- `reclaim_cells_committed` is above 0 on AES, Ibex and JPEG.\n- No design's WNS is worse than the champion's.\n- Combined score vs champion is at least +0.002. Rough targets:\n  - Ibex TNS \u2264 \u221240 ns;\n  - JPEG TNS \u2264 \u221230.3 ns, with worst slack better than \u221285.3 ps;\n  - AES TNS \u2264 \u22120.95 ns.\n- JPEG finishes inside the 10-minute timeout.\n- On the path report, the FA/HA-output stages of JPEG's `mult_res` endpoints show less load capacitance or delay.\n\n## Fallback if it fails\n- **Zero commits:** log the run as an activation failure. Next, check the equivalent-cell lookup and how the slack threshold is distributed. Do not count it as evidence against the idea.\n- **Commits but no gain vs champion:** reclaiming slack does not open greedy opportunities. Next, switch cluster to `timing_model` (never tried) and use a load-sensitivity estimate for recovery ranking.\n- **DRV failures:** restrict reclaims to cells whose smaller master keeps output slew within the library's max-slew limit.\n\n```json\n{\"cluster\": \"setup_strategy\",\n \"title\": \"Iterated Local Search: champion greedy recovery alternated with measured batch slack-reclamation (downsizing positive-slack side loads of violating nets) under a champion-anchored ratcheting WNS floor\",\n \"hypothesis\": \"Champion greedy TNS recovery stops at a local optimum because it only strengthens critical drivers and cannot speed up immovable FA_X1/HA_X1 chain stages whose delay is inflated by side loads, often cells that stock or recovery upsized and that now have positive slack. After the unchanged champion recovery, a perturbation step downsizes positive-slack cells (slack > 2x predicted downsize penalty) whose input pins load violating data-path nets, ranked by predicted driver-delay reduction times downstream violating endpoints, applied in journaled batches of 16 with bisection rollback and kept only if WNS >= max(champion WNS, best committed) and TNS improves. The unchanged greedy is then re-run on the lighter loads, alternating for up to 2 cycles. Because the champion trajectory is preserved and every accepted state is floored at champion WNS, the result is monotone vs champion, and lower load on critical nets should cut JPEG multiplier-chain and Ibex shared-cone delay.\",\n \"files\": [\"src/policy/SetupLegacyPolicy.cc\", \"src/policy/SetupLegacyPolicy.hh\"],\n \"evidence_iterations\": [13, 17, 19, 14, 16],\n \"success_criteria\": \"First-pass greedy kept counts identical to champion (17/22/30/34); reclaim_cells_committed>0 on aes/ibex/jpeg; no design WNS below champion; score vs champion >= +0.002 (e.g. ibex TNS <= -40 ns, jpeg <= -30.3 ns); jpeg within timeout\",\n \"risk\": \"Downsizing may create DRV/slew violations or regress endpoints above the guard window; mitigated by DRV-count rejection, champion-anchored ratcheting floor and journal rollback, worst case equals champion\",\n \"rule_updates\": \"Post-stock phases added after champion recovery must call the champion recovery unchanged first and print its kept counts, so any later phase is measured against an identical champion state.\"}\n```",
+  "ttft_ms": 17754,
+  "type": "result",
+  "duration_ms": 71436,
+  "uuid": "292da857-7778-435d-9a34-ea4b344959d7",
+  "ttft_stream_ms": 4389,
+  "time_to_request_ms": 702,
+  "time_to_request_phases_ms": {
+    "other": 3,
+    "system_prompt": 81,
+    "resume_other": 0,
+    "process_user_input": 3,
+    "input_attachments": 10,
+    "input_hooks": 1,
+    "conversation_append": 1,
+    "transcript_persist": 5,
+    "tool_pool_refresh": 1,
+    "init_message": 2,
+    "init_frame_send": 3,
+    "engine_pickup": 0,
+    "loop_entry": 3,
+    "message_prep": 1,
+    "model_config_wait": 0,
+    "autocompact": 1,
+    "request_announcements": 35,
+    "query_setup": 1,
+    "model_gates": 535,
+    "tool_schema_build": 7,
+    "message_normalization": 1,
+    "client_creation": 3,
+    "request_build": 5
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 1,
+  "time_to_request_cpu_ms": 315,
+  "time_to_request_major_faults": 576,
+  "input_attachments_detail": {
+    "slowest_producer": "model",
+    "slowest_producer_ms": 3,
+    "cpu_ms": 16,
+    "major_faults": 27,
+    "setup_ms": 0,
+    "prompt_producers_ms": 0,
+    "ambient_start_ms": 3,
+    "ambient_wait_ms": 3,
+    "render_ms": 2,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 4,
+    "render_ms": 2,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 12,
+    "new_schemas": 12
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 1,
+    "images_ms": 0,
+    "post_process_ms": 0,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 13,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 1,
+    "system_ms": 0,
+    "headers_ms": 0,
+    "cache_break_record_ms": 1,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 0,
+    "record_attempt_ms": 2,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 4389,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-12-24T23:17:23.195Z",
+  "stderr_tail": "",
+  "provider": "claude",
+  "model": "opus",
+  "fallback_attempts": [
+    {
+      "provider": "claude",
+      "ok": true,
+      "reason": "# Iteration 20 plan: Iterated Local Search with slack reclamation (setup_strategy)\n\n## Observation\n- **What already works.** The champion is iteration 13. It runs the unchanged stock LEGACY loop, then `SetupLegacyPolicy::runTnsRecovery`, a greedy phase that tries moves on the top 50 bottleneck drive"
+    }
+  ]
+}

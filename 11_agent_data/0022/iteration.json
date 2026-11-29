@@ -1,0 +1,128 @@
+{
+  "iteration": 22,
+  "tag": "0022_setup_strategy",
+  "status": "rejected",
+  "cluster": "setup_strategy",
+  "title": "Adaptive group-testing (delta-debugging) acceptance with critical-set Pareto guard for post-recovery sensitivity batches",
+  "hypothesis": "Iteration 21's sensitivity batches won on gcd/aes/ibex but whole-batch accept/reject both discarded 75-96% of batches and committed a hidden harmful move that dropped JPEG WNS 2.9 ps. Replace monolithic batch acceptance with adaptive group testing: run champion recovery+ILS unchanged, then for each sensitivity batch accept it whole only if TNS improves and no endpoint in the critical set (within 3 ps of WNS or violating) falls below max(own snapshot, champion floor)-0.2 ps; otherwise recursively bisect on identical restored checkpoints down to single moves, commit beneficial subsets, and tabu plus re-price the minimal culprit sets. This isolates WNS-damaging moves on dense FA/HA chains while recovering beneficial moves from rejected batches, so JPEG keeps its TNS gain without the WNS loss and Ibex/gcd gain more TNS.",
+  "planned_files": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh"
+  ],
+  "evidence_iterations": [
+    12,
+    13,
+    16,
+    19,
+    20,
+    21
+  ],
+  "files_changed": [
+    "src/policy/SetupLegacyPolicy.cc"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 100,
+    "lines_deleted": 32
+  },
+  "accepted": false,
+  "score_vs_champion": -1.6546533352315509e-06,
+  "score_vs_baseline": 0.003107197857922333,
+  "reasons": [
+    "score -0.00000 below required gain +0.00030"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.0,
+      "wns_cand": -0.021833535597470425,
+      "wns_ref": -0.021833535597470425,
+      "tns_cand": -0.33783765630136514,
+      "tns_ref": -0.33783765630136514,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 835.7720071572317,
+      "area_ref": 835.7720071572317,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": -6.6186133409262036e-06,
+      "wns_cand": -0.023435587467313647,
+      "wns_ref": -0.023435587467313647,
+      "tns_cand": -0.9756082884368381,
+      "tns_ref": -0.9634164849694117,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": -0.012191803467426432,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": -1.2654759034783922,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 20582.813675673606,
+      "area_ref": 20585.474658219027,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": 0.0,
+      "wns_cand": -0.06486411591439248,
+      "wns_ref": -0.06486411591439248,
+      "tns_cand": -28.942161486606434,
+      "tns_ref": -28.942161486606434,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 28696.877762968143,
+      "area_ref": 28696.877762968143,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": 0.0,
+      "wns_cand": -0.08530243419735703,
+      "wns_ref": -0.08530243419735703,
+      "tns_cand": -30.234709813783397,
+      "tns_ref": -30.234709813783397,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 90291.03864577337,
+      "area_ref": 90291.03864577337,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 20,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0022_setup_strategy",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0022_setup_strategy",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0022_setup_strategy/feedback.md",
+  "evaluator": {},
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0022",
+  "seconds": 460,
+  "when": "2026-11-29T22:14:00Z"
+}

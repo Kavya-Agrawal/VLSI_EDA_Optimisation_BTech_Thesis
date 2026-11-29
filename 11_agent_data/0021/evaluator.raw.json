@@ -1,0 +1,26 @@
+{
+  "type": "result",
+  "subtype": "error",
+  "is_error": true,
+  "result": "",
+  "session_id": "codex:01a22958-2b94-7b42-bbb0-b24fbbfaf9c3",
+  "num_turns": 0,
+  "total_cost_usd": 0,
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_input_tokens": 0
+  },
+  "api_error": "Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\n{'message': 'Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.'}",
+  "stderr_tail": "use your refresh token was revoked. Please log out and sign in again.\n2026-11-29T22:06:14.679527Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when UnexpectedServerResponse(\"HTTP 401: {\\n  \\\"error\\\": {\\n    \\\"message\\\": \\\"Encountered invalidated oauth token for user, failing request\\\",\\n    \\\"type\\\": null,\\n    \\\"code\\\": \\\"token_revoked\\\",\\n    \\\"param\\\": null\\n  },\\n  \\\"status\\\": 401\\n}\")\n2026-11-29T22:06:14.683827Z ERROR codex_login::auth::manager: Failed to refresh token: Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\n2026-11-29T22:06:14.794576Z ERROR rmcp::transport::worker: worker quit with fatal: Transport channel closed, when UnexpectedServerResponse(\"HTTP 401: {\\n  \\\"error\\\": {\\n    \\\"message\\\": \\\"Encountered invalidated oauth token for user, failing request\\\",\\n    \\\"type\\\": null,\\n    \\\"code\\\": \\\"token_revoked\\\",\\n    \\\"param\\\": null\\n  },\\n  \\\"status\\\": 401\\n}\")\n2026-11-29T22:06:14.971967Z ERROR codex_login::auth::manager: Failed to refresh token: Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\n2026-11-29T22:06:14.976294Z ERROR codex_login::auth::manager: Failed to refresh token: Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\n2026-11-29T22:06:15.334918Z ERROR codex_login::auth::manager: Failed to refresh token: Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\n2026-11-29T22:06:20.368892Z ERROR codex_login::auth::manager: Failed to refresh token: Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\n2026-11-29T22:06:20.845735Z ERROR codex_login::auth::manager: Failed to refresh token: Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\n",
+  "stdout_tail": "{\"type\":\"thread.started\",\"thread_id\":\"01a22958-2b94-7b42-bbb0-b24fbbfaf9c3\"}\n{\"type\":\"turn.started\"}\n{\"type\":\"error\",\"message\":\"Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\"}\n{\"type\":\"turn.failed\",\"error\":{\"message\":\"Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\"}}\n",
+  "provider": "codex",
+  "model": "gpt-6.1-sol",
+  "fallback_attempts": [
+    {
+      "provider": "codex",
+      "ok": false,
+      "reason": "Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\n{'message': 'Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.'}"
+    }
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "iteration": 24,
+  "tag": "0024_sizing",
+  "status": "rejected",
+  "cluster": "sizing",
+  "title": "Lagrangian (TILOS) sensitivity batch sizing as a fourth ILS move after champion shielding, with per-endpoint critical-set and positive-endpoint guards",
+  "hypothesis": "After champion recovery, reclaim and shield, the remaining WNS lies on deep FA_X1/HA_X1/OAI chains where single-cell greedy upsizing is blocked by load on non-upsizable upstream stages. Replace greedy bottleneck-first sizing with a global Lagrangian sensitivity ranking: endpoint prices exponential in criticality (tau = 0.1*|WNS|), and move gain = price-weighted own-arc delay gain at the propagated slew minus the price-weighted upstream input-cap and side-load penalties, divided by the change in area. Commit non-conflicting top-k batches (k from 32, halving) measured on real STA, accepting only if WNS stays above a ratcheting champion-anchored floor, no endpoint within 3 ps of WNS worsens, no endpoint below +50 ps (including positive outputs) crosses into a new violation, and the price-weighted slack improves; update prices after each batch. This ports iteration 21's mechanism, which won on gcd, aes and ibex, while blocking the critical-set trade that cost JPEG 2.9 ps of WNS.",
+  "planned_files": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh"
+  ],
+  "evidence_iterations": [
+    14,
+    19,
+    20,
+    21,
+    23
+  ],
+  "files_changed": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 353,
+    "lines_deleted": 28
+  },
+  "accepted": false,
+  "score_vs_champion": -0.0010167361967258052,
+  "score_vs_baseline": 0.0025760432636051205,
+  "reasons": [
+    "nangate45/ibex: candidate evaluation failed (timeout)",
+    "nangate45/jpeg: candidate evaluation failed (timeout)",
+    "nangate45/gcd: regresses -0.00209 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise",
+    "score -0.00102 below required gain +0.00030"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": -0.0020890748570074843,
+      "wns_cand": -0.02321701230315884,
+      "wns_ref": -0.021833535597470425,
+      "tns_cand": -0.3510373757702034,
+      "tns_ref": -0.33783765630136514,
+      "d_wns_ns": -0.0013834767056884155,
+      "d_tns_ns": -0.013199719468838245,
+      "d_wns_pct_period": -0.36892712151691076,
+      "d_tns_pct": -3.907119062258575,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 840.2940010476811,
+      "area_ref": 835.7720071572317,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 5.560246355587383e-05,
+      "wns_cand": -0.02215327983760545,
+      "wns_ref": -0.02215327983760545,
+      "tns_cand": -0.8398875166408558,
+      "tns_ref": -0.9423099234290261,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.10242240678817027,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 10.86929090330063,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 20608.615258765894,
+      "area_ref": 20591.32597764801,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 23,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0024_sizing",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0024_sizing",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0024_sizing/feedback.md",
+  "evaluator": {},
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0024",
+  "seconds": 1844,
+  "when": "2026-11-29T22:59:39Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}

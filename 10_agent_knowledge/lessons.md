@@ -72,3 +72,7 @@ Iteration 18 lost to champion because visit-dependent single-replica cloning did
 ## iteration 19 (setup_strategy)
 
 Measured depth-2 recovery improved JPEG baseline TNS by 0.525 ns but lost champion recovery because AES generated no trials and Ibex failed replay.
+
+## iteration 23 (buffering)
+
+Centroid load shielding with real STA succeeds and commits on AES and Ibex, but ultra-high fanout nets with identical sink slacks require balanced tree decomposition, and unmonitored positive endpoints must be guarded against post-shield recovery regressions.

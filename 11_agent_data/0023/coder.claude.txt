@@ -1,0 +1,26 @@
+I added the shield move to the setup-repair policy, but nothing has been built or run. I wasn't allowed to build or test, so the code is unchecked against the compiler. A few calls I made from memory (`getBufferList`, `LibertyCell::dontUse` and `hasSequentials`, `Graph::pinLoadVertex`) are the first places a compile error would show up.
+
+**What it does.** After the champion greedy recovery and the reclaim cycles, `shieldTolerantLoads` runs on the worst path drivers and tries to buffer their slack-tolerant sinks.
+- **Targets:** non-sequential drivers on up to 300 violating endpoints' worst paths, which skips the launch CK->Q stage. The top 40 by violating-slack weight are tried.
+- **Sink split:** a sink counts as tolerant if its slack is at least 30% of the net's slack spread above the net's worst sink. The net needs at least 3 sinks, with both a critical and a tolerant group.
+- **Buffer choice:** the tolerant group goes behind one new buffer at their centroid. I try three strengths taken from the quartiles of the drive-resistance-sorted buffer list. Each is evaluated with real STA on a journal checkpoint and restored, then the best passing one is re-applied and committed.
+- **Acceptance:** WNS must stay at or above a floor that starts at the champion's post-stock WNS and rises with each commit. Each of the 64 worst endpoints must keep its slack. TNS must improve by at least 0.5 ps.
+- **Follow-up:** if anything commits, the unchanged greedy recovery re-runs with the raised floor.
+
+**Counters.** All print through the logger at the end of the repair call:
+- `shield_drivers_ranked`
+- `shield_alternatives_tried`
+- `shield_rejected_wns`
+- `shield_rejected_endpoint`
+- `shield_rejected_tns`
+- `shield_buffers_applied`, the `_applied` counter that counts only committed buffers
+
+**Risks.**
+- **Strict guard:** the endpoint-keeps-slack check may reject many trials, so `shield_buffers_applied` could be 0 on some designs.
+- **Runtime:** it is bounded at 120 evaluations plus a re-apply per accepted driver, and JPEG runtime is the main unknown.
+
+`HYPOTHESIS.md` is written at the tree root.
+
+```json
+{"files_changed": ["src/policy/SetupLegacyPolicy.cc", "src/policy/SetupLegacyPolicy.hh", "HYPOTHESIS.md"], "summary": "Adds a post-champion/reclaim ILS move that, for non-sequential path drivers, groups sinks by measured slack tolerance, buffers the tolerant group at its centroid with the best of three buffer strengths evaluated on journal checkpoints with real STA, and commits only if WNS stays at or above a ratcheting floor, the 64 worst endpoints keep their slack, and TNS improves. The greedy recovery re-runs afterwards, and RSZ_EVOLVE shield_* counters are printed, including shield_buffers_applied.", "new_flags": [], "determinism_notes": "Drivers are ranked by slack weight with name tie-breaks, buffers are sorted by drive resistance with name tie-breaks, sink groups come from measured slacks, and evaluation order is fixed and single-threaded. Every trial goes through the existing journal begin/restore/commit calls."}
+```

@@ -1,0 +1,63 @@
+{
+  "clock_period_ns": 1.98,
+  "endpoints": 5565,
+  "repair_args": "-setup -repair_tns 100 -verbose",
+  "repair_ms": 100254,
+  "placement_violations": 0,
+  "pre": {
+    "wns_setup": -0.19248381211517587,
+    "tns_setup": -164.0219313462487,
+    "wns_hold": 0.04505762557261142,
+    "tns_hold": 0.0,
+    "setup_violations": 1572,
+    "hold_violations": 0,
+    "instances": 14533,
+    "pins": 55126,
+    "area_um2": 28364.112836243294,
+    "util": 0.5059812188304302,
+    "buffers": 1020,
+    "drv_slew": 0,
+    "drv_cap": 0,
+    "drv_fanout": 0
+  },
+  "post": {
+    "wns_setup": -0.0593889398913025,
+    "tns_setup": -17.51371719443525,
+    "wns_hold": 0.044729221592639395,
+    "tns_hold": 0.0,
+    "setup_violations": 976,
+    "hold_violations": 0,
+    "instances": 14627,
+    "pins": 55322,
+    "area_um2": 28756.993231127126,
+    "util": 0.5129897552942764,
+    "buffers": 1110,
+    "drv_slew": 0,
+    "drv_cap": 0,
+    "drv_fanout": 0
+  },
+  "evolve_counters": {
+    "bottleneck_kept_first_pass": 30,
+    "sens_rounds": 3,
+    "sens_cells_ranked": 1536,
+    "sens_batches_tried": 360,
+    "sens_batches_rejected": 301,
+    "sens_committed_applied": 105,
+    "reclaim_cycles": 2,
+    "reclaim_cells_ranked": 20,
+    "reclaim_batches_tried": 8,
+    "reclaim_batches_rejected": 4,
+    "reclaim_cells_committed_applied": 19,
+    "bottleneck_rounds": 14,
+    "bottleneck_drivers_ranked": 10237,
+    "bottleneck_trials": 994,
+    "bottleneck_kept": 84,
+    "bottleneck_rejected_wns": 77,
+    "bottleneck_rejected_tns": 256
+  },
+  "repair_stats": {
+    "resized": 191,
+    "pins_swapped": 23,
+    "cloned": 11
+  }
+}

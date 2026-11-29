@@ -1,0 +1,19 @@
+I replaced the all-or-nothing acceptance of the slack-reclaim batches with group testing and a critical-set guard. Nothing was built or run, so none of it is compiled or tested yet.
+
+- **Guard:** Before each group is tried, I snapshot the critical set, meaning the violating endpoints plus any within 3 ps of the WNS (or the floor, if higher). A group is accepted only if WNS stays at or above the floor, TNS improves, and no critical endpoint drops below `max(its own snapshot, floor) - 0.2 ps`.
+- **Bisection:** A rejected group is restored from the journal and split in half. This recurses down to single moves, and every accepted sub-group is committed. The old code already bisected on the WNS floor; the new part is the per-endpoint check, tabu and counters.
+- **Tabu:** A single move that fails on its own goes into a tabu set. It is skipped in later batches and cycles. I did not implement the "re-price" part of the hypothesis.
+- **Budget:** I raised the evaluation budget from 160 to 200 per `reclaimSlack`. Bisection plus the per-group snapshot adds STA and endpoint-scan cost, so the JPEG timeout risk the planner flagged is still open.
+
+Each new counter is printed once at the end of the repair as `RSZ_EVOLVE <name> fired=<n>`:
+- **`gt_moves_recovered_from_rejected_applied`:** the `_applied` counter. It counts moves committed after bisecting below a rejected parent batch.
+- **`gt_moves_dropped_from_accepted`:** moves in batches that passed WNS and TNS but were rejected by the new endpoint guard.
+- **`gt_bisect_splits`, `gt_culprits_tabu`, `gt_tabu_skipped`:** how often each step ran.
+
+The success criteria name the first two counters without the `_applied` suffix on the first. If the evaluator matches those names exactly, `gt_moves_recovered_from_rejected_applied` may not be picked up as `gt_moves_recovered_from_rejected`. The existing `reclaim_cells_committed_applied` counter is still printed.
+
+Results are deterministic because candidate order and bisection splits are fixed, the tabu set is an ordered `std::set` keyed on pin name, and no pointer ordering is used. The edits are in `src/policy/SetupLegacyPolicy.cc` and `SetupLegacyPolicy.hh`, and `HYPOTHESIS.md` is rewritten for this change.
+
+```json
+{"files_changed": ["src/policy/SetupLegacyPolicy.cc", "src/policy/SetupLegacyPolicy.hh", "HYPOTHESIS.md"], "summary": "Reclaim batches are now accepted via adaptive group testing with a critical-set Pareto guard: WNS>=floor, TNS gain, and no critical endpoint (violating or within 3 ps of WNS) below max(own snapshot, floor)-0.2 ps. Rejected groups are bisected from identical journal checkpoints to single moves, accepted subsets are committed, and singleton culprits are tabu'd; eval budget raised to 200.", "new_flags": [], "determinism_notes": "Candidate order and bisection splits are fixed; tabu set is an ordered std::set keyed on pin name; critical-set snapshot comes from the deterministic sorted endpoint list; no pointer-order dependence."}
+```

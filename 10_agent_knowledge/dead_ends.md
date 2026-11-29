@@ -69,3 +69,7 @@ Do not repeat same-strength critical-fraction clone rotation without isolated at
 ## iteration 19 (setup_strategy)
 
 Do not replace champion greedy recovery with a fixed top-eight beam that regenerates moves during replay and cannot resize its dominant FA_X1/HA_X1 seeds.
+
+## iteration 23 (buffering)
+
+Single-buffer centroid insertion with a fixed relative-slack margin fails to activate on ultra-high fanout control nets whose sinks share identical arrival times.

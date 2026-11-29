@@ -1,0 +1,386 @@
+{
+  "stressed": {
+    "nangate45/gcd": {
+      "ok": true,
+      "replicates": 1,
+      "failed": 0,
+      "period_ns": 0.375,
+      "endpoints": 72,
+      "pre": {
+        "wns_setup": -0.02495898003363754,
+        "tns_setup": -0.7322117563961893,
+        "setup_violations": 42
+      },
+      "post": {
+        "wns_setup": {
+          "mean": -0.021833535597470425,
+          "min": -0.021833535597470425,
+          "max": -0.021833535597470425
+        },
+        "tns_setup": {
+          "mean": -0.33783765630136514,
+          "min": -0.33783765630136514,
+          "max": -0.33783765630136514
+        },
+        "wns_hold": {
+          "mean": 0.087038809179191,
+          "min": 0.087038809179191,
+          "max": 0.087038809179191
+        },
+        "tns_hold": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "setup_violations": {
+          "mean": 26.0,
+          "min": 26.0,
+          "max": 26.0
+        },
+        "hold_violations": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "area_um2": {
+          "mean": 835.7720071572317,
+          "min": 835.7720071572317,
+          "max": 835.7720071572317
+        },
+        "util": {
+          "mean": 0.7761857707509934,
+          "min": 0.7761857707509934,
+          "max": 0.7761857707509934
+        },
+        "instances": {
+          "mean": 706.0,
+          "min": 706.0,
+          "max": 706.0
+        },
+        "buffers": {
+          "mean": 159.0,
+          "min": 159.0,
+          "max": 159.0
+        },
+        "drv": 0.0,
+        "placement_violations": 0.0
+      },
+      "repair_ms": {
+        "mean": 2410.0,
+        "min": 2410.0,
+        "max": 2410.0
+      },
+      "deterministic": true,
+      "evolve_counters": {
+        "bottleneck_kept_first_pass": 17,
+        "reclaim_cycles": 2,
+        "reclaim_cells_ranked": 10,
+        "reclaim_batches_tried": 2,
+        "reclaim_batches_rejected": 0,
+        "reclaim_cells_committed_applied": 10,
+        "bottleneck_rounds": 11,
+        "bottleneck_drivers_ranked": 1773,
+        "bottleneck_trials": 713,
+        "bottleneck_kept": 23,
+        "bottleneck_rejected_wns": 74,
+        "bottleneck_rejected_tns": 89
+      },
+      "repair_stats": {
+        "resized": 42,
+        "pins_swapped": 4
+      },
+      "dirs": [
+        "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0020_setup_strategy/runs/nangate45__gcd/stressed_r0"
+      ]
+    },
+    "nangate45/aes": {
+      "ok": true,
+      "replicates": 1,
+      "failed": 0,
+      "period_ns": 0.738,
+      "endpoints": 1248,
+      "pre": {
+        "wns_setup": -0.07898321109592449,
+        "tns_setup": -8.11572343411087,
+        "setup_violations": 160
+      },
+      "post": {
+        "wns_setup": {
+          "mean": -0.023435587467313647,
+          "min": -0.023435587467313647,
+          "max": -0.023435587467313647
+        },
+        "tns_setup": {
+          "mean": -0.9634164849694117,
+          "min": -0.9634164849694117,
+          "max": -0.9634164849694117
+        },
+        "wns_hold": {
+          "mean": 0.10201455247075145,
+          "min": 0.10201455247075145,
+          "max": 0.10201455247075145
+        },
+        "tns_hold": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "setup_violations": {
+          "mean": 116.0,
+          "min": 116.0,
+          "max": 116.0
+        },
+        "hold_violations": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "area_um2": {
+          "mean": 20585.474658219027,
+          "min": 20585.474658219027,
+          "max": 20585.474658219027
+        },
+        "util": {
+          "mean": 0.3899868978028002,
+          "min": 0.3899868978028002,
+          "max": 0.3899868978028002
+        },
+        "instances": {
+          "mean": 15340.0,
+          "min": 15340.0,
+          "max": 15340.0
+        },
+        "buffers": {
+          "mean": 3352.0,
+          "min": 3352.0,
+          "max": 3352.0
+        },
+        "drv": 0.0,
+        "placement_violations": 0.0
+      },
+      "repair_ms": {
+        "mean": 30022.0,
+        "min": 30022.0,
+        "max": 30022.0
+      },
+      "deterministic": true,
+      "evolve_counters": {
+        "bottleneck_kept_first_pass": 22,
+        "reclaim_cycles": 2,
+        "reclaim_cells_ranked": 245,
+        "reclaim_batches_tried": 232,
+        "reclaim_batches_rejected": 213,
+        "reclaim_cells_committed_applied": 140,
+        "bottleneck_rounds": 9,
+        "bottleneck_drivers_ranked": 10357,
+        "bottleneck_trials": 504,
+        "bottleneck_kept": 25,
+        "bottleneck_rejected_wns": 21,
+        "bottleneck_rejected_tns": 34
+      },
+      "repair_stats": {
+        "buffers_removed": 7,
+        "buffers_inserted": 487,
+        "resized": 1404,
+        "pins_swapped": 139,
+        "cloned": 70
+      },
+      "dirs": [
+        "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0020_setup_strategy/runs/nangate45__aes/stressed_r0"
+      ]
+    },
+    "nangate45/ibex": {
+      "ok": true,
+      "replicates": 1,
+      "failed": 0,
+      "period_ns": 1.98,
+      "endpoints": 5565,
+      "pre": {
+        "wns_setup": -0.19248381211517587,
+        "tns_setup": -164.0219313462487,
+        "setup_violations": 1572
+      },
+      "post": {
+        "wns_setup": {
+          "mean": -0.06486411591439248,
+          "min": -0.06486411591439248,
+          "max": -0.06486411591439248
+        },
+        "tns_setup": {
+          "mean": -28.942161486606434,
+          "min": -28.942161486606434,
+          "max": -28.942161486606434
+        },
+        "wns_hold": {
+          "mean": 0.044729221592639395,
+          "min": 0.044729221592639395,
+          "max": 0.044729221592639395
+        },
+        "tns_hold": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "setup_violations": {
+          "mean": 1085.0,
+          "min": 1085.0,
+          "max": 1085.0
+        },
+        "hold_violations": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "area_um2": {
+          "mean": 28696.877762968143,
+          "min": 28696.877762968143,
+          "max": 28696.877762968143
+        },
+        "util": {
+          "mean": 0.5119173590581025,
+          "min": 0.5119173590581025,
+          "max": 0.5119173590581025
+        },
+        "instances": {
+          "mean": 14627.0,
+          "min": 14627.0,
+          "max": 14627.0
+        },
+        "buffers": {
+          "mean": 1110.0,
+          "min": 1110.0,
+          "max": 1110.0
+        },
+        "drv": 0.0,
+        "placement_violations": 0.0
+      },
+      "repair_ms": {
+        "mean": 60680.0,
+        "min": 60680.0,
+        "max": 60680.0
+      },
+      "deterministic": true,
+      "evolve_counters": {
+        "bottleneck_kept_first_pass": 30,
+        "reclaim_cycles": 2,
+        "reclaim_cells_ranked": 20,
+        "reclaim_batches_tried": 8,
+        "reclaim_batches_rejected": 4,
+        "reclaim_cells_committed_applied": 19,
+        "bottleneck_rounds": 14,
+        "bottleneck_drivers_ranked": 10237,
+        "bottleneck_trials": 994,
+        "bottleneck_kept": 84,
+        "bottleneck_rejected_wns": 77,
+        "bottleneck_rejected_tns": 256
+      },
+      "repair_stats": {
+        "resized": 204,
+        "pins_swapped": 24,
+        "cloned": 11
+      },
+      "dirs": [
+        "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0020_setup_strategy/runs/nangate45__ibex/stressed_r0"
+      ]
+    },
+    "nangate45/jpeg": {
+      "ok": true,
+      "replicates": 1,
+      "failed": 0,
+      "period_ns": 1.0,
+      "endpoints": 8355,
+      "pre": {
+        "wns_setup": -0.11649559424633563,
+        "tns_setup": -48.30013858914408,
+        "setup_violations": 661
+      },
+      "post": {
+        "wns_setup": {
+          "mean": -0.08530243419735703,
+          "min": -0.08530243419735703,
+          "max": -0.08530243419735703
+        },
+        "tns_setup": {
+          "mean": -30.234709813783397,
+          "min": -30.234709813783397,
+          "max": -30.234709813783397
+        },
+        "wns_hold": {
+          "mean": 0.008403000755284745,
+          "min": 0.008403000755284745,
+          "max": 0.008403000755284745
+        },
+        "tns_hold": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "setup_violations": {
+          "mean": 608.0,
+          "min": 608.0,
+          "max": 608.0
+        },
+        "hold_violations": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "area_um2": {
+          "mean": 90291.03864577337,
+          "min": 90291.03864577337,
+          "max": 90291.03864577337
+        },
+        "util": {
+          "mean": 0.8334827073947398,
+          "min": 0.8334827073947398,
+          "max": 0.8334827073947398
+        },
+        "instances": {
+          "mean": 59611.0,
+          "min": 59611.0,
+          "max": 59611.0
+        },
+        "buffers": {
+          "mean": 5604.0,
+          "min": 5604.0,
+          "max": 5604.0
+        },
+        "drv": 0.0,
+        "placement_violations": 0.0
+      },
+      "repair_ms": {
+        "mean": 103899.0,
+        "min": 103899.0,
+        "max": 103899.0
+      },
+      "deterministic": true,
+      "evolve_counters": {
+        "bottleneck_kept_first_pass": 34,
+        "reclaim_cycles": 2,
+        "reclaim_cells_ranked": 225,
+        "reclaim_batches_tried": 21,
+        "reclaim_batches_rejected": 6,
+        "reclaim_cells_committed_applied": 222,
+        "bottleneck_rounds": 11,
+        "bottleneck_drivers_ranked": 46657,
+        "bottleneck_trials": 1087,
+        "bottleneck_kept": 85,
+        "bottleneck_rejected_wns": 538,
+        "bottleneck_rejected_tns": 124
+      },
+      "repair_stats": {
+        "buffers_removed": 1,
+        "resized": 348,
+        "pins_swapped": 121,
+        "cloned": 1
+      },
+      "dirs": [
+        "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0020_setup_strategy/runs/nangate45__jpeg/stressed_r0"
+      ]
+    }
+  },
+  "tier": "A",
+  "replicates": 1,
+  "when": "2026-11-29T21:56:18Z",
+  "rsz_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0020_setup_strategy/rsz"
+}

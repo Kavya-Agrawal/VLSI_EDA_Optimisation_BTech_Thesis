@@ -84,3 +84,23 @@ A structural-move hypothesis is untested unless RSZ_EVOLVE counters show at leas
 ## proposed by planner, iteration 19
 
 Recovery-phase target ranking must exclude clock-network pins (vertices before launch CK->Q) and print clock_stages_excluded; any comparison of alternatives must restore one identical checkpoint and print evaluated/committed counts per alternative type.
+
+## proposed by planner, iteration 20
+
+Post-stock phases added after champion recovery must call the champion recovery unchanged first and print its kept counts, so any later phase is measured against an identical champion state.
+
+## proposed by planner, iteration 21
+
+Sizing-cost changes must use the propagated input slew rather than default slew, and must print per-batch predicted vs measured dTNS and how many committed moves resize cells that drive non-upsizable masters.
+
+## proposed by planner, iteration 22
+
+Batched measured phases must report moves committed from rejected batches and moves dropped from accepted batches, and must guard every critical-set endpoint (within 3 ps of WNS) individually, not only global WNS.
+
+## proposed by planner, iteration 23
+
+Load-isolation moves must print per-committed-net driver master, fanout before/after and driver output slew before/after, and must target only drivers on data paths with no faster equivalent master or a rejected sizing attempt.
+
+## proposed by planner, iteration 24
+
+Every measured post-recovery phase, including any trailing run_greedy re-run, must guard all endpoints with pre-move slack below +50 ps (positive outputs included) against new violations, and must print guard rejections by rule.

@@ -4,7 +4,7 @@ This is a derived, agent-friendly index. The durable source records are `iterati
 remains in `02_openroad_evolved`, `06_evolved_results`, and `11_agent_data`. Regenerating this file never deletes
 an iteration record.
 
-Recorded iterations: **19** · valid algorithm experiments: **17**
+Recorded iterations: **24** · valid algorithm experiments: **22**
 
 ## Iteration 1: crashed · unassigned
 - **Evidence status:** infrastructure/no-code record; do not infer heuristic quality
@@ -360,3 +360,72 @@ Recorded iterations: **19** · valid algorithm experiments: **17**
 - **Good changes:** src/rsz/src/policy/SetupLegacyPolicy.cc: measured pair evaluation committed one JPEG pair with unchanged baseline WNS, src/rsz/src/policy/SetupLegacyPolicy.cc: measured single-move recovery improved GCD baseline TNS by 0.097 ns
 - **Bad changes:** src/rsz/src/policy/SetupLegacyPolicy.cc: runTnsRecovery bypasses champion runGreedyTnsRecovery, src/rsz/src/policy/SetupLegacyPolicy.cc: Cand stores pin names and exclusions rather than exact replayable operations, src/rsz/src/policy/SetupLegacyPolicy.cc: fixed top-eight seed selection produced zero AES trials, src/rsz/src/policy/SetupLegacyPolicy.cc: endpoint protection omits endpoints initially above +50 ps
 - **Files to revisit:** src/rsz/src/policy/SetupLegacyPolicy.cc, src/rsz/src/policy/SetupLegacyPolicy.hh, src/rsz/src/policy/SetupLegacyBase.cc, src/rsz/src/MoveCommitter.cc, src/rsz/src/move/SizeUpGenerator.cc
+
+## Iteration 20: accepted · setup_strategy
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Iterated Local Search: champion greedy recovery alternated with measured batch slack-reclamation (downsizing positive-slack side loads of violating nets) under a champion-anchored ratcheting WNS floor
+- **Score:** vs champion +0.00105; vs baseline +0.00311
+- **Files planned:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh
+- **Files changed:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh, HYPOTHESIS.md
+- **Patch scope:** 1 files, +375/-23 lines
+- **nangate45/gcd: score +0.00059; WNS -0.0222->-0.0218 ns (d +0.0004); TNS -0.342->-0.338 ns (d +0.004)**
+- **nangate45/aes: score +0.00049; WNS -0.0241->-0.0234 ns (d +0.0007); TNS -0.999->-0.963 ns (d +0.035)**
+- **nangate45/ibex: score +0.00307; WNS -0.0742->-0.0649 ns (d +0.0094); TNS -44.399->-28.942 ns (d +15.457)**
+- **nangate45/jpeg: score +0.00005; WNS -0.0853->-0.0853 ns (d +0.0000); TNS -31.151->-30.235 ns (d +0.916)**
+
+## Iteration 21: rejected · sizing
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Global TILOS-style sensitivity sizing with Lagrangian endpoint weights, slew-propagation and upstream-cap terms, as a measured batch phase after champion recovery
+- **Score:** vs champion +0.00037; vs baseline +0.00348
+- **Files planned:** src/LRSubproblem.cc, src/LRSubproblem.hh, src/move/SizeUpGenerator.cc, src/move/SizeUpGenerator.hh, src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh
+- **Files changed:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh, HYPOTHESIS.md
+- **Patch scope:** 1 files, +287/-25 lines
+- **Verdict reasons:** nangate45/jpeg: regresses -0.00142 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise
+- **nangate45/gcd: score +0.00089; WNS -0.0218->-0.0214 ns (d +0.0004); TNS -0.338->-0.320 ns (d +0.018)**
+- **nangate45/aes: score +0.00011; WNS -0.0234->-0.0234 ns (d -0.0000); TNS -0.963->-0.760 ns (d +0.204)**
+- **nangate45/ibex: score +0.00190; WNS -0.0649->-0.0594 ns (d +0.0055); TNS -28.942->-17.514 ns (d +11.428)**
+- **nangate45/jpeg: score -0.00142; WNS -0.0853->-0.0882 ns (d -0.0029); TNS -30.235->-29.297 ns (d +0.938)**
+
+## Iteration 22: rejected · setup_strategy
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Adaptive group-testing (delta-debugging) acceptance with critical-set Pareto guard for post-recovery sensitivity batches
+- **Score:** vs champion -0.00000; vs baseline +0.00311
+- **Files planned:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh
+- **Files changed:** src/policy/SetupLegacyPolicy.cc
+- **Patch scope:** 1 files, +100/-32 lines
+- **Verdict reasons:** score -0.00000 below required gain +0.00030
+- **nangate45/gcd: score +0.00000; WNS -0.0218->-0.0218 ns (d +0.0000); TNS -0.338->-0.338 ns (d +0.000)**
+- **nangate45/aes: score -0.00001; WNS -0.0234->-0.0234 ns (d +0.0000); TNS -0.963->-0.976 ns (d -0.012)**
+- **nangate45/ibex: score +0.00000; WNS -0.0649->-0.0649 ns (d +0.0000); TNS -28.942->-28.942 ns (d +0.000)**
+- **nangate45/jpeg: score +0.00000; WNS -0.0853->-0.0853 ns (d +0.0000); TNS -30.235->-30.235 ns (d +0.000)**
+
+## Iteration 23: accepted · buffering
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Measured critical-sink load shielding (buffer the tolerant side sinks) for non-upsizable drivers as a third ILS move after champion recovery
+- **Score:** vs champion +0.00088; vs baseline +0.00399
+- **Files planned:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh, src/move/SplitLoadGenerator.cc, src/move/SplitLoadGenerator.hh, src/move/SplitLoadCandidate.cc, src/move/SplitLoadCandidate.hh
+- **Files changed:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh, HYPOTHESIS.md
+- **Patch scope:** 1 files, +337/-24 lines
+- **nangate45/gcd: score +0.00000; WNS -0.0218->-0.0218 ns (d +0.0000); TNS -0.338->-0.338 ns (d +0.000)**
+- **nangate45/aes: score +0.00088; WNS -0.0234->-0.0222 ns (d +0.0013); TNS -0.963->-0.942 ns (d +0.021)**
+- **nangate45/ibex: score +0.00265; WNS -0.0649->-0.0552 ns (d +0.0097); TNS -28.942->-24.601 ns (d +4.342)**
+- **nangate45/jpeg: score +0.00000; WNS -0.0853->-0.0853 ns (d +0.0000); TNS -30.235->-30.156 ns (d +0.079)**
+- **Dominant cause:** slow_slew
+- **Lesson:** Centroid load shielding with real STA succeeds and commits on AES and Ibex, but ultra-high fanout nets with identical sink slacks require balanced tree decomposition, and unmonitored positive endpoints must be guarded against post-shield recovery regressions.
+- **Dead end:** Single-buffer centroid insertion with a fixed relative-slack margin fails to activate on ultra-high fanout control nets whose sinks share identical arrival times.
+- **Recommended next cluster:** buffering
+- **Good changes:** src/rsz/src/policy/SetupLegacyPolicy.cc::shieldTolerantLoads: Real STA checkpointing and best-of-3 buffer strength selection committed 9 buffers across AES, Ibex, and JPEG., src/rsz/src/policy/SetupLegacyPolicy.cc: Re-triggering greedy bottleneck recovery after successful shielding unlocked 79 additional sizing moves on Ibex.
+- **Bad changes:** src/rsz/src/policy/SetupLegacyPolicy.cc: Restricting the 64-endpoint guard set strictly to initial violating endpoints allowed positive-slack output instr_addr_o[24] to regress by 43.5 ps into negative slack., src/rsz/src/policy/SetupLegacyPolicy.cc: Skipping sequential drivers left the shared launch register ddin[8]/Q unbuffered across all 5 worst JPEG paths.
+- **Files to revisit:** src/rsz/src/policy/SetupLegacyPolicy.cc, src/rsz/src/policy/SetupLegacyPolicy.hh
+- **Files to avoid:** src/rsz/src/RepairHold.cc
+
+## Iteration 24: rejected · sizing
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Lagrangian (TILOS) sensitivity batch sizing as a fourth ILS move after champion shielding, with per-endpoint critical-set and positive-endpoint guards
+- **Score:** vs champion -0.00102; vs baseline +0.00258
+- **Files planned:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh
+- **Files changed:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh, HYPOTHESIS.md
+- **Patch scope:** 1 files, +353/-28 lines
+- **Verdict reasons:** nangate45/ibex: candidate evaluation failed (timeout); nangate45/jpeg: candidate evaluation failed (timeout); nangate45/gcd: regresses -0.00209 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise; score -0.00102 below required gain +0.00030
+- **nangate45/gcd: score -0.00209; WNS -0.0218->-0.0232 ns (d -0.0014); TNS -0.338->-0.351 ns (d -0.013)**
+- **nangate45/aes: score +0.00006; WNS -0.0222->-0.0222 ns (d +0.0000); TNS -0.942->-0.840 ns (d +0.102)**

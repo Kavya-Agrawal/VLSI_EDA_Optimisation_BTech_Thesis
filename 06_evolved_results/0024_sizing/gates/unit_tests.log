@@ -1,0 +1,37 @@
+INFO: Invocation ID: 115b3415-9730-4de2-a513-336dce724e09
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: 6 targets (1 packages loaded, 0 targets configured)
+Analyzing: 6 targets (1 packages loaded, 0 targets configured)
+
+INFO: Analyzed 6 targets (4 packages loaded, 446 targets configured).
+[11,213 / 11,226] Compiling src/rsz/test/cpp/TestResizer.cc; 1s disk-cache, remote-cache ... (6 actions, 0 running)
+[11,222 / 11,230] Compiling src/rsz/test/cpp/TestResizer.cc; 2s disk-cache, remote-cache ... (6 actions, 0 running)
+[11,224 / 11,231] 2 / 6 tests; Testing //src/rsz/test:TestBufRem1; 0s disk-cache, remote-cache, darwin-sandbox ... (5 actions, 4 running)
+[11,225 / 11,231] 3 / 6 tests; Testing //src/rsz/test:TestInsertBuffer; 1s disk-cache, remote-cache, darwin-sandbox ... (4 actions, 3 running)
+[11,227 / 11,231] 4 / 6 tests; Testing //src/rsz/test:TestInsertBuffer; 2s disk-cache, remote-cache, darwin-sandbox ... (2 actions, 1 running)
+[11,227 / 11,231] 5 / 6 tests; Testing //src/rsz/test:TestInsertBuffer; 4s disk-cache, remote-cache, darwin-sandbox ... (2 actions, 1 running)
+[11,228 / 11,231] 5 / 6 tests; Compiling src/rsz/test/cpp/TestResizer.cc; 9s disk-cache, remote-cache
+[11,228 / 11,231] 5 / 6 tests; Compiling src/rsz/test/cpp/TestResizer.cc; 18s disk-cache, remote-cache
+[11,228 / 11,231] 5 / 6 tests; Compiling src/rsz/test/cpp/TestResizer.cc; 48s disk-cache, remote-cache
+WARNING: Remote Cache: connection timed out after 60000 ms: bazel.precisioninno.com/35.223.250.171:443
+[11,228 / 11,231] 5 / 6 tests; [Sched] Compiling src/rsz/test/cpp/TestResizer.cc
+[11,228 / 11,231] 5 / 6 tests; Compiling src/rsz/test/cpp/TestResizer.cc; 1s disk-cache, remote-cache, darwin-sandbox
+[11,229 / 11,231] 5 / 6 tests; [Prepa] Linking src/rsz/test/TestResizer
+[11,229 / 11,231] 5 / 6 tests; Linking src/rsz/test/TestResizer; 0s disk-cache, remote-cache, darwin-sandbox
+[11,231 / 11,232] 5 / 6 tests; Testing //src/rsz/test:TestResizer; 0s disk-cache, remote-cache, darwin-sandbox
+[11,231 / 11,232] 6 / 6 tests; Testing //src/rsz/test:TestResizer; 2s disk-cache, remote-cache, darwin-sandbox
+INFO: Found 6 test targets...
+INFO: Elapsed time: 69.441s, Critical Path: 68.40s
+INFO: 20 processes: 146 action cache hit, 7 internal, 13 darwin-sandbox.
+INFO: Build completed successfully, 20 total actions
+//src/rsz/test:TestBufRem1                                               PASSED in 0.8s
+//src/rsz/test:TestInsertBuffer                                          PASSED in 4.9s
+//src/rsz/test:TestNestedJournal                                         PASSED in 1.8s
+//src/rsz/test:TestPreChecks                                             PASSED in 2.3s
+//src/rsz/test:TestResizer                                               PASSED in 2.5s
+//src/rsz/test:TestSkewBudget                                            PASSED in 0.6s
+
+Executed 6 out of 6 tests: 6 tests pass.
+There were tests whose specified size is too big. Use the --test_verbose_timeout_warnings command line option to see which ones these are.

@@ -1,0 +1,196 @@
+{
+  "duration_api_ms": 130939,
+  "stop_reason": "end_turn",
+  "session_id": "5942caaa-d01d-48ed-a2ef-5603a9ca2f27",
+  "total_cost_usd": 0.46092579999999994,
+  "usage": {
+    "input_tokens": 2,
+    "cache_creation_input_tokens": 43583,
+    "cache_read_input_tokens": 12612,
+    "output_tokens": 5308,
+    "output_tokens_details": {
+      "thinking_tokens": 1592
+    },
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    },
+    "service_tier": "standard",
+    "cache_creation": {
+      "ephemeral_1h_input_tokens": 43583,
+      "ephemeral_5m_input_tokens": 0
+    },
+    "inference_geo": "global",
+    "iterations": [
+      {
+        "input_tokens": 2,
+        "output_tokens": 5308,
+        "cache_read_input_tokens": 12612,
+        "cache_creation_input_tokens": 43583,
+        "cache_creation": {
+          "ephemeral_5m_input_tokens": 0,
+          "ephemeral_1h_input_tokens": 43583
+        },
+        "type": "message"
+      }
+    ],
+    "speed": "standard",
+    "fallback_credit": null
+  },
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 35559,
+      "outputTokens": 31,
+      "cacheReadInputTokens": 0,
+      "cacheCreationInputTokens": 0,
+      "webSearchRequests": 0,
+      "costUSD": 0.0035714,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 0,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 0,
+      "canonicalModel": "claude-haiku-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    },
+    "claude-opus-5-5": {
+      "inputTokens": 2,
+      "outputTokens": 5308,
+      "cacheReadInputTokens": 12612,
+      "cacheCreationInputTokens": 43583,
+      "webSearchRequests": 0,
+      "costUSD": 0.45735439999999994,
+      "contextWindow": 1000000,
+      "maxOutputTokens": 128000,
+      "thinkingTokens": 1592,
+      "cacheCreationEphemeral5mInputTokens": 0,
+      "cacheCreationEphemeral1hInputTokens": 43583,
+      "canonicalModel": "claude-opus-5-5",
+      "provider": "firstParty",
+      "costBasis": "list"
+    }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+    "spawned": 0,
+    "requested": {
+      "background": 0,
+      "foreground": 0,
+      "unset": 0
+    },
+    "started_in_background": 0,
+    "max_depth": 0,
+    "spawned_by_subagents": 0,
+    "completed": 0,
+    "failed": 0,
+    "killed": {
+      "parent": 0,
+      "user": 0,
+      "system": 0
+    },
+    "refused": {
+      "depth_limit": 0,
+      "concurrency_limit": 0,
+      "budget": 0
+    },
+    "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "# Plan for iteration 23: shielding non-critical side loads behind a buffer (buffering cluster)\n\n## Observation\n\n- **The champion is iteration 20.** It is an Iterated Local Search (ILS) that alternates greedy TNS recovery with measured slack reclamation (downsizing side loads). It scores +0.0031 vs baseline. Most of its gain came from one mechanism: making the critical net see less load. On ibex, WNS improved by 9.4 ps and TNS by 15.5 ns; JPEG TNS improved by 0.9 ns.\n- **Iteration 22 showed that tuning acceptance inside that ILS is exhausted.** Its delta-debugging acceptance changed nothing (score \u22120.00000).\n- **JPEG's worst paths are bounded by cells that cannot be upsized.** All top-10 JPEG paths are `deep_logic high_fanout slow_slew`. Their worst drivers are HA_X1/FA_X1 `/S` outputs with slews of 27\u201349 ns\u00b71e-6 units and fanout 9\u201334. Nangate45 has no larger FA or HA, so sizing cannot touch these stages. Their only levers are input slew and the load they drive. Downsizing side loads (iteration 20) helps a little: JPEG WNS did not change, \u22120.0853 before and after. Iteration 21's TILOS-style sizing cost JPEG 2.9 ps of WNS, most likely by upsizing receivers on HA/FA nets and so adding cap.\n- **AES shows the same pattern.** XOR2_X2 and OAI33_X1 drivers have slews of 61\u201375 with fanout 7\u201322. The gcd worst paths share `AOI21_X4@_604_` with fanout 8.\n- **Ibex's 943-fanout AND2_X1 is on the launch-clock path** (iterations 6 and 18), so it is not a valid target.\n\n## Cluster choice and why\n\n**I chose buffering.** The last three iterations were setup_strategy (20), sizing (21) and setup_strategy (22), so rotating away from setup_strategy is right. Buffering is also the only cluster with a direct lever on the dominant JPEG/AES WNS limiter, which is load on drivers that cannot be upsized.\n\nThe six earlier buffering failures do not argue against this plan:\n- They ran inside the stock loop (iterations 6, 7, 11, 15). This phase runs after the champion.\n- They had zero applications (iteration 17). This plan makes activation a gate.\n- They targeted clock-path drivers (iteration 18). This plan excludes clock pins.\n\n## Hypothesis\n\n**Problem.** On a violating net, the critical sink competes with non-critical side sinks for drive current. When the driver cannot be upsized (FA_X1/HA_X1, or a cell already at the largest size in its family), its delay and output slew are set by the total load. The extra slew also spreads to every downstream stage.\n\n**Current heuristic.**\n- The stock split-load move halves the sink set using a first-order RC ranking. It runs inside the greedy loop, which fails because it perturbs the trajectory.\n- The champion ILS can only downsize side loads. That move is limited by those sinks' own slack and by their input-pin cap at minimum size.\n- No phase ever moves the side sinks behind a buffer.\n\n**New approach.** Add **critical-sink load isolation (shielding)** as a third move type in the champion's ILS, after greedy recovery and slack reclamation. For each violating data-path net whose driver is on a near-critical path, considered in order of the driver's share of critical-set endpoints:\n1. Split the sinks into a critical group and a tolerant group. Critical sinks are those within *m* of the net's worst sink slack, where *m* is a fraction of the design's |WNS|, not a fixed number of ps. Tolerant sinks have slack \u2265 the required budget.\n2. Generate up to three alternatives, each a buffer of a different strength driving the tolerant group. The buffer is placed at the tolerant group's centroid, clamped onto the driver-to-centroid line.\n3. Evaluate each alternative on a restored journal checkpoint with real STA (incremental parasitics) and commit the best one.\n\nA move is accepted only if:\n- WNS stays at or above a ratcheting floor anchored to the champion's final WNS,\n- every endpoint in the critical set (within 3 ps of WNS) keeps or improves its slack, and\n- design TNS improves.\n\nThe phase applies only where the driver cannot gain from sizing (no faster equivalent master, or the sizing move was already tried and rejected). That way it complements the sizing moves instead of competing with them.\n\n**Why WNS and TNS improve.**\n- Removing *k* side loads from an FA/HA `/S` net reduces both the arc delay and the output slew of that stage. The faster slew then speeds up the next 1\u20133 stages as well.\n- This is the first lever that acts on the stages that limit JPEG and AES WNS.\n- Tolerant sinks absorb the buffer delay out of slack they already have, so TNS does not get worse.\n\n**Risks.**\n- The buffer's input-pin cap may outweigh the removed load on short nets. Measured acceptance handles this.\n- Legalization may displace cells. Only placements that legalize are kept; I check after `detailed_placement`.\n- Runtime on JPEG. Each round is capped at 40 nets and 3 alternatives, with 2 ILS rounds.\n- The new buffers may create DRV violations. Alternatives that do are rejected.\n\n## Implementation sketch\n\n- **`src/policy/SetupLegacyPolicy.cc/.hh`**\n  - Call the champion's `runGreedyTnsRecovery` and slack-reclamation pass unchanged first, and print their kept counts (rule from iteration 20).\n  - Add `runLoadShieldingPass()` inside the ILS loop, using the same journal and floor infrastructure.\n  - Select targets with `collectShieldTargets()`. It walks the critical-set paths from launch CK\u2192Q onward, which excludes clock pins and prints `clock_stages_excluded`. It ranks drivers by how many critical-set endpoints they appear on, and requires sink count \u2265 3 and at least 2 tolerant sinks.\n- **`src/move/SplitLoadCandidate.cc/.hh`**\n  - Add an apply variant that takes an explicit tolerant-sink set, a buffer master and a location. It reuses the existing journaled insert/undo path.\n- **`src/move/SplitLoadGenerator.cc/.hh`**\n  - Add `shieldAlternatives(driver, critMargin)`, which builds the partition and the three buffer-strength options.\n  - Gate it so it is called only from the recovery phase. The stock loop must stay byte-identical; print the stock move counts to show this.\n- **Counters:** `RSZ_EVOLVE shield: targets=, alternatives_evaluated=, committed=, rejected_wns=, rejected_endpoint=, fanout_before/after per committed net, predicted vs measured dWNS/dTNS`.\n\n## Trigger estimate\n\nThe stock repair makes 1388 resizes on AES and 149 on ibex. Shielding does not change any of those, because the stock trajectory stays identical. It does alter the post-stock recovery decisions, which number about 30\u201360 per design (iterations 17 and 20).\n- **Expected commits:** 5\u201325 per design, mostly on HA/FA/XOR nets. That is roughly 15\u201340% of recovery-phase decisions.\n- **Expected evaluations:** about 120 alternatives on AES and JPEG.\n\n## Success criteria\n\n- `committed \u2265 1` on every design, with commits on JPEG HA_X1/FA_X1 `/S` nets and AES XOR2/OAI33 nets.\n- **JPEG:** WNS better than \u22120.0853 by at least 1 ps, and the worst-path driver slew on HA/FA stages falls by \u2265 10%.\n- **AES:** WNS better than \u22120.0234.\n- No design's WNS gets worse by more than 0.5% of its period.\n- Score vs champion \u2265 +0.0003.\n- The stock-phase move counts are identical to the champion's.\n\n## Fallback\n\n| If the run shows\u2026 | Then\u2026 |\n|---|---|\n| Zero commits | Log it as infrastructure (rule from iteration 18) and fix activation. Do not count it as evidence against the idea. |\n| Commits but no WNS gain | The bottleneck is input slew, not load. Next iteration, switch to timing_model: rank recovery moves by slew propagated through non-upsizable stages. |\n| One design regresses | Gate the move by a measurable feature: driver not upsizable, and tolerant-sink slack \u2265 2\u00d7 the buffer delay. |\n\n```json\n{\"cluster\": \"buffering\", \"title\": \"Measured critical-sink load shielding (buffer the tolerant side sinks) for non-upsizable drivers as a third ILS move after champion recovery\", \"hypothesis\": \"JPEG and AES WNS are limited by FA_X1/HA_X1/XOR stages with fanout 7-34 that sizing cannot speed up, and the champion can only downsize their side loads. Add a post-champion ILS move that splits a violating net's sinks into a critical group and a tolerant group (relative slack margin), and drives the tolerant group from a new buffer chosen best-of-3 by strength, placed at the tolerant centroid. Each alternative is evaluated on a restored journal checkpoint with real STA and committed only if WNS stays at or above a ratcheting champion-anchored floor, every critical-set endpoint keeps its slack, and TNS improves. Lower load and output slew on the non-upsizable stage shortens the worst paths directly, and tolerant sinks absorb the buffer delay from slack they already have. The stock loop and the champion recovery stay byte-identical; only data-path drivers after launch CK->Q are targeted.\", \"files\": [\"src/policy/SetupLegacyPolicy.cc\", \"src/policy/SetupLegacyPolicy.hh\", \"src/move/SplitLoadGenerator.cc\", \"src/move/SplitLoadGenerator.hh\", \"src/move/SplitLoadCandidate.cc\", \"src/move/SplitLoadCandidate.hh\"], \"evidence_iterations\": [20, 21, 15, 17, 18], \"success_criteria\": \"shield committed>=1 on all designs; JPEG WNS better than -0.0853 by >=1 ps and AES better than -0.0234, no design WNS loss >0.5% period, score vs champion >= +0.0003\", \"risk\": \"buffer input cap or legalization displacement may cancel the load reduction on short nets; JPEG runtime from measured alternatives\", \"rule_updates\": \"Load-isolation moves must print per-committed-net driver master, fanout before/after and driver output slew before/after, and must target only drivers on data paths with no faster equivalent master or a rejected sizing attempt.\"}\n```",
+  "ttft_ms": 94712,
+  "type": "result",
+  "duration_ms": 130640,
+  "uuid": "2731c94b-9d23-4c88-ab66-d60fd096fa4f",
+  "ttft_stream_ms": 78321,
+  "time_to_request_ms": 748,
+  "time_to_request_phases_ms": {
+    "other": 2,
+    "system_prompt": 50,
+    "resume_other": 0,
+    "process_user_input": 1,
+    "input_attachments": 7,
+    "input_hooks": 1,
+    "conversation_append": 0,
+    "transcript_persist": 3,
+    "tool_pool_refresh": 0,
+    "init_message": 2,
+    "init_frame_send": 1,
+    "engine_pickup": 0,
+    "loop_entry": 2,
+    "message_prep": 0,
+    "model_config_wait": 0,
+    "autocompact": 1,
+    "request_announcements": 17,
+    "query_setup": 0,
+    "model_gates": 651,
+    "tool_schema_build": 5,
+    "message_normalization": 1,
+    "client_creation": 1,
+    "request_build": 3
+  },
+  "turn_start_resume_kind": "none",
+  "process_turn_index": 0,
+  "time_to_request_loop_lag_ms": 12,
+  "time_to_request_cpu_ms": 170,
+  "time_to_request_major_faults": 608,
+  "input_attachments_detail": {
+    "slowest_producer": "skill_listing",
+    "slowest_producer_ms": 2,
+    "cpu_ms": 10,
+    "major_faults": 34,
+    "setup_ms": 0,
+    "prompt_producers_ms": 1,
+    "ambient_start_ms": 2,
+    "ambient_wait_ms": 2,
+    "render_ms": 1,
+    "producers": 40,
+    "token_counts": 0
+  },
+  "tool_schema_build_detail": {
+    "betas_ms": 0,
+    "waits_ms": 1,
+    "placement_ms": 2,
+    "render_ms": 2,
+    "after_ms": 0,
+    "other_ms": 0,
+    "tools": 12,
+    "new_schemas": 12
+  },
+  "message_normalization_detail": {
+    "before_ms": 0,
+    "normalize_ms": 0,
+    "images_ms": 0,
+    "post_process_ms": 1,
+    "after_ms": 0,
+    "other_ms": 0,
+    "messages": 13,
+    "wire_messages": 2
+  },
+  "request_build_detail": {
+    "records_ms": 0,
+    "system_ms": 1,
+    "headers_ms": 0,
+    "cache_break_record_ms": 0,
+    "plans_ms": 1,
+    "retry_setup_ms": 0,
+    "sent_build_ms": 0,
+    "record_attempt_ms": 1,
+    "other_ms": 0,
+    "sent_build_safety_context_ms": 0,
+    "sent_build_cache_breakpoints_ms": 0,
+    "sent_build_surrogate_scan_ms": 0
+  },
+  "first_content_frame_ms": 78321,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "credential_expires_at": "2026-12-24T23:17:23.195Z",
+  "stderr_tail": ""
+}

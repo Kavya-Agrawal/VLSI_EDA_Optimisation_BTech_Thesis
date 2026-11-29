@@ -1,0 +1,17 @@
+{
+  "type": "result",
+  "subtype": "error",
+  "is_error": true,
+  "result": "",
+  "session_id": null,
+  "num_turns": 0,
+  "total_cost_usd": 0,
+  "usage": {
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "cache_read_input_tokens": 0
+  },
+  "api_error": "",
+  "stderr_tail": "2026-11-29T22:23:09.515229Z ERROR codex_login::auth::manager: Failed to refresh token status=401 Unauthorized\n2026-11-29T22:23:09.515261Z ERROR codex_login::auth::manager: Failed to refresh token: Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\n2026-11-29T22:23:10.164897Z ERROR codex_login::auth::manager: Failed to refresh token status=401 Unauthorized\n2026-11-29T22:23:10.165053Z ERROR codex_login::auth::manager: Failed to refresh token: Your access token could not be refreshed because your refresh token was revoked. Please log out and sign in again.\n2026-11-29T22:23:29.518425Z ERROR codex_cloud_config::service: Timed out waiting for cloud config bundle after 20s\nError: thread/start: thread/start failed: failed to load configuration: timed out waiting for cloud config bundle after 20s (code -32600), data: {\"reason\":\"cloudConfigBundle\",\"errorCode\":\"Timeout\",\"detail\":\"timed out waiting for cloud config bundle after 20s\"}\n",
+  "stdout_tail": ""
+}

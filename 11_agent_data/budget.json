@@ -1,9 +1,9 @@
 {
-  "spent_usd": 11.538024,
-  "spent_tokens": 11333803,
+  "spent_usd": 17.796049,
+  "spent_tokens": 12176855,
   "budget_usd": 30.0,
   "max_tokens": 0,
-  "updated": "2026-11-25T17:12:52Z",
+  "updated": "2026-11-29T22:59:39Z",
   "calls": [
     {
       "ts": "2026-11-12T22:36:53Z",
@@ -640,6 +640,193 @@
       "tokens": 477323,
       "turns": 1,
       "session_id": "codex:01a213b0-64fa-7f40-9b26-a50869652e5d",
+      "duration_ms": null,
+      "model": null
+    },
+    {
+      "ts": "2026-11-29T21:46:49Z",
+      "role": "planner",
+      "iteration": 20,
+      "usd": 0.536555,
+      "tokens": 53770,
+      "turns": 3,
+      "session_id": "claude:6d9494f5-c3a4-4b7f-89a3-9262b955d6ba",
+      "duration_ms": 71436,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "ts": "2026-11-29T21:50:05Z",
+      "role": "coder:setup_strategy",
+      "iteration": 20,
+      "usd": 0.800454,
+      "tokens": 109277,
+      "turns": 44,
+      "session_id": "claude:d46c3ee7-7d13-4c3f-b6ee-195fc86dca9f",
+      "duration_ms": 195361,
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "ts": "2026-11-29T21:50:29Z",
+      "role": "coder:fix",
+      "iteration": 20,
+      "usd": 0.843753,
+      "tokens": 5082,
+      "turns": 2,
+      "session_id": "claude:d46c3ee7-7d13-4c3f-b6ee-195fc86dca9f",
+      "duration_ms": 6440,
+      "model": "claude-sonnet-5-5"
+    },
+    {
+      "ts": "2026-11-29T21:56:24Z",
+      "role": "evaluator",
+      "iteration": 20,
+      "usd": 0.0,
+      "tokens": 0,
+      "turns": 0,
+      "session_id": "codex:01a2294f-1eaa-76e3-9420-af7abf11cb8d",
+      "duration_ms": null,
+      "model": null
+    },
+    {
+      "ts": "2026-11-29T21:57:20Z",
+      "role": "planner",
+      "iteration": 21,
+      "usd": 0.510503,
+      "tokens": 53981,
+      "turns": 2,
+      "session_id": "claude:749e8044-c599-4c37-b6fc-e0541ce97150",
+      "duration_ms": 54518,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "ts": "2026-11-29T21:59:03Z",
+      "role": "coder:sizing",
+      "iteration": 21,
+      "usd": 0.422687,
+      "tokens": 69800,
+      "turns": 14,
+      "session_id": "claude:c7eb468e-747e-4c54-891a-9892930aba7d",
+      "duration_ms": 101699,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "ts": "2026-11-29T22:06:21Z",
+      "role": "evaluator",
+      "iteration": 21,
+      "usd": 0.0,
+      "tokens": 0,
+      "turns": 0,
+      "session_id": "codex:01a22958-2b94-7b42-bbb0-b24fbbfaf9c3",
+      "duration_ms": null,
+      "model": null
+    },
+    {
+      "ts": "2026-11-29T22:07:21Z",
+      "role": "planner",
+      "iteration": 22,
+      "usd": 0.524914,
+      "tokens": 55640,
+      "turns": 2,
+      "session_id": "claude:ccfdffc9-6f9c-4ece-91a5-a1b5e8c00525",
+      "duration_ms": 59429,
+      "model": "claude-opus-5-5"
+    },
+    {
+      "ts": "2026-11-29T22:08:32Z",
+      "role": "coder:setup_strategy",
+      "iteration": 22,
+      "usd": 0.321318,
+      "tokens": 54896,
+      "turns": 17,
+      "session_id": "claude:37024490-e686-4d42-8409-1ac05937daf9",
+      "duration_ms": 69591,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "ts": "2026-11-29T22:08:58Z",
+      "role": "coder:fix",
+      "iteration": 22,
+      "usd": 0.372453,
+      "tokens": 6419,
+      "turns": 4,
+      "session_id": "claude:37024490-e686-4d42-8409-1ac05937daf9",
+      "duration_ms": 10881,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "ts": "2026-11-29T22:14:00Z",
+      "role": "evaluator",
+      "iteration": 22,
+      "usd": 0.0,
+      "tokens": 0,
+      "turns": 0,
+      "session_id": "codex:01a2295f-1a36-7373-ac69-87daa656876e",
+      "duration_ms": null,
+      "model": null
+    },
+    {
+      "ts": "2026-11-29T22:16:12Z",
+      "role": "planner",
+      "iteration": 23,
+      "usd": 0.460926,
+      "tokens": 48893,
+      "turns": 1,
+      "session_id": "claude:5942caaa-d01d-48ed-a2ef-5603a9ca2f27",
+      "duration_ms": 130640,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "ts": "2026-11-29T22:18:03Z",
+      "role": "coder:buffering",
+      "iteration": 23,
+      "usd": 0.47046,
+      "tokens": 79009,
+      "turns": 19,
+      "session_id": "claude:8c39e237-b247-4ecf-8a35-41c7081f1bc7",
+      "duration_ms": 110210,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "ts": "2026-11-29T22:28:54Z",
+      "role": "evaluator",
+      "iteration": 23,
+      "usd": 0.0,
+      "tokens": 173827,
+      "turns": 1,
+      "session_id": "antigravity:d7b25b29-ca3b-40aa-a796-e505005b054a",
+      "duration_ms": null,
+      "model": null
+    },
+    {
+      "ts": "2026-11-29T22:30:01Z",
+      "role": "planner",
+      "iteration": 24,
+      "usd": 0.519296,
+      "tokens": 53349,
+      "turns": 3,
+      "session_id": "claude:4a3479cd-e020-4640-9281-03ee9fda9121",
+      "duration_ms": 64720,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "ts": "2026-11-29T22:31:46Z",
+      "role": "coder:sizing",
+      "iteration": 24,
+      "usd": 0.474709,
+      "tokens": 79109,
+      "turns": 14,
+      "session_id": "claude:6610b3df-aba4-4425-a2ef-b444319d7527",
+      "duration_ms": 103639,
+      "model": "claude-haiku-5-5"
+    },
+    {
+      "ts": "2026-11-29T22:59:39Z",
+      "role": "evaluator",
+      "iteration": 24,
+      "usd": 0.0,
+      "tokens": 0,
+      "turns": 0,
+      "session_id": "codex:01a22984-4bed-70c2-b323-acf3ef9ab32d",
       "duration_ms": null,
       "model": null
     }

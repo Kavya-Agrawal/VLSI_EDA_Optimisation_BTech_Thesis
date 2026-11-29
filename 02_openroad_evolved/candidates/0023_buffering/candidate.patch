@@ -1,0 +1,423 @@
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0023_buffering/rsz/HYPOTHESIS.md
+index 7cddd10..555fa31 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0023_buffering/rsz/HYPOTHESIS.md	
+@@ -1,38 +1,41 @@
+-# Iterated local search: greedy TNS recovery + batch slack reclamation
++# Critical-sink load shielding as a third ILS move
+ 
+ ## Problem
+-Champion bottleneck TNS recovery (`SetupLegacyPolicy::runTnsRecovery`) stops at a local
+-optimum: it only strengthens critical drivers. Immovable stages (FA/HA chains, shared cones)
+-stay slow because positive-slack side loads (often upsized by earlier repair) load their nets.
++JPEG/AES WNS is limited by FA/HA/XOR stages with fanout 7-34 that sizing cannot speed up.
++The champion recovery and slack reclamation can only downsize side loads; the tolerant
++sinks still load the critical stage's output net.
+ 
+ ## Current heuristic
+-`src/policy/SetupLegacyPolicy.cc: runTnsRecovery` - ranked-driver, single-move trials with a
+-WNS floor and TNS-gain acceptance, run once after the stock loop.
++`src/policy/SetupLegacyPolicy.cc: runTnsRecovery` (greedy bottleneck recovery + `reclaimSlack`).
++Stock `SplitLoadGenerator` only fires for fanout > 8, uses the lowest-drive buffer and a fixed
++median split.
+ 
+ ## New approach
+-After the unchanged first greedy pass (`run_greedy`), up to 2 cycles of:
+-1. `collectReclaimCandidates`: expand worst paths of up to 600 violating endpoints, take loads
+-   (input pins not on the path) of path-driver nets, whose cell has positive output slack
+-   greater than 2x predicted downsize penalty (dR * Cload) and a bounded slew increase vs the
+-   liberty max-transition. Next smaller input-cap equivalent cell is chosen. Ranked by
+-   path-slack weight x driver resistance x input-cap reduction.
+-2. `reclaimSlack`/`tryReclaimGroup`: journaled batches of 16 downsizes, measured with real
+-   timing; accepted only if WNS >= ratcheted floor (starts at champion post-stock WNS) and TNS
+-   improves; otherwise journal restored and the group bisected (bounded eval budget).
+-3. Unchanged greedy re-run on the lighter loads with the ratcheted floor.
++After the champion recovery and reclaim cycles, `shieldTolerantLoads`:
++1. Rank non-sequential path drivers (after launch CK->Q) of up to 300 violating endpoints by
++   violating-slack weight; take the top 40.
++2. Per driver net, measure each sink's slack; tolerant sinks have (slack - worst) >= 0.3 *
++   (best - worst) of that net; needs >=3 sinks, >=1 critical and >=1 tolerant.
++3. Tolerant sinks are moved behind one new buffer placed at their centroid. Three strengths
++   (quartiles of the drive-resistance-sorted buffer list) are each tried on a journal
++   checkpoint with real STA and restored; the best passing one (highest TNS) is re-applied
++   and committed.
++4. Acceptance: WNS >= ratcheting floor (champion post-stock WNS, raised on each commit), every
++   one of the 64 worst endpoints keeps its pre-shield slack, and TNS improves by >= 0.5 ps.
++5. If anything committed, the unchanged greedy recovery re-runs with the ratcheted floor.
+ 
+ ## Why WNS/TNS should improve
+-Lower load capacitance on critical nets cuts driver delay/slew of unmovable stages; the
+-freed delay is recovered at the cost of non-critical slack. Floored => monotone vs champion.
++Lower load and output slew on the non-upsizable stage shorten the critical arcs directly;
++tolerant sinks absorb the buffer delay from slack they already have.
+ 
+ ## Path report
+-Fewer/smaller fan-out loads at chain stage outputs; critical-stage delay decreasing; side-load
+-cells smaller with slack still >= 0.
++Critical FA/HA/XOR stage: lower fanout and slew on its output; `shield*` buffers feeding
++the formerly side sinks.
+ 
+ ## Risks
+-Slew increase on downsized cells (guarded by slew-fraction filter); runtime (bounded by 160
+-batch evals per cycle); DRV not directly counted - rely on slew guard.
++Buffer input cap or legalization displacement may cancel the gain on short nets (such trials
++are rejected by real STA); runtime from up to 120 measured alternatives + 4 evals/driver.
+ 
+ ## Files changed
+-- src/policy/SetupLegacyPolicy.cc: greedy wrapped in lambda, reclaim step, counters.
+-- src/policy/SetupLegacyPolicy.hh: reclaim structs/method declarations.
++- src/policy/SetupLegacyPolicy.cc: `shieldTolerantLoads`, call site after reclaim, RSZ_EVOLVE counters.
++- src/policy/SetupLegacyPolicy.hh: `ShieldStats` and method declaration.
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0023_buffering/rsz/src/policy/SetupLegacyPolicy.cc
+index 8028416..ec8b9a9 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0023_buffering/rsz/src/policy/SetupLegacyPolicy.cc	
+@@ -23,6 +23,7 @@
+ #include "RepairTargetCollector.hh"
+ #include "db_sta/dbSta.hh"
+ #include "est/EstimateParasitics.h"
++#include "odb/geom.h"
+ #include "policy/OptimizationPolicy.hh"
+ #include "rsz/Resizer.hh"
+ #include "sta/Delay.hh"
+@@ -602,6 +603,7 @@ void SetupLegacyPolicy::runTnsRecovery()
+   int64_t kept_first_pass = 0;
+   int64_t reclaim_cycles = 0;
+   ReclaimStats reclaim;
++  ShieldStats shield;
+   if (wns_vertex != nullptr && wns_floor < setup_slack_margin) {
+     run_greedy(champion_wns);
+     kept_first_pass = kept;
+@@ -628,6 +630,33 @@ void SetupLegacyPolicy::runTnsRecovery()
+     }
+   }
+ 
++  if (wns_vertex != nullptr && wns_floor < setup_slack_margin
++      && !resizer_.overMaxArea()) {
++    sta::Slack floor_wns = champion_wns;
++    {
++      sta::Slack wns_now = 0.0;
++      sta::Vertex* wv_now = nullptr;
++      target_collector_->worstSlack(wns_now, wv_now);
++      floor_wns = std::max(floor_wns, wns_now);
++    }
++    cur_tns = totalNegativeSlack();
++    shieldTolerantLoads(floor_wns, cur_tns, shield);
++    if (shield.applied > 0) {
++      move_cap_dyn = static_cast<int>(kept) + move_cap;
++      run_greedy(floor_wns);
++    }
++  }
++
++  logger_->report("RSZ_EVOLVE shield_drivers_ranked fired={}", shield.drivers);
++  logger_->report("RSZ_EVOLVE shield_alternatives_tried fired={}",
++                  shield.tried);
++  logger_->report("RSZ_EVOLVE shield_rejected_wns fired={}",
++                  shield.rejected_wns);
++  logger_->report("RSZ_EVOLVE shield_rejected_endpoint fired={}",
++                  shield.rejected_endpoint);
++  logger_->report("RSZ_EVOLVE shield_rejected_tns fired={}",
++                  shield.rejected_tns);
++  logger_->report("RSZ_EVOLVE shield_buffers_applied fired={}", shield.applied);
+   logger_->report("RSZ_EVOLVE bottleneck_kept_first_pass fired={}",
+                   kept_first_pass);
+   logger_->report("RSZ_EVOLVE reclaim_cycles fired={}", reclaim_cycles);
+@@ -908,6 +937,273 @@ void SetupLegacyPolicy::reclaimSlack(sta::Slack& floor_wns,
+   }
+ }
+ 
++void SetupLegacyPolicy::shieldTolerantLoads(sta::Slack& floor_wns,
++                                            float& cur_tns,
++                                            ShieldStats& stats)
++{
++  constexpr int kTopPaths = 300;
++  constexpr size_t kTopDrivers = 40;
++  constexpr size_t kGuardEnds = 64;
++  constexpr int64_t kEvalBudget = 120;
++  constexpr double kToleranceFraction = 0.3;
++  constexpr float kMinTnsGain = 0.5e-12f;
++
++  const sta::MinMax* max_mm = resizer_.maxAnalysisMode();
++  const ViolatingEnds ends
++      = collectViolatingEndpoints(config_.setup_slack_margin);
++  if (ends.empty()) {
++    return;
++  }
++
++  // Data-path drivers after the launch stage, weighted by violating slack.
++  struct Drvr
++  {
++    std::string name;
++    double weight{0.0};
++  };
++  std::vector<Drvr> drivers;
++  std::unordered_map<const sta::Pin*, size_t> index_of;
++  const int path_count = std::min(static_cast<int>(ends.size()), kTopPaths);
++  for (int i = 0; i < path_count; ++i) {
++    sta::Path* path = endpointWorstPath(ends[i].first);
++    if (path == nullptr) {
++      continue;
++    }
++    sta::PathExpanded expanded(path, sta_);
++    const double weight = -static_cast<double>(ends[i].second);
++    for (size_t k = expanded.startIndex(); k < expanded.size(); ++k) {
++      const sta::Path* p = expanded.path(k);
++      const sta::Pin* pin = p->pin(sta_);
++      if (!p->vertex(sta_)->isDriver(network_) || network_->isTopLevelPort(pin)) {
++        continue;
++      }
++      const sta::Instance* inst = network_->instance(pin);
++      const sta::LibertyCell* lcell
++          = inst != nullptr ? network_->libertyCell(inst) : nullptr;
++      if (lcell == nullptr || lcell->hasSequentials()) {
++        continue;
++      }
++      auto [it, inserted] = index_of.emplace(pin, drivers.size());
++      if (inserted) {
++        drivers.push_back({network_->pathName(pin), 0.0});
++      }
++      drivers[it->second].weight += weight;
++    }
++  }
++  std::ranges::stable_sort(drivers, [](const Drvr& a, const Drvr& b) {
++    if (a.weight != b.weight) {
++      return a.weight > b.weight;
++    }
++    return a.name < b.name;
++  });
++  if (drivers.size() > kTopDrivers) {
++    drivers.resize(kTopDrivers);
++  }
++  stats.drivers += static_cast<int64_t>(drivers.size());
++
++  // Buffer alternatives ordered by strength (weakest first), pick 3.
++  sta::LibertyCellSeq buffers;
++  resizer_.getBufferList(buffers);
++  std::vector<std::pair<float, sta::LibertyCell*>> by_strength;
++  for (sta::LibertyCell* b : buffers) {
++    sta::LibertyPort *in = nullptr, *out = nullptr;
++    b->bufferPorts(in, out);
++    if (b->dontUse() || in == nullptr || out == nullptr) {
++      continue;
++    }
++    by_strength.emplace_back(out->driveResistance(), b);
++  }
++  std::ranges::stable_sort(
++      by_strength, [](const auto& a, const auto& b) {
++        if (a.first != b.first) {
++          return a.first > b.first;
++        }
++        return std::string(a.second->name()) < std::string(b.second->name());
++      });
++  std::vector<sta::LibertyCell*> alternatives;
++  if (!by_strength.empty()) {
++    const size_t n = by_strength.size();
++    for (const size_t idx : {n / 4, n / 2, (3 * n) / 4}) {
++      sta::LibertyCell* c = by_strength[std::min(idx, n - 1)].second;
++      if (std::ranges::find(alternatives, c) == alternatives.end()) {
++        alternatives.push_back(c);
++      }
++    }
++  }
++  if (alternatives.empty()) {
++    return;
++  }
++
++  // Guard set: current slack of the worst violating endpoints.
++  std::vector<std::pair<sta::Vertex*, float>> guard;
++  for (size_t i = 0; i < std::min(ends.size(), kGuardEnds); ++i) {
++    guard.emplace_back(ends[i].first,
++                       sta::delayAsFloat(sta_->slack(ends[i].first, max_mm)));
++  }
++
++  int64_t evals_left = kEvalBudget;
++  for (const Drvr& drvr : drivers) {
++    if (evals_left <= 0 || resizer_.overMaxArea()) {
++      break;
++    }
++    const sta::Pin* drvr_pin = network_->findPin(drvr.name.c_str());
++    if (drvr_pin == nullptr || !resizer_.okToBufferNet(drvr_pin)) {
++      continue;
++    }
++    odb::dbNet* db_net = nullptr;
++    odb::dbModNet* db_mod_net = nullptr;
++    resizer_.dbNetwork()->net(drvr_pin, db_net, db_mod_net);
++    sta::Net* net = resizer_.dbNetwork()->dbToSta(db_net);
++    if (net == nullptr || resizer_.dontTouch(net)) {
++      continue;
++    }
++
++    // Split sinks by measured slack relative to the driver's worst sink.
++    std::vector<std::pair<const sta::Pin*, double>> sinks;
++    std::unique_ptr<sta::NetConnectedPinIterator> pins(
++        network_->connectedPinIterator(net));
++    while (pins->hasNext()) {
++      const sta::Pin* load = pins->next();
++      if (load == drvr_pin || !network_->direction(load)->isInput()
++          || network_->isTopLevelPort(load)) {
++        continue;
++      }
++      sta::Vertex* v = resizer_.graph()->pinLoadVertex(load);
++      if (v == nullptr) {
++        continue;
++      }
++      const double s = sta::delayAsFloat(sta_->slack(v, max_mm));
++      if (std::isfinite(s)) {
++        sinks.emplace_back(load, s);
++      }
++    }
++    if (sinks.size() < 3) {
++      continue;
++    }
++    double worst = std::numeric_limits<double>::infinity();
++    double best = -std::numeric_limits<double>::infinity();
++    for (const auto& [pin, s] : sinks) {
++      worst = std::min(worst, s);
++      best = std::max(best, s);
++    }
++    const double margin = kToleranceFraction * (best - worst);
++    if (!(margin > 0.0)) {
++      continue;
++    }
++    sta::PinSet tolerant(network_);
++    double sum_x = 0.0, sum_y = 0.0;
++    int64_t n_tol = 0, n_crit = 0;
++    for (const auto& [pin, s] : sinks) {
++      if (s - worst >= margin) {
++        tolerant.insert(const_cast<sta::Pin*>(pin));
++        const odb::Point p = resizer_.dbNetwork()->location(pin);
++        sum_x += p.x();
++        sum_y += p.y();
++        ++n_tol;
++      } else {
++        ++n_crit;
++      }
++    }
++    if (n_tol == 0 || n_crit == 0) {
++      continue;
++    }
++    const odb::Point centroid(static_cast<int>(sum_x / n_tol),
++                              static_cast<int>(sum_y / n_tol));
++
++    auto insert = [&](sta::LibertyCell* cell) -> bool {
++      sta::PinSet loads(network_);
++      for (const sta::Pin* p : tolerant) {
++        loads.insert(const_cast<sta::Pin*>(p));
++      }
++      sta::Instance* buf
++          = resizer_.insertBufferBeforeLoads(net,
++                                             &loads,
++                                             cell,
++                                             &centroid,
++                                             "shield",
++                                             nullptr,
++                                             odb::dbNameUniquifyType::IF_NEEDED);
++      if (buf == nullptr) {
++        return false;
++      }
++      sta::LibertyPort *in = nullptr, *out = nullptr;
++      cell->bufferPorts(in, out);
++      resizer_.invalidateParasitics(net);
++      sta::Pin* out_pin = network_->findPin(buf, out);
++      if (out_pin != nullptr) {
++        resizer_.invalidateParasitics(network_->net(out_pin));
++      }
++      return true;
++    };
++
++    sta::LibertyCell* best_cell = nullptr;
++    float best_tns = cur_tns + kMinTnsGain;
++    for (sta::LibertyCell* cell : alternatives) {
++      if (evals_left <= 0) {
++        break;
++      }
++      --evals_left;
++      ++stats.tried;
++      committer_.beginJournal();
++      if (!insert(cell)) {
++        committer_.restoreJournal();
++        continue;
++      }
++      resizer_.updateParasiticsAndTiming();
++      sta::Slack wns = 0.0;
++      sta::Vertex* wv = nullptr;
++      target_collector_->worstSlack(wns, wv);
++      const float tns = totalNegativeSlack();
++      bool ok = true;
++      if (!sta::fuzzyGreaterEqual(wns, floor_wns)) {
++        ++stats.rejected_wns;
++        ok = false;
++      } else {
++        for (const auto& [v, s0] : guard) {
++          if (!sta::fuzzyGreaterEqual(
++                  sta::delayAsFloat(sta_->slack(v, max_mm)), s0)) {
++            ++stats.rejected_endpoint;
++            ok = false;
++            break;
++          }
++        }
++      }
++      if (ok && tns >= best_tns) {
++        best_tns = tns;
++        best_cell = cell;
++      } else if (ok) {
++        ++stats.rejected_tns;
++      }
++      committer_.restoreJournal();
++      resizer_.updateParasiticsAndTiming();
++    }
++
++    if (best_cell == nullptr) {
++      continue;
++    }
++    committer_.beginJournal();
++    if (!insert(best_cell)) {
++      committer_.restoreJournal();
++      resizer_.updateParasiticsAndTiming();
++      continue;
++    }
++    resizer_.updateParasiticsAndTiming();
++    sta::Slack wns = 0.0;
++    sta::Vertex* wv = nullptr;
++    target_collector_->worstSlack(wns, wv);
++    const float tns = totalNegativeSlack();
++    if (sta::fuzzyGreaterEqual(wns, floor_wns) && tns >= cur_tns + kMinTnsGain) {
++      committer_.commitJournal();
++      floor_wns = std::max(floor_wns, wns);
++      cur_tns = tns;
++      ++stats.applied;
++    } else {
++      committer_.restoreJournal();
++      resizer_.updateParasiticsAndTiming();
++    }
++  }
++}
++
+ bool SetupLegacyPolicy::pathImproved(const sta::Slack end_slack,
+                                      const sta::Slack worst_slack,
+                                      const sta::Slack prev_end_slack,
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0023_buffering/rsz/src/policy/SetupLegacyPolicy.hh
+index c1a96d6..2a6e668 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0023_buffering/rsz/src/policy/SetupLegacyPolicy.hh	
+@@ -93,6 +93,20 @@ class SetupLegacyPolicy : public SetupLegacyBase
+                        sta::Slack& floor_wns,
+                        float& cur_tns,
+                        ReclaimStats& stats);
++  // Critical-sink load shielding: for non-upsizable data-path drivers, buffer
++  // the slack-tolerant sinks (best-of-3 buffer strengths, real STA, journaled).
++  struct ShieldStats
++  {
++    int64_t drivers{0};
++    int64_t tried{0};
++    int64_t rejected_wns{0};
++    int64_t rejected_endpoint{0};
++    int64_t rejected_tns{0};
++    int64_t applied{0};
++  };
++  void shieldTolerantLoads(sta::Slack& floor_wns,
++                           float& cur_tns,
++                           ShieldStats& stats);
+   bool pathImproved(sta::Slack end_slack,
+                     sta::Slack worst_slack,
+                     sta::Slack prev_end_slack,

@@ -1,0 +1,7 @@
+I changed the two `constexpr sta::Slack` constants to plain `const sta::Slack`, initialised from float literals. `Delay` has no constexpr constructor, so it can't be a `constexpr` type; that was the only error reported. The values, the guard logic and the counters are the same as before. I haven't rebuilt, so I haven't confirmed the build passes.
+
+Other expressions on `Delay` values, such as `slack < 0.0` and `before - kEndpointTol`, weren't in the error output, so I left them. If the build still fails, check those lines first.
+
+```json
+{"files_changed": ["src/policy/SetupLegacyPolicy.cc"], "summary": "Replaced the two constexpr sta::Slack constants (critical band 3 ps, endpoint tolerance 0.2 ps) with const sta::Slack, since Delay is a non-literal type. The group-testing and critical-set guard logic is unchanged.", "new_flags": [], "determinism_notes": "Unchanged: fixed candidate order and bisection splits, ordered std::set tabu keyed on pin name, deterministic endpoint snapshot, no pointer ordering."}
+```

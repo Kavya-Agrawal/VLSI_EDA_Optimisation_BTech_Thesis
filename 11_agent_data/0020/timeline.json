@@ -1,0 +1,40 @@
+[
+  {
+    "step": "planned",
+    "t": 72.5,
+    "ts": "2026-11-29T21:46:49Z",
+    "cluster": "setup_strategy",
+    "title": "Iterated Local Search: champion greedy recovery alternated with measured batch slack-reclamation (downsizing positive-slack side loads of violating nets) under a champion-anchored ratcheting WNS floor"
+  },
+  {
+    "step": "coded",
+    "t": 269.2,
+    "ts": "2026-11-29T21:50:05Z",
+    "files": [
+      "src/policy/SetupLegacyPolicy.cc",
+      "src/policy/SetupLegacyPolicy.hh",
+      "HYPOTHESIS.md"
+    ],
+    "recovered": false
+  },
+  {
+    "step": "built",
+    "t": 364.4,
+    "ts": "2026-11-29T21:51:41Z",
+    "ok": true,
+    "attempts": 1,
+    "seconds": 71
+  },
+  {
+    "step": "evaluated",
+    "t": 641.9,
+    "ts": "2026-11-29T21:56:18Z",
+    "accepted": true,
+    "score": 0.0010493452261986177
+  },
+  {
+    "step": "feedback",
+    "t": 647.8,
+    "ts": "2026-11-29T21:56:24Z"
+  }
+]

@@ -1,0 +1,133 @@
+{
+  "iteration": 21,
+  "tag": "0021_sizing",
+  "status": "rejected",
+  "cluster": "sizing",
+  "title": "Global TILOS-style sensitivity sizing with Lagrangian endpoint weights, slew-propagation and upstream-cap terms, as a measured batch phase after champion recovery",
+  "hypothesis": "Champion recovery sizes one driver per worst path by local stage delay and stalls at a local optimum, especially on JPEG FA_X1/HA_X1 chains that cannot be upsized. Replace one-cell-at-a-time upsizing with global sensitivity sizing: weight each violating endpoint by its share of TNS, and score every data-path cell/master swap in the violating cones by weighted (own-arc delay change + downstream-stage delay change from the new output slew - upstream delay penalty from the new input capacitance) per unit area, using real propagated slews. Commit the top-K non-adjacent swaps as one journaled batch, accept on measured TNS gain above a ratcheting WNS floor, and bisect or roll back otherwise. This credits strengthening the drivers of immovable chain stages and penalises upsizes that hurt the stage before, which were the gaps in iterations 10 and 14.",
+  "planned_files": [
+    "src/LRSubproblem.cc",
+    "src/LRSubproblem.hh",
+    "src/move/SizeUpGenerator.cc",
+    "src/move/SizeUpGenerator.hh",
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh"
+  ],
+  "evidence_iterations": [
+    9,
+    10,
+    13,
+    14,
+    20
+  ],
+  "files_changed": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 287,
+    "lines_deleted": 25
+  },
+  "accepted": false,
+  "score_vs_champion": 0.000372282834558331,
+  "score_vs_baseline": 0.0034811353458158957,
+  "reasons": [
+    "nangate45/jpeg: regresses -0.00142 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.000894199348929839,
+      "wns_cand": -0.021414731705161616,
+      "wns_ref": -0.021833535597470425,
+      "tns_cand": -0.3197047717053881,
+      "tns_ref": -0.33783765630136514,
+      "d_wns_ns": 0.000418803892308809,
+      "d_tns_ns": 0.01813288459597706,
+      "d_wns_pct_period": 0.11168103794901574,
+      "d_tns_pct": 5.367336724536646,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 843.7520127024811,
+      "area_ref": 835.7720071572317,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 0.00010954150432780253,
+      "wns_cand": -0.02343714177959208,
+      "wns_ref": -0.023435587467313647,
+      "tns_cand": -0.7596959942819071,
+      "tns_ref": -0.9634164849694117,
+      "d_wns_ns": -1.554312278433112e-06,
+      "d_tns_ns": 0.20372049068750453,
+      "d_wns_pct_period": -0.00021061141984188511,
+      "d_tns_pct": 21.145630562256013,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 20595.315675109305,
+      "area_ref": 20585.474658219027,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": 0.0019012133400794521,
+      "wns_cand": -0.0593889398913025,
+      "wns_ref": -0.06486411591439248,
+      "tns_cand": -17.51371719443525,
+      "tns_ref": -28.942161486606434,
+      "d_wns_ns": 0.00547517602308998,
+      "d_tns_ns": 11.428444292171182,
+      "d_wns_pct_period": 0.276524041570201,
+      "d_tns_pct": 39.487183075320495,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 28756.993231127126,
+      "area_ref": 28696.877762968143,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": -0.0014158228551037697,
+      "wns_cand": -0.08824630165271134,
+      "wns_ref": -0.08530243419735703,
+      "tns_cand": -29.297097133082104,
+      "tns_ref": -30.234709813783397,
+      "d_wns_ns": -0.0029438674553543126,
+      "d_tns_ns": 0.9376126807012923,
+      "d_wns_pct_period": -0.29438674553543126,
+      "d_tns_pct": 3.1011135429315533,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 90379.35200240099,
+      "area_ref": 90291.03864577337,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 20,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0021_sizing",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0021_sizing",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0021_sizing/feedback.md",
+  "evaluator": {},
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0021",
+  "seconds": 596,
+  "when": "2026-11-29T22:06:21Z"
+}

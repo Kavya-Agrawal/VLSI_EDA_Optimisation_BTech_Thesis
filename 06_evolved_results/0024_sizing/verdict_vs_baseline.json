@@ -1,0 +1,48 @@
+{
+  "accepted": false,
+  "score": 0.002576,
+  "reasons": [
+    "nangate45/ibex: candidate evaluation failed (timeout)",
+    "nangate45/jpeg: candidate evaluation failed (timeout)"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.0024902272307098165,
+      "wns_cand": -0.02321701230315884,
+      "wns_ref": -0.02336561565920771,
+      "tns_cand": -0.3510373757702034,
+      "tns_ref": -0.474810204593015,
+      "d_wns_ns": 0.0001486033560488681,
+      "d_tns_ns": 0.1237728288228116,
+      "d_wns_pct_period": 0.03962756161303149,
+      "d_tns_pct": 26.06785356033025,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 840.2940010476811,
+      "area_ref": 822.2060254858832,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 0.0026618592965004244,
+      "wns_cand": -0.02215327983760545,
+      "wns_ref": -0.02584094122934333,
+      "tns_cand": -0.8398875166408558,
+      "tns_ref": -1.140958693152,
+      "d_wns_ns": 0.0036876613917378766,
+      "d_tns_ns": 0.3010711765111441,
+      "d_wns_pct_period": 0.4996831154116364,
+      "d_tns_pct": 26.387561470731967,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 20608.615258765894,
+      "area_ref": 20554.617563561806,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  }
+}

@@ -1,0 +1,40 @@
+[
+  {
+    "step": "planned",
+    "t": 60.5,
+    "ts": "2026-11-29T22:07:21Z",
+    "cluster": "setup_strategy",
+    "title": "Adaptive group-testing (delta-debugging) acceptance with critical-set Pareto guard for post-recovery sensitivity batches"
+  },
+  {
+    "step": "coded",
+    "t": 131.5,
+    "ts": "2026-11-29T22:08:32Z",
+    "files": [
+      "src/policy/SetupLegacyPolicy.cc",
+      "src/policy/SetupLegacyPolicy.hh",
+      "HYPOTHESIS.md"
+    ],
+    "recovered": false
+  },
+  {
+    "step": "built",
+    "t": 171.5,
+    "ts": "2026-11-29T22:09:12Z",
+    "ok": true,
+    "attempts": 1,
+    "seconds": 14
+  },
+  {
+    "step": "evaluated",
+    "t": 444.8,
+    "ts": "2026-11-29T22:13:45Z",
+    "accepted": false,
+    "score": -1.6546533352315509e-06
+  },
+  {
+    "step": "feedback",
+    "t": 459.6,
+    "ts": "2026-11-29T22:14:00Z"
+  }
+]

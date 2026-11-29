@@ -1,0 +1,371 @@
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0021_sizing/rsz/HYPOTHESIS.md
+index 7cddd10..825e83b 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0021_sizing/rsz/HYPOTHESIS.md	
+@@ -1,38 +1,39 @@
+-# Iterated local search: greedy TNS recovery + batch slack reclamation
++# Global TILOS-style sensitivity sizing with TNS-share endpoint weights
+ 
+ ## Problem
+-Champion bottleneck TNS recovery (`SetupLegacyPolicy::runTnsRecovery`) stops at a local
+-optimum: it only strengthens critical drivers. Immovable stages (FA/HA chains, shared cones)
+-stay slow because positive-slack side loads (often upsized by earlier repair) load their nets.
++Champion recovery (`runTnsRecovery`) upsizes one driver per worst path by local stage delay
++and stalls at a local optimum; stages that cannot be upsized (FA/HA chains) are only helped
++by strengthening their drivers, which single-cell trials do not credit.
+ 
+ ## Current heuristic
+-`src/policy/SetupLegacyPolicy.cc: runTnsRecovery` - ranked-driver, single-move trials with a
+-WNS floor and TNS-gain acceptance, run once after the stock loop.
++`src/policy/SetupLegacyPolicy.cc: runTnsRecovery` (greedy single-driver trials + slack reclaim).
+ 
+ ## New approach
+-After the unchanged first greedy pass (`run_greedy`), up to 2 cycles of:
+-1. `collectReclaimCandidates`: expand worst paths of up to 600 violating endpoints, take loads
+-   (input pins not on the path) of path-driver nets, whose cell has positive output slack
+-   greater than 2x predicted downsize penalty (dR * Cload) and a bounded slew increase vs the
+-   liberty max-transition. Next smaller input-cap equivalent cell is chosen. Ranked by
+-   path-slack weight x driver resistance x input-cap reduction.
+-2. `reclaimSlack`/`tryReclaimGroup`: journaled batches of 16 downsizes, measured with real
+-   timing; accepted only if WNS >= ratcheted floor (starts at champion post-stock WNS) and TNS
+-   improves; otherwise journal restored and the group bisected (bounded eval budget).
+-3. Unchanged greedy re-run on the lighter loads with the ratcheted floor.
++After greedy + reclaim, up to 3 rounds of `sensitivitySizing`:
++1. `collectSensitivityCandidates`: expand worst paths of up to 400 violating endpoints; each
++   data-path driver gets weight = sum of -slack (its share of TNS). For every stronger
++   equivalent master score = weight * [dR*Cout*(1+0.5) - R_prev*max(0,dCin)] / dArea:
++   own-arc gain, downstream gain through the improved output slew (0.5 slew->delay), minus
++   the upstream penalty of the larger input cap on the previous driver. Max-cap limits of the
++   new cell and of the previous driver are respected. Best master per driver is kept.
++2. Ranked cells are packed into batches of 8 mutually non-adjacent instances (no shared nets).
++3. Each batch is applied as one journal; accepted only if WNS >= ratcheted floor and TNS
++   improves (measured by real incremental STA), else rolled back and bisected (reuses
++   `tryReclaimGroup`). Eval budget 120 per round (count-based, deterministic).
+ 
+ ## Why WNS/TNS should improve
+-Lower load capacitance on critical nets cuts driver delay/slew of unmovable stages; the
+-freed delay is recovered at the cost of non-critical slack. Floored => monotone vs champion.
++Global ranking credits drivers of immovable stages and penalises upsizes that load the
++previous stage, escaping the local optimum; batch commits explore joint moves that single
++trials reject.
+ 
+-## Path report
+-Fewer/smaller fan-out loads at chain stage outputs; critical-stage delay decreasing; side-load
+-cells smaller with slack still >= 0.
++## What to look for in the path report
++Stronger drivers (X2/X4) feeding FA/HA chains and shorter high-fanout critical stages; the
++`RSZ_EVOLVE sens_committed_applied` count.
+ 
+ ## Risks
+-Slew increase on downsized cells (guarded by slew-fraction filter); runtime (bounded by 160
+-batch evals per cycle); DRV not directly counted - rely on slew guard.
++Batch interactions make measured gain fall short of prediction (handled by bisect/rollback);
++area growth (overMaxArea checked per batch); runtime (bounded eval counts).
+ 
+ ## Files changed
+-- src/policy/SetupLegacyPolicy.cc: greedy wrapped in lambda, reclaim step, counters.
+-- src/policy/SetupLegacyPolicy.hh: reclaim structs/method declarations.
++- `src/policy/SetupLegacyPolicy.cc`: sensitivity candidate scoring, batch phase, RSZ_EVOLVE counters.
++- `src/policy/SetupLegacyPolicy.hh`: declarations; `group` field on `ReclaimCandidate`.
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0021_sizing/rsz/src/policy/SetupLegacyPolicy.cc
+index 8028416..6b79d7d 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0021_sizing/rsz/src/policy/SetupLegacyPolicy.cc	
+@@ -602,6 +602,8 @@ void SetupLegacyPolicy::runTnsRecovery()
+   int64_t kept_first_pass = 0;
+   int64_t reclaim_cycles = 0;
+   ReclaimStats reclaim;
++  ReclaimStats sens;
++  int64_t sens_rounds = 0;
+   if (wns_vertex != nullptr && wns_floor < setup_slack_margin) {
+     run_greedy(champion_wns);
+     kept_first_pass = kept;
+@@ -626,10 +628,24 @@ void SetupLegacyPolicy::runTnsRecovery()
+       floor_wns = std::max(floor_wns, wns_now);
+       cur_tns = totalNegativeSlack();
+     }
++    // Global sensitivity sizing phase.
++    for (int round = 0; round < 3 && !resizer_.overMaxArea(); ++round) {
++      const int64_t before = sens.applied;
++      ++sens_rounds;
++      sensitivitySizing(floor_wns, cur_tns, sens);
++      if (sens.applied == before) {
++        break;
++      }
++    }
+   }
+ 
+   logger_->report("RSZ_EVOLVE bottleneck_kept_first_pass fired={}",
+                   kept_first_pass);
++  logger_->report("RSZ_EVOLVE sens_rounds fired={}", sens_rounds);
++  logger_->report("RSZ_EVOLVE sens_cells_ranked fired={}", sens.ranked);
++  logger_->report("RSZ_EVOLVE sens_batches_tried fired={}", sens.batches);
++  logger_->report("RSZ_EVOLVE sens_batches_rejected fired={}", sens.rejected);
++  logger_->report("RSZ_EVOLVE sens_committed_applied fired={}", sens.applied);
+   logger_->report("RSZ_EVOLVE reclaim_cycles fired={}", reclaim_cycles);
+   logger_->report("RSZ_EVOLVE reclaim_cells_ranked fired={}", reclaim.ranked);
+   logger_->report("RSZ_EVOLVE reclaim_batches_tried fired={}", reclaim.batches);
+@@ -908,6 +924,245 @@ void SetupLegacyPolicy::reclaimSlack(sta::Slack& floor_wns,
+   }
+ }
+ 
++// TILOS-style sensitivity candidates. Each data-path driver on a violating path
++// (weighted by its endpoints' share of TNS) is scored for every stronger
++// equivalent master by weighted (own delay gain + downstream slew gain -
++// upstream cap penalty) per unit area. Ranked cells are packed into batches of
++// mutually non-adjacent instances (no shared nets).
++std::vector<SetupLegacyPolicy::ReclaimCandidate>
++SetupLegacyPolicy::collectSensitivityCandidates()
++{
++  constexpr int kTopPaths = 400;
++  constexpr size_t kBatch = 8;
++  constexpr size_t kMaxCandidates = 512;
++  constexpr double kSlewToDelay = 0.5;
++
++  struct Driver
++  {
++    const sta::Pin* pin{nullptr};
++    const sta::Pin* in_pin{nullptr};
++    const sta::Pin* prev_drvr{nullptr};
++    double weight{0.0};
++  };
++  struct Raw
++  {
++    ReclaimCandidate cand;
++    const sta::Net* net_out{nullptr};
++    const sta::Net* net_in{nullptr};
++  };
++  const sta::MinMax* max_mm = resizer_.maxAnalysisMode();
++
++  const ViolatingEnds ends
++      = collectViolatingEndpoints(config_.setup_slack_margin);
++  const int path_count = std::min(static_cast<int>(ends.size()), kTopPaths);
++  std::vector<Driver> drivers;
++  std::unordered_map<const sta::Pin*, size_t> index_of;
++  for (int i = 0; i < path_count; ++i) {
++    sta::Path* path = endpointWorstPath(ends[i].first);
++    if (path == nullptr) {
++      continue;
++    }
++    sta::PathExpanded expanded(path, sta_);
++    const double weight = -static_cast<double>(ends[i].second);
++    const sta::Pin* last_drvr = nullptr;
++    for (size_t k = expanded.startIndex(); k < expanded.size(); ++k) {
++      const sta::Path* p = expanded.path(k);
++      const sta::Pin* pin = p->pin(sta_);
++      if (!p->vertex(sta_)->isDriver(network_)) {
++        continue;
++      }
++      if (network_->isTopLevelPort(pin)) {
++        last_drvr = pin;
++        continue;
++      }
++      auto [it, inserted] = index_of.emplace(pin, drivers.size());
++      if (inserted) {
++        Driver d;
++        d.pin = pin;
++        d.prev_drvr = last_drvr;
++        if (k > expanded.startIndex()) {
++          const sta::Pin* ip = expanded.path(k - 1)->pin(sta_);
++          if (network_->instance(ip) == network_->instance(pin)) {
++            d.in_pin = ip;
++          }
++        }
++        drivers.push_back(d);
++      }
++      drivers[it->second].weight += weight;
++      last_drvr = pin;
++    }
++  }
++
++  auto pin_cap_sum = [&](const sta::Net* net) {
++    double c = 0.0;
++    if (net == nullptr) {
++      return c;
++    }
++    std::unique_ptr<sta::NetConnectedPinIterator> it(
++        network_->connectedPinIterator(net));
++    while (it->hasNext()) {
++      const sta::LibertyPort* lp = network_->libertyPort(it->next());
++      if (lp != nullptr && lp->direction()->isInput()) {
++        c += lp->capacitance();
++      }
++    }
++    return c;
++  };
++
++  std::vector<Raw> raws;
++  for (const Driver& d : drivers) {
++    sta::Instance* inst = network_->instance(d.pin);
++    const sta::Net* net = network_->net(d.pin);
++    if (inst == nullptr || net == nullptr || resizer_.dontTouch(inst)
++        || resizer_.dontTouch(net) || resizer_.isFixed(inst)
++        || !resizer_.isLogicStdCell(inst)) {
++      continue;
++    }
++    sta::LibertyCell* cell = network_->libertyCell(inst);
++    const sta::LibertyPort* out_port = network_->libertyPort(d.pin);
++    if (cell == nullptr || out_port == nullptr) {
++      continue;
++    }
++    const sta::LibertyPort* in_port
++        = d.in_pin != nullptr ? network_->libertyPort(d.in_pin) : nullptr;
++    const double c_out = pin_cap_sum(net);
++    const sta::LibertyPort* prev_port
++        = d.prev_drvr != nullptr ? network_->libertyPort(d.prev_drvr) : nullptr;
++    const double r_prev
++        = prev_port != nullptr ? prev_port->driveResistance() : 0.0;
++    const sta::Net* net_in
++        = d.in_pin != nullptr ? network_->net(d.in_pin) : nullptr;
++    const double c_in_net = pin_cap_sum(net_in);
++    double prev_cap_limit = 0.0;
++    bool prev_has_limit = false;
++    if (prev_port != nullptr) {
++      float lim = 0.0f;
++      prev_port->capacitanceLimit(max_mm, lim, prev_has_limit);
++      prev_cap_limit = lim;
++    }
++
++    const double r_old = out_port->driveResistance();
++    const double cin_old = in_port != nullptr ? in_port->capacitance() : 0.0;
++    sta::LibertyCell* best = nullptr;
++    double best_score = 0.0;
++    for (sta::LibertyCell* alt : resizer_.getSwappableCells(cell)) {
++      if (alt == cell) {
++        continue;
++      }
++      const sta::LibertyPort* new_out = alt->findLibertyPort(out_port->name());
++      if (new_out == nullptr) {
++        continue;
++      }
++      const double d_r = r_old - new_out->driveResistance();
++      if (!(d_r > 0.0)) {
++        continue;
++      }
++      float cap_lim = 0.0f;
++      bool has_cap_lim = false;
++      new_out->capacitanceLimit(max_mm, cap_lim, has_cap_lim);
++      if (has_cap_lim && c_out > cap_lim) {
++        continue;
++      }
++      double d_cin = 0.0;
++      if (in_port != nullptr) {
++        const sta::LibertyPort* new_in = alt->findLibertyPort(in_port->name());
++        if (new_in == nullptr) {
++          continue;
++        }
++        d_cin = new_in->capacitance() - cin_old;
++      }
++      if (prev_has_limit && d_cin > 0.0 && c_in_net + d_cin > prev_cap_limit) {
++        continue;
++      }
++      const double gain
++          = d_r * c_out * (1.0 + kSlewToDelay) - r_prev * std::max(0.0, d_cin);
++      if (!(gain > 0.0)) {
++        continue;
++      }
++      const double d_area
++          = std::max(static_cast<double>(alt->area() - cell->area()),
++                     0.1 * static_cast<double>(cell->area()));
++      const double score = d.weight * gain / d_area;
++      if (score > best_score
++          || (score == best_score && best != nullptr
++              && alt->name() < best->name())) {
++        best_score = score;
++        best = alt;
++      }
++    }
++    if (best == nullptr) {
++      continue;
++    }
++    Raw r;
++    r.cand.load_pin = network_->pathName(d.pin);
++    r.cand.old_cell = cell;
++    r.cand.new_cell = best;
++    r.cand.score = best_score;
++    r.net_out = net;
++    r.net_in = net_in;
++    raws.push_back(std::move(r));
++  }
++
++  std::ranges::stable_sort(raws, [](const Raw& a, const Raw& b) {
++    if (a.cand.score != b.cand.score) {
++      return a.cand.score > b.cand.score;
++    }
++    return a.cand.load_pin < b.cand.load_pin;
++  });
++  if (raws.size() > kMaxCandidates) {
++    raws.resize(kMaxCandidates);
++  }
++
++  std::vector<ReclaimCandidate> result;
++  std::vector<bool> used(raws.size(), false);
++  size_t group = 0;
++  while (result.size() < raws.size()) {
++    std::unordered_set<const sta::Net*> nets;
++    size_t in_batch = 0;
++    for (size_t i = 0; i < raws.size() && in_batch < kBatch; ++i) {
++      if (used[i]) {
++        continue;
++      }
++      if (nets.contains(raws[i].net_out)
++          || (raws[i].net_in != nullptr && nets.contains(raws[i].net_in))) {
++        continue;
++      }
++      nets.insert(raws[i].net_out);
++      if (raws[i].net_in != nullptr) {
++        nets.insert(raws[i].net_in);
++      }
++      used[i] = true;
++      raws[i].cand.group = group;
++      result.push_back(raws[i].cand);
++      ++in_batch;
++    }
++    ++group;
++  }
++  return result;
++}
++
++void SetupLegacyPolicy::sensitivitySizing(sta::Slack& floor_wns,
++                                          float& cur_tns,
++                                          ReclaimStats& stats)
++{
++  constexpr int64_t kEvalBudget = 120;
++  const std::vector<ReclaimCandidate> cands = collectSensitivityCandidates();
++  stats.ranked += static_cast<int64_t>(cands.size());
++  stats.evals_left = kEvalBudget;
++  size_t lo = 0;
++  while (lo < cands.size() && stats.evals_left > 0) {
++    if (resizer_.overMaxArea()) {
++      break;
++    }
++    size_t hi = lo;
++    while (hi < cands.size() && cands[hi].group == cands[lo].group) {
++      ++hi;
++    }
++    tryReclaimGroup(cands, lo, hi, floor_wns, cur_tns, stats);
++    lo = hi;
++  }
++}
++
+ bool SetupLegacyPolicy::pathImproved(const sta::Slack end_slack,
+                                      const sta::Slack worst_slack,
+                                      const sta::Slack prev_end_slack,
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0021_sizing/rsz/src/policy/SetupLegacyPolicy.hh
+index c1a96d6..e29b9a0 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0021_sizing/rsz/src/policy/SetupLegacyPolicy.hh	
+@@ -82,7 +82,13 @@ class SetupLegacyPolicy : public SetupLegacyBase
+     sta::LibertyCell* old_cell{nullptr};
+     sta::LibertyCell* new_cell{nullptr};
+     double score{0.0};
++    size_t group{0};
+   };
++  // TILOS-style global sensitivity upsizing (batch, journaled, bisected).
++  void sensitivitySizing(sta::Slack& floor_wns,
++                         float& cur_tns,
++                         ReclaimStats& stats);
++  std::vector<ReclaimCandidate> collectSensitivityCandidates();
+   void reclaimSlack(sta::Slack& floor_wns,
+                     float& cur_tns,
+                     ReclaimStats& stats);

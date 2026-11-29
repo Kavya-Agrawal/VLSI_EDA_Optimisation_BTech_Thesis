@@ -1,0 +1,3 @@
+/Users/kavyaagrawal/.local/bin/claude -p --output-format json --model sonnet --max-turns 30 --permission-mode acceptEdits --allowedTools Read Grep Glob LS Edit Write MultiEdit 'Bash(grep *)' 'Bash(rg *)' 'Bash(ls *)' 'Bash(cat *)' 'Bash(head *)' 'Bash(diff *)' --add-dir '/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/09_agent_context' --add-dir '/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original' --resume d46c3ee7-7d13-4c3f-b6ee-195fc86dca9f
+# provider=claude
+# cwd=/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0020_setup_strategy/rsz

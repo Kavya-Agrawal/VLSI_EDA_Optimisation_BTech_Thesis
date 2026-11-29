@@ -1,0 +1,153 @@
+{
+  "iteration": 23,
+  "tag": "0023_buffering",
+  "status": "accepted",
+  "cluster": "buffering",
+  "title": "Measured critical-sink load shielding (buffer the tolerant side sinks) for non-upsizable drivers as a third ILS move after champion recovery",
+  "hypothesis": "JPEG and AES WNS are limited by FA_X1/HA_X1/XOR stages with fanout 7-34 that sizing cannot speed up, and the champion can only downsize their side loads. Add a post-champion ILS move that splits a violating net's sinks into a critical group and a tolerant group (relative slack margin), and drives the tolerant group from a new buffer chosen best-of-3 by strength, placed at the tolerant centroid. Each alternative is evaluated on a restored journal checkpoint with real STA and committed only if WNS stays at or above a ratcheting champion-anchored floor, every critical-set endpoint keeps its slack, and TNS improves. Lower load and output slew on the non-upsizable stage shortens the worst paths directly, and tolerant sinks absorb the buffer delay from slack they already have. The stock loop and the champion recovery stay byte-identical; only data-path drivers after launch CK->Q are targeted.",
+  "planned_files": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh",
+    "src/move/SplitLoadGenerator.cc",
+    "src/move/SplitLoadGenerator.hh",
+    "src/move/SplitLoadCandidate.cc",
+    "src/move/SplitLoadCandidate.hh"
+  ],
+  "evidence_iterations": [
+    15,
+    17,
+    18,
+    20,
+    21
+  ],
+  "files_changed": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 337,
+    "lines_deleted": 24
+  },
+  "accepted": true,
+  "score_vs_champion": 0.0008827567623299986,
+  "score_vs_baseline": 0.0039916092735875625,
+  "reasons": [],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.0,
+      "wns_cand": -0.021833535597470425,
+      "wns_ref": -0.021833535597470425,
+      "tns_cand": -0.33783765630136514,
+      "tns_ref": -0.33783765630136514,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 835.7720071572317,
+      "area_ref": 835.7720071572317,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 0.0008802303107281749,
+      "wns_cand": -0.02215327983760545,
+      "wns_ref": -0.023435587467313647,
+      "tns_cand": -0.9423099234290261,
+      "tns_ref": -0.9634164849694117,
+      "d_wns_ns": 0.0012823076297081952,
+      "d_tns_ns": 0.021106561540385593,
+      "d_wns_pct_period": 0.17375442136967414,
+      "d_tns_pct": 2.190803444790103,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 20591.32597764801,
+      "area_ref": 20585.474658219027,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": 0.00264605808600579,
+      "wns_cand": -0.055165873430796854,
+      "wns_ref": -0.06486411591439248,
+      "tns_cand": -24.6006404432721,
+      "tns_ref": -28.942161486606434,
+      "d_wns_ns": 0.009698242483595625,
+      "d_tns_ns": 4.341521043334335,
+      "d_wns_pct_period": 0.4898102264442235,
+      "d_tns_pct": 15.000680047146657,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 28709.37976240384,
+      "area_ref": 28696.877762968143,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": 4.738652586029415e-06,
+      "wns_cand": -0.08530243419735703,
+      "wns_ref": -0.08530243419735703,
+      "tns_cand": -30.155526929070845,
+      "tns_ref": -30.234709813783397,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.07918288471255153,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.2618939794700912,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 90308.33325596177,
+      "area_ref": 90291.03864577337,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 23,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0023_buffering",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0023_buffering",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0023_buffering/feedback.md",
+  "evaluator": {
+    "recommended_cluster": "buffering",
+    "dominant_cause": "slow_slew",
+    "lesson": "Centroid load shielding with real STA succeeds and commits on AES and Ibex, but ultra-high fanout nets with identical sink slacks require balanced tree decomposition, and unmonitored positive endpoints must be guarded against post-shield recovery regressions.",
+    "dead_end": "Single-buffer centroid insertion with a fixed relative-slack margin fails to activate on ultra-high fanout control nets whose sinks share identical arrival times.",
+    "good_changes": [
+      "src/rsz/src/policy/SetupLegacyPolicy.cc::shieldTolerantLoads: Real STA checkpointing and best-of-3 buffer strength selection committed 9 buffers across AES, Ibex, and JPEG.",
+      "src/rsz/src/policy/SetupLegacyPolicy.cc: Re-triggering greedy bottleneck recovery after successful shielding unlocked 79 additional sizing moves on Ibex."
+    ],
+    "bad_changes": [
+      "src/rsz/src/policy/SetupLegacyPolicy.cc: Restricting the 64-endpoint guard set strictly to initial violating endpoints allowed positive-slack output instr_addr_o[24] to regress by 43.5 ps into negative slack.",
+      "src/rsz/src/policy/SetupLegacyPolicy.cc: Skipping sequential drivers left the shared launch register ddin[8]/Q unbuffered across all 5 worst JPEG paths."
+    ],
+    "files_to_revisit": [
+      "src/rsz/src/policy/SetupLegacyPolicy.cc",
+      "src/rsz/src/policy/SetupLegacyPolicy.hh"
+    ],
+    "files_to_avoid": [
+      "src/rsz/src/RepairHold.cc"
+    ]
+  },
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "antigravity"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0023",
+  "seconds": 895,
+  "when": "2026-11-29T22:28:55Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}

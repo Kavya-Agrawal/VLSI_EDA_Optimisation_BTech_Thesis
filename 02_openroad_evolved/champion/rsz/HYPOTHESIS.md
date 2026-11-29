@@ -1,30 +1,41 @@
-# Two-phase setup repair: stock LEGACY loop + bottleneck TNS recovery
+# Critical-sink load shielding as a third ILS move
 
 ## Problem
-In-loop TNS-aware changes found large Ibex TNS gains but perturbed the stock greedy trajectory and lost WNS on AES/gcd/JPEG. Shared trunk drivers (e.g. Ibex `_26153_` fanout 943, JPEG HA/FA drivers) are only touched when they sit on the worst path of the endpoint currently being repaired.
+JPEG/AES WNS is limited by FA/HA/XOR stages with fanout 7-34 that sizing cannot speed up.
+The champion recovery and slack reclamation can only downsize side loads; the tolerant
+sinks still load the critical stage's output net.
 
 ## Current heuristic
-`SetupLegacyPolicy::iterate` / `repairEndpoint` (src/policy/SetupLegacyPolicy.cc) walks violating endpoints worst-first and repairs each one's worst path via `SetupLegacyBase::repairPath`. Nothing ranks drivers by how many violating paths they serve.
+`src/policy/SetupLegacyPolicy.cc: runTnsRecovery` (greedy bottleneck recovery + `reclaimSlack`).
+Stock `SplitLoadGenerator` only fires for fanout > 8, uses the lowest-drive buffer and a fixed
+median split.
 
 ## New approach
-The stock loop is unchanged. After it, for the LEGACY phase only, `SetupLegacyPolicy::runTnsRecovery`:
-1. Snapshots design WNS W* (absolute floor, never rolled).
-2. Up to 5 rounds: re-collect violating endpoints, unroll the worst path of the top 400, and rank driver pins by sum of (-endpoint slack) over those paths.
-3. For the top 50 drivers (resolved by name each time), open a journal, run the stock generator sequence via `tryRepairTarget` (up to 3 attempts, excluding move types already rejected for that driver), refresh parasitics/timing, then keep the move only if WNS >= W* and TNS improves by >= 0.5 ps. Otherwise `restoreJournal`.
-4. Stops when a round keeps nothing, after 5 rounds, or at max(30, 10% of stock moves) kept moves.
+After the champion recovery and reclaim cycles, `shieldTolerantLoads`:
+1. Rank non-sequential path drivers (after launch CK->Q) of up to 300 violating endpoints by
+   violating-slack weight; take the top 40.
+2. Per driver net, measure each sink's slack; tolerant sinks have (slack - worst) >= 0.3 *
+   (best - worst) of that net; needs >=3 sinks, >=1 critical and >=1 tolerant.
+3. Tolerant sinks are moved behind one new buffer placed at their centroid. Three strengths
+   (quartiles of the drive-resistance-sorted buffer list) are each tried on a journal
+   checkpoint with real STA and restored; the best passing one (highest TNS) is re-applied
+   and committed.
+4. Acceptance: WNS >= ratcheting floor (champion post-stock WNS, raised on each commit), every
+   one of the 64 worst endpoints keeps its pre-shield slack, and TNS improves by >= 0.5 ps.
+5. If anything committed, the unchanged greedy recovery re-runs with the ratcheted floor.
 
 ## Why WNS/TNS should improve
-Final WNS >= stock WNS by construction. Moves on shared trunks help many endpoints at once, so TNS rises. Moves on shared drivers of the worst cone can also raise WNS.
+Lower load and output slew on the non-upsizable stage shorten the critical arcs directly;
+tolerant sinks absorb the buffer delay from slack they already have.
 
-## What to look for in the path report
-Fewer violating endpoints sharing a common upstream driver (upsized/buffered trunk); unchanged or better worst path; `RSZ_EVOLVE bottleneck_kept` > 0.
+## Path report
+Critical FA/HA/XOR stage: lower fanout and slew on its output; `shield*` buffers feeding
+the formerly side sinks.
 
 ## Risks
-TNS-only gains may be under-weighted by the score. Each trial needs a timing update, which may slow JPEG (bounded by 5 rounds x 50 drivers x 3 attempts). Pass count `bottleneck_rejected_*` shows how selective the floor is.
-
-## Counters
-`bottleneck_rounds`, `bottleneck_drivers_ranked`, `bottleneck_trials`, `bottleneck_kept`, `bottleneck_rejected_wns`, `bottleneck_rejected_tns` (printed as `RSZ_EVOLVE <name> fired=<n>`).
+Buffer input cap or legalization displacement may cancel the gain on short nets (such trials
+are rejected by real STA); runtime from up to 120 measured alternatives + 4 evals/driver.
 
 ## Files changed
-- src/policy/SetupLegacyPolicy.cc: `runTnsRecovery` and its call after the stock loop, plus counters.
-- src/policy/SetupLegacyPolicy.hh: declaration of `runTnsRecovery`.
+- src/policy/SetupLegacyPolicy.cc: `shieldTolerantLoads`, call site after reclaim, RSZ_EVOLVE counters.
+- src/policy/SetupLegacyPolicy.hh: `ShieldStats` and method declaration.

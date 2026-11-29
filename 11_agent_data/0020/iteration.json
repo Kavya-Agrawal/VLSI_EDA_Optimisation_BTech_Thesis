@@ -1,0 +1,127 @@
+{
+  "iteration": 20,
+  "tag": "0020_setup_strategy",
+  "status": "accepted",
+  "cluster": "setup_strategy",
+  "title": "Iterated Local Search: champion greedy recovery alternated with measured batch slack-reclamation (downsizing positive-slack side loads of violating nets) under a champion-anchored ratcheting WNS floor",
+  "hypothesis": "Champion greedy TNS recovery stops at a local optimum because it only strengthens critical drivers and cannot speed up immovable FA_X1/HA_X1 chain stages whose delay is inflated by side loads, often cells that stock or recovery upsized and that now have positive slack. After the unchanged champion recovery, a perturbation step downsizes positive-slack cells (slack > 2x predicted downsize penalty) whose input pins load violating data-path nets, ranked by predicted driver-delay reduction times downstream violating endpoints, applied in journaled batches of 16 with bisection rollback and kept only if WNS >= max(champion WNS, best committed) and TNS improves. The unchanged greedy is then re-run on the lighter loads, alternating for up to 2 cycles. Because the champion trajectory is preserved and every accepted state is floored at champion WNS, the result is monotone vs champion, and lower load on critical nets should cut JPEG multiplier-chain and Ibex shared-cone delay.",
+  "planned_files": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh"
+  ],
+  "evidence_iterations": [
+    13,
+    14,
+    16,
+    17,
+    19
+  ],
+  "files_changed": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 375,
+    "lines_deleted": 23
+  },
+  "accepted": true,
+  "score_vs_champion": 0.0010493452261986177,
+  "score_vs_baseline": 0.0031088525112575646,
+  "reasons": [],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.000585308567151756,
+      "wns_cand": -0.021833535597470425,
+      "wns_ref": -0.0222145086391452,
+      "tns_cand": -0.33783765630136514,
+      "tns_ref": -0.3420142599269762,
+      "d_wns_ns": 0.00038097304167477447,
+      "d_tns_ns": 0.004176603625611064,
+      "d_wns_pct_period": 0.10159281111327319,
+      "d_tns_pct": 1.2211782124238957,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 835.7720071572317,
+      "area_ref": 831.7819766290313,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 0.0004882801922078502,
+      "wns_cand": -0.023435587467313647,
+      "wns_ref": -0.024127922565050468,
+      "tns_cand": -0.9634164849694117,
+      "tns_ref": -0.9988178344899452,
+      "d_wns_ns": 0.0006923350977368209,
+      "d_tns_ns": 0.03540134952053353,
+      "d_wns_pct_period": 0.09381234386677789,
+      "d_tns_pct": 3.5443249307429046,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 20585.474658219027,
+      "area_ref": 20584.410620472227,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": 0.0030689861669859733,
+      "wns_cand": -0.06486411591439248,
+      "wns_ref": -0.07423972757790741,
+      "tns_cand": -28.942161486606434,
+      "tns_ref": -44.39935833548254,
+      "d_wns_ns": 0.00937561166351493,
+      "d_tns_ns": 15.457196848876105,
+      "d_wns_pct_period": 0.4735157405815621,
+      "d_tns_pct": 34.81400954509564,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 28696.877762968143,
+      "area_ref": 28643.944105510855,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": 5.4805978448891334e-05,
+      "wns_cand": -0.08530243419735703,
+      "wns_ref": -0.08530243419735703,
+      "tns_cand": -30.234709813783397,
+      "tns_ref": -31.15051771366437,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.9158078998809742,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 2.939944396106294,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 90291.03864577337,
+      "area_ref": 90252.47038607631,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 20,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0020_setup_strategy",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0020_setup_strategy",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0020_setup_strategy/feedback.md",
+  "evaluator": {},
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0020",
+  "seconds": 648,
+  "when": "2026-11-29T21:56:25Z"
+}

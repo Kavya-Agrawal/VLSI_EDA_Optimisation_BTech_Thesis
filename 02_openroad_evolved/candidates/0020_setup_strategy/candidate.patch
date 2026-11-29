@@ -1,0 +1,517 @@
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0020_setup_strategy/rsz/HYPOTHESIS.md
+index 8c3dc61..7cddd10 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0020_setup_strategy/rsz/HYPOTHESIS.md	
+@@ -1,30 +1,38 @@
+-# Two-phase setup repair: stock LEGACY loop + bottleneck TNS recovery
++# Iterated local search: greedy TNS recovery + batch slack reclamation
+ 
+ ## Problem
+-In-loop TNS-aware changes found large Ibex TNS gains but perturbed the stock greedy trajectory and lost WNS on AES/gcd/JPEG. Shared trunk drivers (e.g. Ibex `_26153_` fanout 943, JPEG HA/FA drivers) are only touched when they sit on the worst path of the endpoint currently being repaired.
++Champion bottleneck TNS recovery (`SetupLegacyPolicy::runTnsRecovery`) stops at a local
++optimum: it only strengthens critical drivers. Immovable stages (FA/HA chains, shared cones)
++stay slow because positive-slack side loads (often upsized by earlier repair) load their nets.
+ 
+ ## Current heuristic
+-`SetupLegacyPolicy::iterate` / `repairEndpoint` (src/policy/SetupLegacyPolicy.cc) walks violating endpoints worst-first and repairs each one's worst path via `SetupLegacyBase::repairPath`. Nothing ranks drivers by how many violating paths they serve.
++`src/policy/SetupLegacyPolicy.cc: runTnsRecovery` - ranked-driver, single-move trials with a
++WNS floor and TNS-gain acceptance, run once after the stock loop.
+ 
+ ## New approach
+-The stock loop is unchanged. After it, for the LEGACY phase only, `SetupLegacyPolicy::runTnsRecovery`:
+-1. Snapshots design WNS W* (absolute floor, never rolled).
+-2. Up to 5 rounds: re-collect violating endpoints, unroll the worst path of the top 400, and rank driver pins by sum of (-endpoint slack) over those paths.
+-3. For the top 50 drivers (resolved by name each time), open a journal, run the stock generator sequence via `tryRepairTarget` (up to 3 attempts, excluding move types already rejected for that driver), refresh parasitics/timing, then keep the move only if WNS >= W* and TNS improves by >= 0.5 ps. Otherwise `restoreJournal`.
+-4. Stops when a round keeps nothing, after 5 rounds, or at max(30, 10% of stock moves) kept moves.
++After the unchanged first greedy pass (`run_greedy`), up to 2 cycles of:
++1. `collectReclaimCandidates`: expand worst paths of up to 600 violating endpoints, take loads
++   (input pins not on the path) of path-driver nets, whose cell has positive output slack
++   greater than 2x predicted downsize penalty (dR * Cload) and a bounded slew increase vs the
++   liberty max-transition. Next smaller input-cap equivalent cell is chosen. Ranked by
++   path-slack weight x driver resistance x input-cap reduction.
++2. `reclaimSlack`/`tryReclaimGroup`: journaled batches of 16 downsizes, measured with real
++   timing; accepted only if WNS >= ratcheted floor (starts at champion post-stock WNS) and TNS
++   improves; otherwise journal restored and the group bisected (bounded eval budget).
++3. Unchanged greedy re-run on the lighter loads with the ratcheted floor.
+ 
+ ## Why WNS/TNS should improve
+-Final WNS >= stock WNS by construction. Moves on shared trunks help many endpoints at once, so TNS rises. Moves on shared drivers of the worst cone can also raise WNS.
++Lower load capacitance on critical nets cuts driver delay/slew of unmovable stages; the
++freed delay is recovered at the cost of non-critical slack. Floored => monotone vs champion.
+ 
+-## What to look for in the path report
+-Fewer violating endpoints sharing a common upstream driver (upsized/buffered trunk); unchanged or better worst path; `RSZ_EVOLVE bottleneck_kept` > 0.
++## Path report
++Fewer/smaller fan-out loads at chain stage outputs; critical-stage delay decreasing; side-load
++cells smaller with slack still >= 0.
+ 
+ ## Risks
+-TNS-only gains may be under-weighted by the score. Each trial needs a timing update, which may slow JPEG (bounded by 5 rounds x 50 drivers x 3 attempts). Pass count `bottleneck_rejected_*` shows how selective the floor is.
+-
+-## Counters
+-`bottleneck_rounds`, `bottleneck_drivers_ranked`, `bottleneck_trials`, `bottleneck_kept`, `bottleneck_rejected_wns`, `bottleneck_rejected_tns` (printed as `RSZ_EVOLVE <name> fired=<n>`).
++Slew increase on downsized cells (guarded by slew-fraction filter); runtime (bounded by 160
++batch evals per cycle); DRV not directly counted - rely on slew guard.
+ 
+ ## Files changed
+-- src/policy/SetupLegacyPolicy.cc: `runTnsRecovery` and its call after the stock loop, plus counters.
+-- src/policy/SetupLegacyPolicy.hh: declaration of `runTnsRecovery`.
++- src/policy/SetupLegacyPolicy.cc: greedy wrapped in lambda, reclaim step, counters.
++- src/policy/SetupLegacyPolicy.hh: reclaim structs/method declarations.
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0020_setup_strategy/rsz/src/policy/SetupLegacyPolicy.cc
+index 891df17..8028416 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0020_setup_strategy/rsz/src/policy/SetupLegacyPolicy.cc	
+@@ -7,6 +7,8 @@
+ #include <cmath>
+ #include <cstdint>
+ #include <cstring>
++#include <limits>
++#include <memory>
+ #include <optional>
+ #include <string>
+ #include <unordered_map>
+@@ -19,16 +21,22 @@
+ #include "OptimizerTypes.hh"
+ #include "RepairSetupProfiler.hh"
+ #include "RepairTargetCollector.hh"
++#include "db_sta/dbSta.hh"
+ #include "est/EstimateParasitics.h"
+ #include "policy/OptimizationPolicy.hh"
+ #include "rsz/Resizer.hh"
+ #include "sta/Delay.hh"
+ #include "sta/Fuzzy.hh"
++#include "sta/Graph.hh"
+ #include "sta/GraphClass.hh"
++#include "sta/Liberty.hh"
++#include "sta/MinMax.hh"
+ #include "sta/Network.hh"
+ #include "sta/NetworkClass.hh"
+ #include "sta/Path.hh"
+ #include "sta/PathExpanded.hh"
++#include "sta/PortDirection.hh"
++#include "sta/Sta.hh"
+ #include "utl/Logger.h"
+ #include "utl/timer.h"
+ 
+@@ -472,15 +480,18 @@ void SetupLegacyPolicy::runTnsRecovery()
+     stock_moves += committedMoves(type);
+   }
+   const int move_cap = std::max(30, stock_moves / 10);
++  int move_cap_dyn = move_cap;
++  constexpr int kReclaimCycles = 2;
+ 
+   sta::Slack wns_floor = 0.0;
+   sta::Vertex* wns_vertex = nullptr;
+   target_collector_->worstSlack(wns_floor, wns_vertex);
+   const float setup_slack_margin = config_.setup_slack_margin;
+ 
+-  if (wns_vertex != nullptr && wns_floor < setup_slack_margin) {
+-    float cur_tns = totalNegativeSlack();
+-    for (int round = 0; round < kMaxRounds && kept < move_cap; ++round) {
++  float cur_tns = totalNegativeSlack();
++  const sta::Slack champion_wns = wns_floor;
++  auto run_greedy = [&](const sta::Slack floor_wns) {
++    for (int round = 0; round < kMaxRounds && kept < move_cap_dyn; ++round) {
+       if (resizer_.overMaxArea()) {
+         break;
+       }
+@@ -533,7 +544,7 @@ void SetupLegacyPolicy::runTnsRecovery()
+       int round_kept = 0;
+       const int driver_count
+           = std::min(static_cast<int>(bottlenecks.size()), kTopDrivers);
+-      for (int d = 0; d < driver_count && kept < move_cap; ++d) {
++      for (int d = 0; d < driver_count && kept < move_cap_dyn; ++d) {
+         std::unordered_set<MoveType> rejected_types;
+         for (int attempt = 0; attempt < kAttemptsPerDriver; ++attempt) {
+           // Resolve by name: earlier trials may have replaced objects.
+@@ -542,7 +553,7 @@ void SetupLegacyPolicy::runTnsRecovery()
+             break;
+           }
+           Target target;
+-          if (!makePinTarget(pin, wns_floor, target)) {
++          if (!makePinTarget(pin, floor_wns, target)) {
+             break;
+           }
+           committer_.beginJournal();
+@@ -560,7 +571,7 @@ void SetupLegacyPolicy::runTnsRecovery()
+           sta::Vertex* wv = nullptr;
+           target_collector_->worstSlack(wns, wv);
+           const float tns = totalNegativeSlack();
+-          const bool wns_ok = sta::fuzzyGreaterEqual(wns, wns_floor);
++          const bool wns_ok = sta::fuzzyGreaterEqual(wns, floor_wns);
+           if (wns_ok && tns >= cur_tns + kMinTnsGain) {
+             committer_.commitJournal();
+             cur_tns = tns;
+@@ -586,8 +597,46 @@ void SetupLegacyPolicy::runTnsRecovery()
+         break;
+       }
+     }
++  };
++
++  int64_t kept_first_pass = 0;
++  int64_t reclaim_cycles = 0;
++  ReclaimStats reclaim;
++  if (wns_vertex != nullptr && wns_floor < setup_slack_margin) {
++    run_greedy(champion_wns);
++    kept_first_pass = kept;
++    sta::Slack floor_wns = champion_wns;
++    for (int cycle = 0; cycle < kReclaimCycles; ++cycle) {
++      if (resizer_.overMaxArea()) {
++        break;
++      }
++      ++reclaim_cycles;
++      const int64_t before = reclaim.applied;
++      reclaimSlack(floor_wns, cur_tns, reclaim);
++      if (reclaim.applied == before) {
++        break;
++      }
++      // Re-run the unchanged greedy on the lightened loads, anchored at the
++      // ratcheted WNS floor.
++      move_cap_dyn = static_cast<int>(kept) + move_cap;
++      run_greedy(floor_wns);
++      sta::Slack wns_now = 0.0;
++      sta::Vertex* wv_now = nullptr;
++      target_collector_->worstSlack(wns_now, wv_now);
++      floor_wns = std::max(floor_wns, wns_now);
++      cur_tns = totalNegativeSlack();
++    }
+   }
+ 
++  logger_->report("RSZ_EVOLVE bottleneck_kept_first_pass fired={}",
++                  kept_first_pass);
++  logger_->report("RSZ_EVOLVE reclaim_cycles fired={}", reclaim_cycles);
++  logger_->report("RSZ_EVOLVE reclaim_cells_ranked fired={}", reclaim.ranked);
++  logger_->report("RSZ_EVOLVE reclaim_batches_tried fired={}", reclaim.batches);
++  logger_->report("RSZ_EVOLVE reclaim_batches_rejected fired={}",
++                  reclaim.rejected);
++  logger_->report("RSZ_EVOLVE reclaim_cells_committed_applied fired={}",
++                  reclaim.applied);
+   logger_->report("RSZ_EVOLVE bottleneck_rounds fired={}", rounds);
+   logger_->report("RSZ_EVOLVE bottleneck_drivers_ranked fired={}",
+                   drivers_ranked);
+@@ -597,6 +646,268 @@ void SetupLegacyPolicy::runTnsRecovery()
+   logger_->report("RSZ_EVOLVE bottleneck_rejected_tns fired={}", rejected_tns);
+ }
+ 
++// Rank positive-slack cells whose input pins load violating data-path nets.
++// Score = (path-slack weight of the loaded driver) * (driver resistance) *
++// (input-cap reduction of the next smaller equivalent cell), i.e. the predicted
++// driver-delay reduction times the violating slack it serves.
++std::vector<SetupLegacyPolicy::ReclaimCandidate>
++SetupLegacyPolicy::collectReclaimCandidates()
++{
++  constexpr int kTopPaths = 600;
++  constexpr size_t kMaxCandidates = 1024;
++  constexpr double kSlackPenaltyRatio = 2.0;
++  constexpr double kSlewPenaltyRatio = 2.2;
++  constexpr double kSlewLimitFraction = 0.2;
++
++  std::vector<ReclaimCandidate> result;
++  const ViolatingEnds ends = collectViolatingEndpoints(config_.setup_slack_margin);
++  const int path_count = std::min(static_cast<int>(ends.size()), kTopPaths);
++
++  std::unordered_set<const sta::Pin*> path_pins;
++  std::vector<std::pair<const sta::Pin*, double>> drivers;
++  std::unordered_map<const sta::Pin*, size_t> driver_index;
++  for (int i = 0; i < path_count; ++i) {
++    sta::Path* path = endpointWorstPath(ends[i].first);
++    if (path == nullptr) {
++      continue;
++    }
++    sta::PathExpanded expanded(path, sta_);
++    const double weight = -static_cast<double>(ends[i].second);
++    for (size_t k = expanded.startIndex(); k < expanded.size(); ++k) {
++      const sta::Pin* pin = expanded.path(k)->pin(sta_);
++      path_pins.insert(pin);
++      sta::Vertex* v = expanded.path(k)->vertex(sta_);
++      if (!v->isDriver(network_) || network_->isTopLevelPort(pin)) {
++        continue;
++      }
++      auto [it, inserted] = driver_index.emplace(pin, drivers.size());
++      if (inserted) {
++        drivers.emplace_back(pin, 0.0);
++      }
++      drivers[it->second].second += weight;
++    }
++  }
++
++  std::unordered_map<const sta::Pin*, size_t> load_index;
++  std::vector<std::pair<const sta::Pin*, double>> loads;
++  for (const auto& [drvr, weight] : drivers) {
++    const sta::Net* net = network_->net(drvr);
++    if (net == nullptr || resizer_.dontTouch(net)) {
++      continue;
++    }
++    const sta::LibertyPort* drvr_port = network_->libertyPort(drvr);
++    const double r_drvr
++        = drvr_port != nullptr ? drvr_port->driveResistance() : 0.0;
++    std::unique_ptr<sta::NetConnectedPinIterator> pins(
++        network_->connectedPinIterator(net));
++    while (pins->hasNext()) {
++      const sta::Pin* load = pins->next();
++      if (load == drvr || network_->isTopLevelPort(load)
++          || !network_->direction(load)->isInput() || path_pins.contains(load)) {
++        continue;
++      }
++      auto [it, inserted] = load_index.emplace(load, loads.size());
++      if (inserted) {
++        loads.emplace_back(load, 0.0);
++      }
++      loads[it->second].second += weight * (1.0 + r_drvr * 1e-3);
++    }
++  }
++
++  const sta::MinMax* max_mm = resizer_.maxAnalysisMode();
++  for (const auto& [load, weight] : loads) {
++    sta::Instance* inst = network_->instance(load);
++    if (inst == nullptr || resizer_.dontTouch(inst) || resizer_.isFixed(inst)
++        || !resizer_.isLogicStdCell(inst)) {
++      continue;
++    }
++    sta::LibertyCell* cell = network_->libertyCell(inst);
++    const sta::LibertyPort* load_port = network_->libertyPort(load);
++    if (cell == nullptr || load_port == nullptr) {
++      continue;
++    }
++
++    // Slack of the cell: worst over its connected output pins.
++    double slack = std::numeric_limits<double>::infinity();
++    const sta::Pin* out_pin = nullptr;
++    std::unique_ptr<sta::InstancePinIterator> pin_iter(
++        network_->pinIterator(inst));
++    while (pin_iter->hasNext()) {
++      const sta::Pin* p = pin_iter->next();
++      if (!network_->direction(p)->isAnyOutput() || network_->net(p) == nullptr) {
++        continue;
++      }
++      sta::Vertex* v = resizer_.graph()->pinDrvrVertex(p);
++      if (v == nullptr) {
++        continue;
++      }
++      const double s = sta::delayAsFloat(sta_->slack(v, max_mm));
++      if (s < slack) {
++        slack = s;
++        out_pin = p;
++      }
++    }
++    if (out_pin == nullptr || !(slack > 0.0) || !std::isfinite(slack)) {
++      continue;
++    }
++    const sta::LibertyPort* out_port = network_->libertyPort(out_pin);
++    if (out_port == nullptr) {
++      continue;
++    }
++
++    // Output load seen by this cell (pin caps only).
++    double c_out = 0.0;
++    {
++      std::unique_ptr<sta::NetConnectedPinIterator> opins(
++          network_->connectedPinIterator(network_->net(out_pin)));
++      while (opins->hasNext()) {
++        const sta::LibertyPort* lp = network_->libertyPort(opins->next());
++        if (lp != nullptr && lp->direction()->isInput()) {
++          c_out += lp->capacitance();
++        }
++      }
++    }
++
++    // Next smaller input-cap equivalent cell.
++    const float cap_cur = load_port->capacitance();
++    sta::LibertyCell* best = nullptr;
++    float best_cap = 0.0f;
++    for (sta::LibertyCell* alt : resizer_.getSwappableCells(cell)) {
++      if (alt == cell) {
++        continue;
++      }
++      const sta::LibertyPort* ap = alt->findLibertyPort(load_port->name());
++      if (ap == nullptr) {
++        continue;
++      }
++      const float cap = ap->capacitance();
++      if (cap < cap_cur * 0.999f
++          && (best == nullptr || cap > best_cap
++              || (cap == best_cap && alt->name() < best->name()))) {
++        best = alt;
++        best_cap = cap;
++      }
++    }
++    if (best == nullptr) {
++      continue;
++    }
++    const sta::LibertyPort* new_out = best->findLibertyPort(out_port->name());
++    if (new_out == nullptr) {
++      continue;
++    }
++    const double d_r
++        = std::max(0.0,
++                   static_cast<double>(new_out->driveResistance()
++                                       - out_port->driveResistance()));
++    const double penalty = d_r * c_out;
++    if (!(slack > kSlackPenaltyRatio * penalty)) {
++      continue;
++    }
++    float slew_limit = 0.0f;
++    bool has_limit = false;
++    new_out->slewLimit(max_mm, slew_limit, has_limit);
++    if (has_limit && kSlewPenaltyRatio * penalty > kSlewLimitFraction * slew_limit) {
++      continue;
++    }
++
++    ReclaimCandidate cand;
++    cand.load_pin = network_->pathName(load);
++    cand.old_cell = cell;
++    cand.new_cell = best;
++    cand.score = weight * static_cast<double>(cap_cur - best_cap);
++    result.push_back(std::move(cand));
++  }
++
++  std::ranges::stable_sort(result,
++                           [](const ReclaimCandidate& a, const ReclaimCandidate& b) {
++                             if (a.score != b.score) {
++                               return a.score > b.score;
++                             }
++                             return a.load_pin < b.load_pin;
++                           });
++  if (result.size() > kMaxCandidates) {
++    result.resize(kMaxCandidates);
++  }
++  return result;
++}
++
++void SetupLegacyPolicy::tryReclaimGroup(
++    const std::vector<ReclaimCandidate>& cands,
++    const size_t lo,
++    const size_t hi,
++    sta::Slack& floor_wns,
++    float& cur_tns,
++    ReclaimStats& stats)
++{
++  constexpr float kMinTnsGain = 0.5e-12f;
++  if (lo >= hi || stats.evals_left <= 0) {
++    return;
++  }
++  --stats.evals_left;
++  ++stats.batches;
++
++  committer_.beginJournal();
++  int64_t swapped = 0;
++  for (size_t i = lo; i < hi; ++i) {
++    const sta::Pin* pin = network_->findPin(cands[i].load_pin.c_str());
++    if (pin == nullptr) {
++      continue;
++    }
++    sta::Instance* inst = network_->instance(pin);
++    if (inst == nullptr || network_->libertyCell(inst) != cands[i].old_cell) {
++      continue;
++    }
++    if (resizer_.replaceCell(inst, cands[i].new_cell, true)) {
++      ++swapped;
++    }
++  }
++  if (swapped == 0) {
++    committer_.restoreJournal();
++    return;
++  }
++
++  resizer_.updateParasiticsAndTiming();
++  sta::Slack wns = 0.0;
++  sta::Vertex* wv = nullptr;
++  target_collector_->worstSlack(wns, wv);
++  const float tns = totalNegativeSlack();
++  if (sta::fuzzyGreaterEqual(wns, floor_wns) && tns >= cur_tns + kMinTnsGain) {
++    committer_.commitJournal();
++    floor_wns = std::max(floor_wns, wns);
++    cur_tns = tns;
++    stats.applied += swapped;
++    return;
++  }
++
++  ++stats.rejected;
++  committer_.restoreJournal();
++  resizer_.updateParasiticsAndTiming();
++  if (hi - lo > 1) {
++    const size_t mid = lo + (hi - lo) / 2;
++    tryReclaimGroup(cands, lo, mid, floor_wns, cur_tns, stats);
++    tryReclaimGroup(cands, mid, hi, floor_wns, cur_tns, stats);
++  }
++}
++
++void SetupLegacyPolicy::reclaimSlack(sta::Slack& floor_wns,
++                                     float& cur_tns,
++                                     ReclaimStats& stats)
++{
++  constexpr size_t kBatch = 16;
++  constexpr int64_t kEvalBudget = 160;
++  const std::vector<ReclaimCandidate> cands = collectReclaimCandidates();
++  stats.ranked += static_cast<int64_t>(cands.size());
++  stats.evals_left = kEvalBudget;
++  for (size_t lo = 0; lo < cands.size() && stats.evals_left > 0;
++       lo += kBatch) {
++    if (resizer_.overMaxArea()) {
++      break;
++    }
++    tryReclaimGroup(
++        cands, lo, std::min(lo + kBatch, cands.size()), floor_wns, cur_tns, stats);
++  }
++}
++
+ bool SetupLegacyPolicy::pathImproved(const sta::Slack end_slack,
+                                      const sta::Slack worst_slack,
+                                      const sta::Slack prev_end_slack,
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0020_setup_strategy/rsz/src/policy/SetupLegacyPolicy.hh
+index eeb1359..c1a96d6 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0020_setup_strategy/rsz/src/policy/SetupLegacyPolicy.hh	
+@@ -3,11 +3,15 @@
+ 
+ #pragma once
+ 
++#include <cstdint>
++#include <string>
+ #include <utility>
++#include <vector>
+ 
+ #include "SetupLegacyBase.hh"
+ #include "sta/Delay.hh"
+ #include "sta/Graph.hh"
++#include "sta/Liberty.hh"
+ 
+ namespace rsz {
+ 
+@@ -60,6 +64,35 @@ class SetupLegacyPolicy : public SetupLegacyBase
+   // a trial move only if design WNS stays >= the post-stock WNS and design TNS
+   // improves.  Only active for the LEGACY phase.
+   void runTnsRecovery();
++
++  // Slack reclamation (iterated local search perturbation): downsizes
++  // positive-slack cells that load violating data paths, in journaled batches
++  // with bisection rollback, floored at the ratcheted WNS.
++  struct ReclaimStats
++  {
++    int64_t ranked{0};
++    int64_t batches{0};
++    int64_t rejected{0};
++    int64_t applied{0};
++    int64_t evals_left{0};
++  };
++  struct ReclaimCandidate
++  {
++    std::string load_pin;
++    sta::LibertyCell* old_cell{nullptr};
++    sta::LibertyCell* new_cell{nullptr};
++    double score{0.0};
++  };
++  void reclaimSlack(sta::Slack& floor_wns,
++                    float& cur_tns,
++                    ReclaimStats& stats);
++  std::vector<ReclaimCandidate> collectReclaimCandidates();
++  void tryReclaimGroup(const std::vector<ReclaimCandidate>& cands,
++                       size_t lo,
++                       size_t hi,
++                       sta::Slack& floor_wns,
++                       float& cur_tns,
++                       ReclaimStats& stats);
+   bool pathImproved(sta::Slack end_slack,
+                     sta::Slack worst_slack,
+                     sta::Slack prev_end_slack,

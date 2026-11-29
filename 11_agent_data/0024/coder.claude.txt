@@ -1,0 +1,18 @@
+I added Lagrangian sensitivity batch sizing as a fourth move in `runTnsRecovery`, after shielding. Nothing has been compiled or run, per the resource rule, so it may not build cleanly and the success criteria are untested.
+
+- **What it does:** `SetupLegacyPolicy::lagrangianSizing` prices each endpoint as `exp(-(slack-WNS)/tau)` with `tau = 0.1*|WNS|`. It passes those prices to the drivers on the worst 400 violating paths. Each driver gets its best stronger equivalent cell, scored as price-weighted own-arc gain minus price-weighted upstream input-cap penalty, divided by area increase.
+- **Batching:** it takes non-conflicting top-k batches (k=32, halving on rejection). No two cells in a batch share a net. Each batch goes through `replaceCell` inside a journal, so rollback works as before. After any commit it re-prices on the new timing, and the evaluation cap is 150 STA calls. If anything committed, the unchanged greedy loop re-runs at the ratcheted floor.
+- **Acceptance guards:**
+  - WNS must stay at or above the ratcheting floor.
+  - No endpoint within 3 ps of WNS may worsen.
+  - No endpoint below +50 ps may cross from non-negative to negative (positive endpoints included).
+  - The price-weighted slack sum must drop and TNS must improve.
+- **Instrumentation:** counters print as `RSZ_EVOLVE lr_cells_ranked`, `lr_batches_tried`, `lr_rejected_wns`, `lr_rejected_guard`, `lr_rejected_price` and `lr_cells_committed_applied`. The last one is the `_applied` counter and counts only committed swaps.
+- **Simplification:** the side-load penalty is covered by the upstream driver's price rather than modelled separately.
+- **Risk:** the guard may reject every batch on some designs (JPEG is the named case), and the 150-eval cap bounds the extra STA calls.
+
+`HYPOTHESIS.md` is written at the tree root.
+
+```json
+{"files_changed": ["src/policy/SetupLegacyPolicy.cc", "src/policy/SetupLegacyPolicy.hh", "HYPOTHESIS.md"], "summary": "Adds lagrangianSizing: exponential endpoint prices propagated to path drivers rank stronger-cell swaps by price-weighted own-arc gain minus upstream input-cap penalty per area. Non-conflicting top-k batches (32, halving) are applied under a journal and kept only if WNS stays above the ratcheted floor, near-critical and positive-endpoint guards hold, and price-weighted slack and TNS improve. Counters lr_* are printed, including lr_cells_committed_applied.", "new_flags": [], "determinism_notes": "All candidate lists are stable-sorted with name tie-breaks; no pointer-ordered iteration decides outcomes (drv_price map is fully ranked and sorted before use); batches are chosen in ranked order; evaluation budget is a fixed constant."}
+```
