@@ -58,5 +58,6 @@
     ],
     "binary": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/build/bin/openroad_stock",
     "when": "2026-11-25T15:58:56Z"
-  }
+  },
+  "orfs_repair_args": "-setup -phases PARALLEL_EVAL -repair_tns 100"
 }

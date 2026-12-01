@@ -56,6 +56,18 @@ def cmd_test(args: argparse.Namespace) -> int:
     return test_champion(_knobs(args))
 
 
+def cmd_study(args: argparse.Namespace) -> int:
+    from .study import study
+    k = _knobs(args)
+    if args.action == "prepare":
+        study.prepare(k, only=args.only)
+    elif args.action == "run":
+        study.run(k, args.champion, configs=args.configs, variants=args.variants, only=args.only, jobs=args.jobs)
+    else:
+        study.report(args.champion)
+    return 0
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     from .report.summary import print_report
     print_report()
@@ -105,6 +117,11 @@ def main(argv: list[str] | None = None) -> int:
 
     s = sub.add_parser("test", help="held-out TEST designs: champion vs stock (never shown to agents)")
     s.add_argument("--baseline-only", action="store_true"); s.set_defaults(fn=cmd_test)
+
+    s = sub.add_parser("study", help="paper study on the multi-PDK suite (frozen binaries; safe during evolution)")
+    s.add_argument("action", choices=["prepare", "run", "report"]); s.add_argument("--champion", type=int, default=0)
+    s.add_argument("--only", nargs="*"); s.add_argument("--configs", nargs="*"); s.add_argument("--variants", nargs="*")
+    s.add_argument("--jobs", type=int, default=3); s.set_defaults(fn=cmd_study)
 
     for name, fn in (("report", cmd_report), ("viz", cmd_viz), ("status", cmd_status)):
         s = sub.add_parser(name); s.set_defaults(fn=fn)

@@ -96,6 +96,18 @@ test-baseline: ## stock OpenROAD on the held-out TEST designs -> 12_test_results
 test-champion: ## build current champion, run it on held-out TEST designs, compare with stock
 	@$(PY) test
 
+# ---- paper study (frozen binaries, standard multi-PDK suite; safe while evolution runs) ----
+CHAMPION ?= $(shell python3 -c "import json;print(json.load(open('02_openroad_evolved/champion.json'))['iteration'])" 2>/dev/null)
+STUDY_JOBS ?= 3
+.PHONY: study-prepare study-run study-report study
+study-prepare: ## placed checkpoints + calibrated SDCs for every design in 04_benchmarks/study_suite.json
+	@$(PY) study prepare
+study-run: ## run all configs x designs x SDC variants for CHAMPION (default: current champion), cached
+	@$(PY) study run --champion $(CHAMPION) --jobs $(STUDY_JOBS)
+study-report: ## tables (md/csv/LaTeX) + plots into 13_paper_study/report_<CHAMPION>/
+	@$(PY) study report --champion $(CHAMPION)
+study: study-run study-report ## run + report
+
 # ---- results ---------------------------------------------------------------
 .PHONY: report viz show-champion status
 report: ## print summary tables (baseline vs champion vs iterations, cost per iteration)
