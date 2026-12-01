@@ -58,10 +58,6 @@
       "role": "test"
     },
     {
-      "key": "sky130hd/ibex",
-      "role": "test"
-    },
-    {
       "key": "sky130hd/jpeg",
       "role": "test"
     },
@@ -112,6 +108,7 @@
   ],
   "excluded": {
     "asap7/uart": "Yosys read_slang unavailable in this ORFS setup",
-    "nangate45/picorv32": "Yosys read_slang unavailable in this ORFS setup"
+    "nangate45/picorv32": "Yosys read_slang unavailable in this ORFS setup",
+    "sky130hd/ibex": "Yosys read_slang unavailable in this ORFS setup"
   }
 }
