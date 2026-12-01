@@ -1,0 +1,138 @@
+{
+  "iteration": 27,
+  "tag": "0027_buffering",
+  "status": "rejected",
+  "cluster": "buffering",
+  "title": "Balanced geometric fanout-tree decomposition for equi-critical high-fanout drivers as a round-guarded ILS move after champion shielding",
+  "hypothesis": "The champion's critical-sink shielding cannot act on nets whose sinks share near-identical slack (ibex 943-fanout net, HA/FA sum outputs), because there is no tolerant subset to isolate. Instead of slack-sorted subset buffering, select violating-path drivers whose sink-slack spread is below 20% of their stage delay and replace their load with a balanced k=ceil(sqrt(fanout)) geometric-cluster buffer tree, choosing buffer strength by measured STA. Each tree is accepted only under the ratcheting WNS floor and per-endpoint guards (all endpoints below +50 ps), and the whole round (trees plus the champion greedy recovery re-run) is rolled back to a journal checkpoint if lexicographic (WNS, TNS) worsens. Cutting driver load from hundreds of pins to about sqrt(fanout) buffers shortens the dominant stage on the single worst paths and lets champion recovery upsize the now-lightly-loaded driver.",
+  "planned_files": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh"
+  ],
+  "evidence_iterations": [
+    17,
+    23,
+    25,
+    26
+  ],
+  "files_changed": [
+    "src/move/SplitLoadGenerator.cc",
+    "src/move/SplitLoadGenerator.hh",
+    "src/move/SplitLoadCandidate.cc",
+    "src/move/SplitLoadCandidate.hh",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 396,
+    "lines_deleted": 33
+  },
+  "accepted": false,
+  "score_vs_champion": -0.002265364466934742,
+  "score_vs_baseline": 0.00239443121371493,
+  "reasons": [
+    "nangate45/aes: WNS worse than reference by 1.28% of the period (limit 0.50%)",
+    "nangate45/aes: regresses -0.00906 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise",
+    "score -0.00227 below required gain +0.00030"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.021833535597470425,
+      "wns_ref": -0.021833535597470425,
+      "tns_cand": -0.33783765630136514,
+      "tns_ref": -0.33783765630136514,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 835.7720071572317,
+      "area_ref": 835.7720071572317,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": -0.009061457867738968,
+      "d_wns_frac_period": -0.012752671908163309,
+      "wns_cand": -0.03156475170582997,
+      "wns_ref": -0.02215327983760545,
+      "tns_cand": -1.3555044137472705,
+      "tns_ref": -0.9423099234290261,
+      "d_wns_ns": -0.009411471868224521,
+      "d_tns_ns": -0.4131944903182444,
+      "d_wns_pct_period": -1.2752671908163309,
+      "d_tns_pct": -43.849107395011515,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 20295.53414217844,
+      "area_ref": 20591.32597764801,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.055165873430796854,
+      "wns_ref": -0.055165873430796854,
+      "tns_cand": -24.6006404432721,
+      "tns_ref": -24.6006404432721,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 28709.37976240384,
+      "area_ref": 28709.37976240384,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.08530243419735703,
+      "wns_ref": -0.08530243419735703,
+      "tns_cand": -30.155526929070845,
+      "tns_ref": -30.155526929070845,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 90308.33325596177,
+      "area_ref": 90308.33325596177,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 23,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0027_buffering",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0027_buffering",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0027_buffering/feedback.md",
+  "evaluator": {},
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "claude"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0027",
+  "seconds": 679,
+  "when": "2026-12-01T14:32:54Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}

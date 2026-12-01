@@ -1,0 +1,35 @@
+INFO: Invocation ID: 31052c35-1ad6-4212-8faa-4dfe0fe92e56
+Computing main repo mapping: 
+Loading: 
+Loading: 0 packages loaded
+Analyzing: 6 targets (1 packages loaded, 0 targets configured)
+Analyzing: 6 targets (1 packages loaded, 0 targets configured)
+
+Analyzing: 6 targets (2 packages loaded, 0 targets configured)
+
+INFO: Analyzed 6 targets (4 packages loaded, 446 targets configured).
+[11,214 / 11,226] [Prepa] Linking src/rsz/test/TestSkewBudget
+[11,214 / 11,226] Linking src/rsz/test/TestPreChecks; 0s disk-cache, remote-cache, darwin-sandbox ... (6 actions, 4 running)
+[11,214 / 11,226] Linking src/rsz/test/TestPreChecks; 1s disk-cache, remote-cache, darwin-sandbox ... (6 actions running)
+[11,223 / 11,230] Linking src/rsz/test/TestResizer; 2s disk-cache, remote-cache, darwin-sandbox ... (6 actions, 2 running)
+[11,227 / 11,232] 1 / 6 tests; Testing //src/rsz/test:TestPreChecks; 0s disk-cache, remote-cache, darwin-sandbox ... (5 actions running)
+[11,228 / 11,232] 2 / 6 tests; Testing //src/rsz/test:TestPreChecks; 1s disk-cache, remote-cache, darwin-sandbox ... (4 actions running)
+[11,228 / 11,232] 3 / 6 tests; Testing //src/rsz/test:TestPreChecks; 5s disk-cache, remote-cache, darwin-sandbox ... (4 actions running)
+[11,229 / 11,232] 3 / 6 tests; Testing //src/rsz/test:TestPreChecks; 6s disk-cache, remote-cache, darwin-sandbox ... (3 actions running)
+[11,230 / 11,232] 4 / 6 tests; Testing //src/rsz/test:TestInsertBuffer; 7s disk-cache, remote-cache, darwin-sandbox ... (2 actions running)
+[11,230 / 11,232] 5 / 6 tests; Testing //src/rsz/test:TestInsertBuffer; 9s disk-cache, remote-cache, darwin-sandbox ... (2 actions running)
+[11,231 / 11,232] 5 / 6 tests; Testing //src/rsz/test:TestInsertBuffer; 10s disk-cache, remote-cache, darwin-sandbox
+[11,231 / 11,232] 6 / 6 tests; Testing //src/rsz/test:TestInsertBuffer; 15s disk-cache, remote-cache, darwin-sandbox
+INFO: Found 6 test targets...
+INFO: Elapsed time: 22.098s, Critical Path: 18.95s
+INFO: 19 processes: 147 action cache hit, 7 internal, 12 darwin-sandbox.
+INFO: Build completed successfully, 19 total actions
+//src/rsz/test:TestBufRem1                                               PASSED in 1.6s
+//src/rsz/test:TestInsertBuffer                                          PASSED in 15.2s
+//src/rsz/test:TestNestedJournal                                         PASSED in 5.4s
+//src/rsz/test:TestPreChecks                                             PASSED in 7.8s
+//src/rsz/test:TestResizer                                               PASSED in 9.1s
+//src/rsz/test:TestSkewBudget                                            PASSED in 0.8s
+
+Executed 6 out of 6 tests: 6 tests pass.
+There were tests whose specified size is too big. Use the --test_verbose_timeout_warnings command line option to see which ones these are.

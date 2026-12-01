@@ -1,0 +1,594 @@
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0027_buffering/rsz/HYPOTHESIS.md
+index 555fa31..2530db2 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0027_buffering/rsz/HYPOTHESIS.md	
+@@ -1,41 +1,71 @@
+-# Critical-sink load shielding as a third ILS move
++# Balanced geometric fanout-tree decomposition for equi-critical drivers
+ 
+ ## Problem
+-JPEG/AES WNS is limited by FA/HA/XOR stages with fanout 7-34 that sizing cannot speed up.
+-The champion recovery and slack reclamation can only downsize side loads; the tolerant
+-sinks still load the critical stage's output net.
++Critical-sink shielding (champion 23) and the stock split-load move both assume a
++driver net has a *tolerant* subset of sinks to push behind a buffer. On equi-critical
++nets (ibex 943-fanout net, HA/FA sum outputs) every sink has about the same slack. There
++is nothing to isolate, so the stock median split just puts half of the equally critical
++sinks behind a weak buffer, and shielding skips the net. The dominant stage keeps its
++huge load.
+ 
+ ## Current heuristic
+-`src/policy/SetupLegacyPolicy.cc: runTnsRecovery` (greedy bottleneck recovery + `reclaimSlack`).
+-Stock `SplitLoadGenerator` only fires for fanout > 8, uses the lowest-drive buffer and a fixed
+-median split.
++`src/move/SplitLoadGenerator.cc: SplitLoadGenerator::generate`, which feeds
++`SplitLoadCandidate::applySplitBuffer`. It sorts sinks by slack, moves the
++higher-slack half behind one `lowestDriveBufferCell()` placed at the driver, and only
++runs for fanout > 8.
+ 
+ ## New approach
+-After the champion recovery and reclaim cycles, `shieldTolerantLoads`:
+-1. Rank non-sequential path drivers (after launch CK->Q) of up to 300 violating endpoints by
+-   violating-slack weight; take the top 40.
+-2. Per driver net, measure each sink's slack; tolerant sinks have (slack - worst) >= 0.3 *
+-   (best - worst) of that net; needs >=3 sinks, >=1 critical and >=1 tolerant.
+-3. Tolerant sinks are moved behind one new buffer placed at their centroid. Three strengths
+-   (quartiles of the drive-resistance-sorted buffer list) are each tried on a journal
+-   checkpoint with real STA and restored; the best passing one (highest TNS) is re-applied
+-   and committed.
+-4. Acceptance: WNS >= ratcheting floor (champion post-stock WNS, raised on each commit), every
+-   one of the 64 worst endpoints keeps its pre-shield slack, and TNS improves by >= 0.5 ps.
+-5. If anything committed, the unchanged greedy recovery re-runs with the ratcheted floor.
++In `SplitLoadGenerator::generate`, for every path driver with >= 6 sinks:
++1. Measure the driver stage delay from the selected path (driver-pin arrival minus
++   input-pin arrival) and the sink-slack spread (max - min of sink slack relative to
++   the driver).
++2. If spread < 0.2 * stage delay, the driver counts as **equi-critical**. In that case,
++   instead of the median split, build a balanced geometric partition:
++   k = ceil(sqrt(n)) clusters of equal size, using ceil(sqrt(k)) x-strips each cut by y.
++   Ties are broken by pin path name.
++3. `SplitLoadCandidate::applyDecompTree` gives each cluster with >= 2 sinks its own
++   buffer at the cluster centroid, through `insertBufferBeforeLoads`. The buffer strength
++   is then set by `resizeToTargetSlew` from the cluster net's measured load and slew.
++   Singleton clusters and top-level ports stay on the driver.
++4. Acceptance and rollback use the existing mechanisms: the endpoint journal and the
++   champion's ratcheting-WNS and TNS guards around greedy passes. All insertions are
++   journaled, and the whole tree is undone with its pass.
++5. Non-equi-critical drivers with fanout > 8 keep the stock split unchanged.
++
++Departure from the planner text: the champion policy (`src/policy/SetupLegacyPolicy.*`)
++is not editable in the buffering cluster. So the tree is not a separate round-guarded
++ILS move after shielding. It is a move inside the SplitLoad generator, which the stock
++greedy pass and every champion recovery re-run reach. They provide the per-pass
++WNS/TNS acceptance.
+ 
+ ## Why WNS/TNS should improve
+-Lower load and output slew on the non-upsizable stage shorten the critical arcs directly;
+-tolerant sinks absorb the buffer delay from slack they already have.
++The driver load drops from n sink pins (plus a Steiner tree spanning all of them) to
++about sqrt(n) buffer inputs with short wires. That shortens the dominant stage on the
++worst paths. Each cluster buffer drives only about sqrt(n) local pins, so the added stage
++is short. The lightly loaded driver also gains more from later upsizing.
+ 
+-## Path report
+-Critical FA/HA/XOR stage: lower fanout and slew on its output; `shield*` buffers feeding
+-the formerly side sinks.
++## What to look for in the path report
++`decomp*` buffers right after the former high-fanout driver on the worst paths. The
++driver stage's fanout should fall from hundreds to about sqrt(n), with smaller driver
++delay and slew. Expect a small extra buffer stage delay.
+ 
+ ## Risks
+-Buffer input cap or legalization displacement may cancel the gain on short nets (such trials
+-are rejected by real STA); runtime from up to 120 measured alternatives + 4 evals/driver.
++- On low-fanout HA/FA nets (6-12 sinks), the extra buffer stage can cost more than the
++  load reduction saves. The endpoint journal and the champion WNS guard reject it.
++- Centroid placement can displace neighbours during legalization.
++- The decomposition replaces the stock split on equi-critical nets. Where the split
++  would have helped, it is no longer tried for that driver in that pass.
++- `decomp_*_applied` counts trees whose buffers still exist when the generator is
++  destroyed. If a later round journal removes them after a generator rebuild, the count
++  can be overstated.
+ 
+ ## Files changed
+-- src/policy/SetupLegacyPolicy.cc: `shieldTolerantLoads`, call site after reclaim, RSZ_EVOLVE counters.
+-- src/policy/SetupLegacyPolicy.hh: `ShieldStats` and method declaration.
++- `src/move/SplitLoadGenerator.cc`: equi-critical detection, balanced sqrt(n) geometric
++  clustering, decomposition candidate, and RSZ_EVOLVE counters (reported in the destructor).
++- `src/move/SplitLoadGenerator.hh`: destructor, stats member, class comment.
++- `src/move/SplitLoadCandidate.cc`: new constructor and `applyDecompTree()` (one
++  journaled buffer per cluster, slew-based sizing).
++- `src/move/SplitLoadCandidate.hh`: `FanoutDecompStats`, new constructor and members.
++
++Counters: `decomp_drivers_examined`, `decomp_equicritical`, `decomp_trees_committed`,
++`decomp_buffers_inserted`, `decomp_trees_applied`, `decomp_buffers_applied`.
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadCandidate.cc b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0027_buffering/rsz/src/move/SplitLoadCandidate.cc
+index 06b6ce6..ebfa76d 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadCandidate.cc	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0027_buffering/rsz/src/move/SplitLoadCandidate.cc	
+@@ -4,11 +4,15 @@
+ #include "SplitLoadCandidate.hh"
+ 
+ #include <memory>
++#include <string>
+ #include <utility>
++#include <vector>
+ 
+ #include "MoveCandidate.hh"
+ #include "OptimizerTypes.hh"
++#include "db_sta/dbNetwork.hh"
+ #include "db_sta/dbSta.hh"
++#include "odb/db.h"
+ #include "odb/geom.h"
+ #include "rsz/Resizer.hh"
+ #include "sta/Liberty.hh"
+@@ -34,13 +38,100 @@ SplitLoadCandidate::SplitLoadCandidate(Resizer& resizer,
+ {
+ }
+ 
++SplitLoadCandidate::SplitLoadCandidate(
++    Resizer& resizer,
++    const Target& target,
++    sta::Net* drvr_net,
++    sta::LibertyCell* buffer_cell,
++    std::vector<std::vector<sta::Pin*>> clusters,
++    std::vector<odb::Point> cluster_locs,
++    FanoutDecompStats* decomp_stats)
++    : MoveCandidate(resizer, target),
++      drvr_net_(drvr_net),
++      buffer_cell_(buffer_cell),
++      clusters_(std::move(clusters)),
++      cluster_locs_(std::move(cluster_locs)),
++      decomp_stats_(decomp_stats)
++{
++}
++
+ SplitLoadCandidate::~SplitLoadCandidate() = default;
+ 
+ MoveResult SplitLoadCandidate::apply()
+ {
++  if (!clusters_.empty()) {
++    return applyDecompTree();
++  }
+   return applySplitBuffer();
+ }
+ 
++MoveResult SplitLoadCandidate::applyDecompTree()
++{
++  // Each cluster gets its own buffer at the cluster centroid, so the driver
++  // sees ~sqrt(fanout) buffer input pins instead of every sink pin.  All
++  // insertions go through Resizer::insertBufferBeforeLoads and are therefore
++  // journaled and undone together with the rest of the endpoint pass.
++  std::vector<sta::Instance*> buffers;
++  std::vector<std::string> names;
++  for (size_t i = 0; i < clusters_.size(); ++i) {
++    sta::PinSet loads(resizer_.network());
++    for (sta::Pin* pin : clusters_[i]) {
++      loads.insert(pin);
++    }
++    sta::Instance* buffer
++        = resizer_.insertBufferBeforeLoads(drvr_net_,
++                                           &loads,
++                                           buffer_cell_,
++                                           &cluster_locs_[i],
++                                           "decomp",
++                                           nullptr,
++                                           odb::dbNameUniquifyType::IF_NEEDED);
++    if (buffer == nullptr) {
++      continue;
++    }
++    // Buffer strength from the measured load and slew of the cluster net.
++    static_cast<void>(resizeInsertedBuffer(buffer));
++    invalidateAffectedParasitics(buffer);
++    buffers.push_back(buffer);
++    odb::dbInst* db_inst = resizer_.dbNetwork()->staToDb(buffer);
++    if (db_inst != nullptr) {
++      names.push_back(db_inst->getName());
++    }
++  }
++
++  if (buffers.empty()) {
++    debugPrint(resizer_.logger(),
++               RSZ,
++               "split_load_move",
++               2,
++               "REJECT DecompTree {}: Couldn't insert buffers",
++               resizer_.network()->pathName(target_.driver_pin));
++    return rejectedMove();
++  }
++
++  debugPrint(resizer_.logger(),
++             RSZ,
++             "split_load_move",
++             1,
++             "ACCEPT DecompTree {}: {} cluster buffers",
++             resizer_.network()->pathName(target_.driver_pin),
++             buffers.size());
++
++  if (decomp_stats_ != nullptr) {
++    ++decomp_stats_->trees_committed;
++    decomp_stats_->buffers_inserted += static_cast<int64_t>(buffers.size());
++    decomp_stats_->tree_buffers.push_back(std::move(names));
++  }
++
++  const int count = static_cast<int>(buffers.size());
++  return {
++      .accepted = true,
++      .type = MoveType::kSplitLoad,
++      .move_count = count,
++      .touched_instances = std::move(buffers),
++  };
++}
++
+ int SplitLoadCandidate::resizeInsertedBuffer(sta::Instance* buffer) const
+ {
+   sta::LibertyPort *input, *output;
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadCandidate.hh b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0027_buffering/rsz/src/move/SplitLoadCandidate.hh
+index 6cb0e2a..40c648a 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadCandidate.hh	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0027_buffering/rsz/src/move/SplitLoadCandidate.hh	
+@@ -3,7 +3,10 @@
+ 
+ #pragma once
+ 
++#include <cstdint>
+ #include <memory>
++#include <string>
++#include <vector>
+ 
+ #include "MoveCandidate.hh"
+ #include "OptimizerTypes.hh"
+@@ -17,6 +20,20 @@ class LibertyCell;
+ 
+ namespace rsz {
+ 
++// Run statistics of the balanced fanout-tree decomposition, shared by the
++// SplitLoadGenerator and the decomposition candidates it creates.  The
++// generator reports them (RSZ_EVOLVE lines) when it is destroyed.
++struct FanoutDecompStats
++{
++  int64_t examined{0};      // drivers whose sink-slack spread was measured
++  int64_t equicritical{0};  // drivers routed to decomposition (stock: split)
++  int64_t trees_committed{0};
++  int64_t buffers_inserted{0};
++  // Names of the inserted buffers per committed tree; a tree whose buffers
++  // still exist at report time was kept (not rolled back by a journal).
++  std::vector<std::vector<std::string>> tree_buffers;
++};
++
+ // Candidate that inserts one buffer on the driver net and rewires a selected
+ // load subset to the buffer output.
+ //
+@@ -35,6 +52,15 @@ class SplitLoadCandidate : public MoveCandidate
+                      sta::LibertyCell* buffer_cell,
+                      const odb::Point& drvr_loc,
+                      std::unique_ptr<sta::PinSet> load_pins);
++  // Balanced fanout-tree decomposition: every cluster in `clusters` is moved
++  // behind its own buffer placed at `cluster_locs[i]`.
++  SplitLoadCandidate(Resizer& resizer,
++                     const Target& target,
++                     sta::Net* drvr_net,
++                     sta::LibertyCell* buffer_cell,
++                     std::vector<std::vector<sta::Pin*>> clusters,
++                     std::vector<odb::Point> cluster_locs,
++                     FanoutDecompStats* decomp_stats);
+   ~SplitLoadCandidate() override;
+ 
+   // === MoveCandidate API ====================================================
+@@ -46,12 +72,16 @@ class SplitLoadCandidate : public MoveCandidate
+   int resizeInsertedBuffer(sta::Instance* buffer) const;
+   void invalidateAffectedParasitics(sta::Instance* buffer) const;
+   MoveResult applySplitBuffer();
++  MoveResult applyDecompTree();
+ 
+   // === Candidate state ======================================================
+   sta::Net* drvr_net_{nullptr};
+   sta::LibertyCell* buffer_cell_{nullptr};
+   odb::Point drvr_loc_;
+   std::unique_ptr<sta::PinSet> load_pins_;
++  std::vector<std::vector<sta::Pin*>> clusters_;
++  std::vector<odb::Point> cluster_locs_;
++  FanoutDecompStats* decomp_stats_{nullptr};
+ };
+ 
+ }  // namespace rsz
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadGenerator.cc b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0027_buffering/rsz/src/move/SplitLoadGenerator.cc
+index 8746a15..99cb50d 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadGenerator.cc	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0027_buffering/rsz/src/move/SplitLoadGenerator.cc	
+@@ -4,7 +4,10 @@
+ #include "SplitLoadGenerator.hh"
+ 
+ #include <algorithm>
++#include <cmath>
++#include <cstdint>
+ #include <memory>
++#include <string>
+ #include <utility>
+ #include <vector>
+ 
+@@ -34,6 +37,9 @@ using utl::RSZ;
+ namespace {
+ 
+ constexpr int kSplitLoadMinFanout = 8;
++// Balanced fanout-tree decomposition of equi-critical drivers.
++constexpr int kDecompMinSinks = 6;
++constexpr float kEquiCriticalFraction = 0.2f;
+ using FanoutSlack = std::pair<sta::Vertex*, sta::Slack>;
+ 
+ bool resolveDriverPin(Resizer& resizer,
+@@ -49,15 +55,17 @@ bool resolveDriverPin(Resizer& resizer,
+   if (drvr_pin == nullptr) {
+     return false;
+   }
+-  if (target.fanout <= kSplitLoadMinFanout) {
++  // Drivers with kDecompMinSinks..kSplitLoadMinFanout sinks are only used for
++  // the fanout-tree decomposition; generate() applies the stock bound.
++  if (target.fanout < kDecompMinSinks) {
+     debugPrint(resizer.logger(),
+                RSZ,
+                "split_load_move",
+                2,
+-               "REJECT SplitLoadMove {}: Fanout {} <= {} min fanout",
++               "REJECT SplitLoadMove {}: Fanout {} < {} min fanout",
+                resizer.network()->pathName(drvr_pin),
+                target.fanout,
+-               kSplitLoadMinFanout);
++               kDecompMinSinks);
+     return false;
+   }
+   if (!resizer.okToBufferNet(drvr_pin)) {
+@@ -127,11 +135,173 @@ std::unique_ptr<sta::PinSet> chooseSplitLoads(
+   return load_pins;
+ }
+ 
++// Delay of the driver stage on the selected path (input pin -> driver pin),
++// i.e. the gate delay at its present load.  Returns 0 when unknown.
++float driverStageDelay(Resizer& resizer, const Target& target)
++{
++  const sta::Path* driver_path = target.driverPath(resizer);
++  const sta::Path* input_path = target.inputPath(resizer);
++  if (driver_path == nullptr || input_path == nullptr) {
++    return 0.0f;
++  }
++  const float delay = sta::delayAsFloat(driver_path->arrival())
++                      - sta::delayAsFloat(input_path->arrival());
++  return delay > 0.0f ? delay : 0.0f;
++}
++
++// True when every sink of the driver is (nearly) equally critical: the spread
++// of sink slacks is below kEquiCriticalFraction of the driver stage delay, so
++// there is no tolerant subset for split-load shielding to isolate.
++bool isEquiCritical(const std::vector<FanoutSlack>& fanout_slacks,
++                    const float stage_delay)
++{
++  if (fanout_slacks.size() < 2 || !(stage_delay > 0.0f)) {
++    return false;
++  }
++  // fanout_slacks is sorted by decreasing slack.
++  const float spread = sta::delayAsFloat(fanout_slacks.front().second)
++                       - sta::delayAsFloat(fanout_slacks.back().second);
++  return spread < kEquiCriticalFraction * stage_delay;
++}
++
++struct SinkLoc
++{
++  sta::Pin* pin;
++  odb::Point loc;
++};
++
++// Balanced geometric partition of the sinks into k = ceil(sqrt(n)) clusters
++// of (near) equal size: ceil(sqrt(k)) vertical strips by x, each strip cut
++// into clusters by y.  Singleton clusters stay on the driver.  All orders are
++// broken by pin path name, so the result is deterministic.
++void buildDecompClusters(Resizer& resizer,
++                         const std::vector<FanoutSlack>& fanout_slacks,
++                         std::vector<std::vector<sta::Pin*>>& clusters,
++                         std::vector<odb::Point>& cluster_locs)
++{
++  sta::Network* network = resizer.network();
++  std::vector<SinkLoc> sinks;
++  sinks.reserve(fanout_slacks.size());
++  for (const FanoutSlack& fanout_slack : fanout_slacks) {
++    sta::Pin* pin = fanout_slack.first->pin();
++    if (network->isTopLevelPort(pin)) {
++      continue;
++    }
++    sinks.push_back({pin, resizer.dbNetwork()->location(pin)});
++  }
++  const int n = static_cast<int>(sinks.size());
++  if (n < kDecompMinSinks) {
++    return;
++  }
++  const int k = static_cast<int>(std::ceil(std::sqrt(static_cast<double>(n))));
++  const int strips
++      = static_cast<int>(std::ceil(std::sqrt(static_cast<double>(k))));
++
++  auto less_xy = [network](const SinkLoc& a, const SinkLoc& b) {
++    if (a.loc.x() != b.loc.x()) {
++      return a.loc.x() < b.loc.x();
++    }
++    if (a.loc.y() != b.loc.y()) {
++      return a.loc.y() < b.loc.y();
++    }
++    return network->pathNameLess(a.pin, b.pin);
++  };
++  auto less_yx = [network](const SinkLoc& a, const SinkLoc& b) {
++    if (a.loc.y() != b.loc.y()) {
++      return a.loc.y() < b.loc.y();
++    }
++    if (a.loc.x() != b.loc.x()) {
++      return a.loc.x() < b.loc.x();
++    }
++    return network->pathNameLess(a.pin, b.pin);
++  };
++  std::ranges::sort(sinks, less_xy);
++
++  int cum_clusters = 0;
++  for (int s = 0; s < strips; ++s) {
++    const int strip_clusters = k / strips + (s < k % strips ? 1 : 0);
++    if (strip_clusters == 0) {
++      continue;
++    }
++    const int begin = static_cast<int>(static_cast<int64_t>(n) * cum_clusters
++                                       / k);
++    cum_clusters += strip_clusters;
++    const int end = static_cast<int>(static_cast<int64_t>(n) * cum_clusters
++                                     / k);
++    std::sort(sinks.begin() + begin, sinks.begin() + end, less_yx);
++    const int m = end - begin;
++    for (int j = 0; j < strip_clusters; ++j) {
++      const int cb = begin + m * j / strip_clusters;
++      const int ce = begin + m * (j + 1) / strip_clusters;
++      if (ce - cb < 2) {
++        continue;
++      }
++      std::vector<sta::Pin*> cluster;
++      int64_t sum_x = 0;
++      int64_t sum_y = 0;
++      for (int i = cb; i < ce; ++i) {
++        cluster.push_back(sinks[i].pin);
++        sum_x += sinks[i].loc.x();
++        sum_y += sinks[i].loc.y();
++      }
++      const int64_t size = ce - cb;
++      cluster_locs.emplace_back(static_cast<int>(sum_x / size),
++                                static_cast<int>(sum_y / size));
++      clusters.push_back(std::move(cluster));
++    }
++  }
++  // A single buffered cluster would just move the whole load one stage down.
++  if (clusters.size() < 2) {
++    clusters.clear();
++    cluster_locs.clear();
++  }
++}
++
+ }  // namespace
+ 
+ SplitLoadGenerator::SplitLoadGenerator(const GeneratorContext& context)
+-    : MoveGenerator(context)
++    : MoveGenerator(context),
++      decomp_stats_(std::make_unique<FanoutDecompStats>())
++{
++}
++
++SplitLoadGenerator::~SplitLoadGenerator()
+ {
++  reportDecompStats();
++}
++
++void SplitLoadGenerator::reportDecompStats() const
++{
++  // A tree counts as applied when its buffers still exist, i.e. it was not
++  // rolled back by an endpoint or round journal.
++  int64_t trees_kept = 0;
++  int64_t buffers_kept = 0;
++  odb::dbBlock* block = resizer_.block();
++  if (block != nullptr) {
++    for (const std::vector<std::string>& tree : decomp_stats_->tree_buffers) {
++      int64_t alive = 0;
++      for (const std::string& name : tree) {
++        if (block->findInst(name.c_str()) != nullptr) {
++          ++alive;
++        }
++      }
++      if (alive > 0) {
++        ++trees_kept;
++        buffers_kept += alive;
++      }
++    }
++  }
++  utl::Logger* logger = resizer_.logger();
++  logger->report("RSZ_EVOLVE decomp_drivers_examined fired={}",
++                 decomp_stats_->examined);
++  logger->report("RSZ_EVOLVE decomp_equicritical fired={}",
++                 decomp_stats_->equicritical);
++  logger->report("RSZ_EVOLVE decomp_trees_committed fired={}",
++                 decomp_stats_->trees_committed);
++  logger->report("RSZ_EVOLVE decomp_buffers_inserted fired={}",
++                 decomp_stats_->buffers_inserted);
++  logger->report("RSZ_EVOLVE decomp_trees_applied fired={}", trees_kept);
++  logger->report("RSZ_EVOLVE decomp_buffers_applied fired={}", buffers_kept);
+ }
+ 
+ std::vector<std::unique_ptr<MoveCandidate>> SplitLoadGenerator::generate(
+@@ -150,6 +320,35 @@ std::vector<std::unique_ptr<MoveCandidate>> SplitLoadGenerator::generate(
+     return candidates;
+   }
+ 
++  // Equi-critical drivers: balanced geometric fanout-tree decomposition
++  // instead of the slack-sorted median split.
++  ++decomp_stats_->examined;
++  if (isEquiCritical(fanout_slacks, driverStageDelay(resizer_, target))) {
++    std::vector<std::vector<sta::Pin*>> clusters;
++    std::vector<odb::Point> cluster_locs;
++    buildDecompClusters(resizer_, fanout_slacks, clusters, cluster_locs);
++    sta::LibertyCell* buffer_cell = resizer_.lowestDriveBufferCell();
++    odb::dbNet* db_drvr_net = nullptr;
++    odb::dbModNet* db_mod_drvr_net = nullptr;
++    resizer_.dbNetwork()->net(drvr_pin, db_drvr_net, db_mod_drvr_net);
++    sta::Net* drvr_net = resizer_.dbNetwork()->dbToSta(db_drvr_net);
++    if (!clusters.empty() && buffer_cell != nullptr && drvr_net != nullptr) {
++      ++decomp_stats_->equicritical;
++      candidates.push_back(
++          std::make_unique<SplitLoadCandidate>(resizer_,
++                                               target,
++                                               drvr_net,
++                                               buffer_cell,
++                                               std::move(clusters),
++                                               std::move(cluster_locs),
++                                               decomp_stats_.get()));
++      return candidates;
++    }
++  }
++  if (target.fanout <= kSplitLoadMinFanout) {
++    return candidates;
++  }
++
+   std::unique_ptr<sta::PinSet> load_pins
+       = chooseSplitLoads(resizer_, fanout_slacks);
+   if (load_pins->empty()) {
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadGenerator.hh b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0027_buffering/rsz/src/move/SplitLoadGenerator.hh
+index 594932a..44ddffc 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadGenerator.hh	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0027_buffering/rsz/src/move/SplitLoadGenerator.hh	
+@@ -9,6 +9,7 @@
+ #include "MoveCandidate.hh"
+ #include "MoveGenerator.hh"
+ #include "OptimizerTypes.hh"
++#include "SplitLoadCandidate.hh"
+ #include "rsz/Resizer.hh"
+ 
+ namespace rsz {
+@@ -16,17 +17,29 @@ namespace rsz {
+ // Builds split-load buffering candidates for high-fanout path drivers.
+ // Partitions loads by timing criticality and produces one
+ // SplitLoadCandidate that places a buffer to isolate the non-critical
+-// subset from the driver.  Single-threaded only.
++// subset from the driver.
++//
++// Equi-critical drivers (sink-slack spread below a fraction of the driver
++// stage delay) have no tolerant subset to isolate; for them the generator
++// instead emits a balanced geometric fanout-tree decomposition: the sinks are
++// partitioned into k = ceil(sqrt(fanout)) spatial clusters of equal size and
++// each cluster is driven by its own buffer.  Single-threaded only.
+ class SplitLoadGenerator : public MoveGenerator
+ {
+  public:
+   // === Construction =========================================================
+   explicit SplitLoadGenerator(const GeneratorContext& context);
++  ~SplitLoadGenerator() override;
+ 
+   // === MoveGenerator API ====================================================
+   MoveType type() const override { return MoveType::kSplitLoad; }
+   std::vector<std::unique_ptr<MoveCandidate>> generate(
+       const Target& target) override;
++
++ private:
++  void reportDecompStats() const;
++
++  std::unique_ptr<FanoutDecompStats> decomp_stats_;
+ };
+ 
+ }  // namespace rsz

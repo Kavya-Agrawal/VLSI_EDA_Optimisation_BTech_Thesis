@@ -129,3 +129,7 @@ Pin-assignment moves must print, per changed cell, the master, the old and new p
   gcd (WNS +11%), aes (+32%), ibex (+2%, TNS +30%); jpeg slightly worse (-2.6% WNS). PARALLEL_EVAL alone is much
   better than LEGACY alone on ibex and jpeg, worse on gcd and aes: the two policies are complementary.
 - PARALLEL_EVAL files are part of the setup_strategy cluster and can be evolved too.
+
+## proposed by planner, iteration 27
+
+Any ILS move followed by a greedy recovery re-run must checkpoint before the move and roll back the move and the re-run together if the combined (WNS, TNS) is lexicographically worse; print decomp_round_rollbacks.

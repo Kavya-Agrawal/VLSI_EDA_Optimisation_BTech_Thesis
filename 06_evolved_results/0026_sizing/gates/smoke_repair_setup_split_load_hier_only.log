@@ -1,0 +1,4 @@
+couldn't read file "helpers.tcl": no such file or directory
+    while executing
+"source "helpers.tcl""
+    (file "repair_setup_split_load_hier_only.tcl" line 2)

@@ -1,0 +1,873 @@
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0026_sizing/rsz/HYPOTHESIS.md
+index 555fa31..1db26cb 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0026_sizing/rsz/HYPOTHESIS.md	
+@@ -1,41 +1,62 @@
+-# Critical-sink load shielding as a third ILS move
++# Multi-output, multi-input measured pin-permutation search for swap_pins
+ 
+ ## Problem
+-JPEG/AES WNS is limited by FA/HA/XOR stages with fanout 7-34 that sizing cannot speed up.
+-The champion recovery and slack reclamation can only downsize side loads; the tolerant
+-sinks still load the critical stage's output net.
++JPEG/AES WNS is set by FA_X1 / HA_X1 / XOR / AOI chains that have no faster master. The only
++pin-assignment decision in rsz is a greedy per-path swap: move the single critical input onto the
++fastest Liberty arc of the current output. That ignores (a) the other outputs of the cell (FA S vs
++CO), whose downstream endpoints may be the worse ones, (b) the arrival times of the other inputs of
++the class (moving the critical net onto pin B moves B's net onto the slower pin A, which can make the
++output later if B's net is almost as late), and (c) classes with 3-4 pins, where the best assignment
++is a permutation, not a single transposition.
+ 
+ ## Current heuristic
+-`src/policy/SetupLegacyPolicy.cc: runTnsRecovery` (greedy bottleneck recovery + `reclaimSlack`).
+-Stock `SplitLoadGenerator` only fires for fanout > 8, uses the lowest-drive buffer and a fixed
+-median split.
+-
+-## New approach
+-After the champion recovery and reclaim cycles, `shieldTolerantLoads`:
+-1. Rank non-sequential path drivers (after launch CK->Q) of up to 300 violating endpoints by
+-   violating-slack weight; take the top 40.
+-2. Per driver net, measure each sink's slack; tolerant sinks have (slack - worst) >= 0.3 *
+-   (best - worst) of that net; needs >=3 sinks, >=1 critical and >=1 tolerant.
+-3. Tolerant sinks are moved behind one new buffer placed at their centroid. Three strengths
+-   (quartiles of the drive-resistance-sorted buffer list) are each tried on a journal
+-   checkpoint with real STA and restored; the best passing one (highest TNS) is re-applied
+-   and committed.
+-4. Acceptance: WNS >= ratcheting floor (champion post-stock WNS, raised on each commit), every
+-   one of the 64 worst endpoints keeps its pre-shield slack, and TNS improves by >= 0.5 ps.
+-5. If anything committed, the unchanged greedy recovery re-runs with the ratcheted floor.
++`src/move/SwapPinsGenerator.cc: SwapPinsGenerator::buildCandidates / selectSwapPort` ->
++`Resizer::findSwapPinCandidate` (`Resizer.cc`): compares only the arc delays of the critical input
++port vs. each equivalent port, into the target output, at the critical input's slew.
++
++## New approach (on by default, replaces the stock decision whenever the model can be built)
++For the target driver cell, build the equivalence class {critical input} U equivalentSwapInputs()
++(transitive, so every permutation of it preserves the logic function; up to 4 pins = 24
++assignments). Measure from STA, at the target scene: arrival and slew (rise/fall) at every class pin,
++and at every non-class input (fixed contribution); required and arrival (rise/fall) at **every**
++output pin of the cell. For every assignment of the class nets to the class pins, predict each
++output-transition arrival as max over arcs of (input arrival + NLDM gate delay at that input's slew and
++the output's load) and the slack as `required - (measured_arrival + pred(assign) - pred(identity))`
++(delta form, so wire/parasitic modelling error cancels). Score = worst slack over all outputs, then
++the summed negative slack over outputs. Choose the best assignment that never lowers the cell's worst
++output slack; decompose it into journaled `Resizer::swapPins` transpositions inside one candidate.
++If no assignment improves, the stock swap is vetoed (it is predicted not to help). If the model
++cannot be built (no constrained output, dont-touch net, class >4 pins) the stock logic is used.
++
++Because SwapPins participates in the stock repair loop (every violating path stage, re-evaluated with
++refreshed STA after each move — a coordinate-descent sweep along the chain) and in the champion's
++post-shielding TNS recovery greedy (`tryRepairTarget` with the ratcheting WNS floor and endpoint
++guard), the new evaluator acts in both places without any change to the policy. Note: the policy file
++suggested by the planner (`SetupLegacyPolicy.cc`) is not editable in this cluster, so the move is
++delivered through the generator that both loops already call.
+ 
+ ## Why WNS/TNS should improve
+-Lower load and output slew on the non-upsizable stage shorten the critical arcs directly;
+-tolerant sinks absorb the buffer delay from slack they already have.
++FA/HA/XOR/NAND3/AOI pin assignments now optimise the true worst slack at the cell, counting the
++second output and the late side inputs; stock swaps that would help the target path but hurt the
++cell's other output (and hence a different endpoint) are no longer made. Pin swapping changes no
++topology, area or stage count, so it frees slack without collateral load changes, leaving more room
++for the champion's later upsizing/recovery.
+ 
+-## Path report
+-Critical FA/HA/XOR stage: lower fanout and slew on its output; `shield*` buffers feeding
+-the formerly side sinks.
++## What to look for in the path report
++On JPEG/AES worst paths: FA/HA/XOR stages whose critical net enters on a different pin than with the
++champion (e.g. CI vs A/B on FA_X1), lower stage delay on those cells, unchanged cell masters. Counters:
++`pin_perm_applied` (kept permutations), `cells_changed_vs_stock_choice`, `pin_perm_multi_swap_candidates`,
++`pin_perm_vetoed_stock_swap`.
+ 
+ ## Risks
+-Buffer input cap or legalization displacement may cancel the gain on short nets (such trials
+-are rejected by real STA); runtime from up to 120 measured alternatives + 4 evals/driver.
++- Lumped-load NLDM delay ignores RC shielding; the delta form limits but does not remove this.
++- Swapping changes the pin cap seen by the upstream drivers (ignored, as in stock).
++- Vetoing stock swaps could remove a swap that the per-path view would have liked; the measured
++  worst-over-outputs model is expected to be the better judge.
++- Cost: <=24 assignments x few arcs of Liberty lookups per call, no extra STA update — no timeout risk.
+ 
+ ## Files changed
+-- src/policy/SetupLegacyPolicy.cc: `shieldTolerantLoads`, call site after reclaim, RSZ_EVOLVE counters.
+-- src/policy/SetupLegacyPolicy.hh: `ShieldStats` and method declaration.
++- `src/move/SwapPinsGenerator.cc`: measured multi-output/multi-input permutation search, stock veto/fallback, RSZ_EVOLVE counters (printed in the destructor, kept-moves verified against the netlist).
++- `src/move/SwapPinsGenerator.hh`: declarations for the permutation search, counters, permutation records.
++- `src/move/SwapPinsCandidate.cc`: permutation-mode constructor/estimate/apply (sequence of journaled swapPins) and kept-record capture.
++- `src/move/SwapPinsCandidate.hh`: PermutationRecord, PortSwap, permutation-mode members.
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SwapPinsCandidate.cc b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0026_sizing/rsz/src/move/SwapPinsCandidate.cc
+index 1d91561..130cafc 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SwapPinsCandidate.cc	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0026_sizing/rsz/src/move/SwapPinsCandidate.cc	
+@@ -3,6 +3,9 @@
+ 
+ #include "SwapPinsCandidate.hh"
+ 
++#include <utility>
++#include <vector>
++
+ #include "MoveCandidate.hh"
+ #include "OptimizerTypes.hh"
+ #include "rsz/Resizer.hh"
+@@ -32,21 +35,84 @@ SwapPinsCandidate::SwapPinsCandidate(Resizer& resizer,
+ {
+ }
+ 
++SwapPinsCandidate::SwapPinsCandidate(
++    Resizer& resizer,
++    const Target& target,
++    sta::Instance* drvr,
++    sta::LibertyPort* drvr_port,
++    std::vector<PortSwap> swaps,
++    std::vector<sta::LibertyPort*> class_ports,
++    const float score,
++    std::vector<PermutationRecord>* record_sink)
++    : MoveCandidate(resizer, target),
++      drvr_(drvr),
++      drvr_port_(drvr_port),
++      input_port_(swaps.empty() ? nullptr : swaps.front().first),
++      swap_port_(swaps.empty() ? nullptr : swaps.front().second),
++      swaps_(std::move(swaps)),
++      class_ports_(std::move(class_ports)),
++      perm_score_(score),
++      record_sink_(record_sink)
++{
++}
++
+ Estimate SwapPinsCandidate::estimate()
+ {
++  if (!swaps_.empty()) {
++    return {.legal = perm_score_ > 0.0f, .score = perm_score_};
++  }
+   const float score = delay_state_.current_delay - delay_state_.swap_delay;
+   return {.legal = score > 0.0f, .score = score};
+ }
+ 
+ MoveResult SwapPinsCandidate::apply()
+ {
+-  sta::Pin* drvr_pin = resizer_.network()->findPin(drvr_, drvr_port_);
++  sta::Network* network = resizer_.network();
++  if (!swaps_.empty()) {
++    // The generator has verified that no net of the class is dont-touch, so
++    // every journaled swapPins below succeeds; a failure still rejects and
++    // the caller's journal restores the partial permutation.
++    for (const PortSwap& swap : swaps_) {
++      debugPrint(resizer_.logger(),
++                 RSZ,
++                 "swap_pins_move",
++                 1,
++                 "ACCEPT SwapPinsMove (permutation) {}: Cell {}, pins {} <-> "
++                 "{}",
++                 network->pathName(drvr_),
++                 drvr_port_->libertyCell()->name(),
++                 swap.first->name(),
++                 swap.second->name());
++      if (!resizer_.swapPins(drvr_, swap.first, swap.second)) {
++        return rejectedMove();
++      }
++    }
++    if (record_sink_ != nullptr) {
++      PermutationRecord record;
++      record.inst_name = network->pathName(drvr_);
++      for (sta::LibertyPort* port : class_ports_) {
++        const sta::Pin* pin = network->findPin(drvr_, port);
++        const sta::Net* net = pin != nullptr ? network->net(pin) : nullptr;
++        record.port_nets.emplace_back(
++            port->name(), net != nullptr ? network->pathName(net) : "");
++      }
++      record_sink_->push_back(std::move(record));
++    }
++    return {
++        .accepted = true,
++        .type = MoveType::kSwapPins,
++        .move_count = 1,
++        .touched_instances = {drvr_},
++    };
++  }
++
++  sta::Pin* drvr_pin = network->findPin(drvr_, drvr_port_);
+   debugPrint(resizer_.logger(),
+              RSZ,
+              "swap_pins_move",
+              1,
+              "ACCEPT SwapPinsMove {}: Cell {}, pins {} <-> {}",
+-             resizer_.network()->name(drvr_pin),
++             network->name(drvr_pin),
+              drvr_port_->libertyCell()->name(),
+              input_port_->name(),
+              swap_port_->name());
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SwapPinsCandidate.hh b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0026_sizing/rsz/src/move/SwapPinsCandidate.hh
+index 2ee0b6c..2496180 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SwapPinsCandidate.hh	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0026_sizing/rsz/src/move/SwapPinsCandidate.hh	
+@@ -4,6 +4,9 @@
+ #pragma once
+ 
+ #include <memory>
++#include <string>
++#include <utility>
++#include <vector>
+ 
+ #include "MoveCandidate.hh"
+ #include "OptimizerTypes.hh"
+@@ -27,6 +30,16 @@ namespace rsz {
+ class SwapPinsCandidate : public MoveCandidate
+ {
+  public:
++  // A committed multi-pin permutation: the instance and, for every pin of
++  // the permuted equivalence class, the net it was connected to right after
++  // apply().  Used to verify later that the permutation was kept.
++  struct PermutationRecord
++  {
++    std::string inst_name;
++    std::vector<std::pair<std::string, std::string>> port_nets;
++  };
++  using PortSwap = std::pair<sta::LibertyPort*, sta::LibertyPort*>;
++
+   // === Delay comparison data ===============================================
+   // Pre-computed delay pair.  current_delay is the arc delay through the
+   // existing input pin; swap_delay is the delay through the alternative
+@@ -46,6 +59,16 @@ class SwapPinsCandidate : public MoveCandidate
+                     sta::LibertyPort* swap_port,
+                     float current_delay,
+                     float swap_delay);
++  // Permutation candidate: applies the transpositions in order (each one a
++  // journaled Resizer::swapPins).  score is the predicted slack gain (s).
++  SwapPinsCandidate(Resizer& resizer,
++                    const Target& target,
++                    sta::Instance* drvr,
++                    sta::LibertyPort* drvr_port,
++                    std::vector<PortSwap> swaps,
++                    std::vector<sta::LibertyPort*> class_ports,
++                    float score,
++                    std::vector<PermutationRecord>* record_sink);
+ 
+   // === MoveCandidate API ====================================================
+   Estimate estimate() override;
+@@ -59,6 +82,11 @@ class SwapPinsCandidate : public MoveCandidate
+   sta::LibertyPort* input_port_{nullptr};
+   sta::LibertyPort* swap_port_{nullptr};
+   DelayState delay_state_;
++  // Permutation mode (empty swaps_ = stock single swap).
++  std::vector<PortSwap> swaps_;
++  std::vector<sta::LibertyPort*> class_ports_;
++  float perm_score_{0.0f};
++  std::vector<PermutationRecord>* record_sink_{nullptr};
+ };
+ 
+ }  // namespace rsz
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SwapPinsGenerator.cc b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0026_sizing/rsz/src/move/SwapPinsGenerator.cc
+index 6a20da9..489a531 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SwapPinsGenerator.cc	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0026_sizing/rsz/src/move/SwapPinsGenerator.cc	
+@@ -3,7 +3,15 @@
+ 
+ #include "SwapPinsGenerator.hh"
+ 
++#include <algorithm>
++#include <array>
++#include <cmath>
++#include <cstddef>
++#include <cstdint>
++#include <limits>
++#include <map>
+ #include <memory>
++#include <string>
+ #include <utility>
+ #include <vector>
+ 
+@@ -16,6 +24,7 @@
+ #include "rsz/Resizer.hh"
+ #include "sta/ArcDelayCalc.hh"
+ #include "sta/Delay.hh"
++#include "sta/Graph.hh"
+ #include "sta/GraphDelayCalc.hh"
+ #include "sta/Liberty.hh"
+ #include "sta/LibertyClass.hh"
+@@ -23,18 +32,95 @@
+ #include "sta/NetworkClass.hh"
+ #include "sta/Path.hh"
+ #include "sta/PortDirection.hh"
++#include "sta/Scene.hh"
++#include "sta/Sta.hh"
+ #include "sta/TimingArc.hh"
++#include "sta/TimingRole.hh"
++#include "sta/Transition.hh"
+ #include "utl/Logger.h"
+ 
+ namespace rsz {
+ 
+ using utl::RSZ;
+ 
++namespace {
++
++// Largest equivalence class whose assignments are enumerated (4! = 24).
++constexpr size_t kMaxPermPorts = 4;
++// Arrivals/requireds beyond this magnitude (s) are STA "unconstrained" values.
++constexpr float kTimeSentinel = 1e6f;
++// Arrival used for an input no signal reaches: never the latest one.
++constexpr float kUnreached = -kTimeSentinel;
++// Slack differences below this (s) are treated as ties.
++constexpr float kSlackEps = 0.1e-12f;
++// Weight of the summed-negative-slack term in the candidate score.
++constexpr float kTnsWeight = 0.1f;
++
++float finiteTime(const float value, const float fallback)
++{
++  return (std::isfinite(value) && std::fabs(value) < kTimeSentinel) ? value
++                                                                    : fallback;
++}
++
++}  // namespace
++
+ SwapPinsGenerator::SwapPinsGenerator(const GeneratorContext& context)
+     : MoveGenerator(context)
+ {
+ }
+ 
++SwapPinsGenerator::~SwapPinsGenerator()
++{
++  // A permutation counts as applied only if the netlist still holds it now,
++  // i.e. it was neither rolled back by the journal nor overwritten later.
++  int64_t kept = 0;
++  sta::Network* network = resizer_.network();
++  if (network != nullptr) {
++    std::map<std::string, size_t> last_record;
++    for (size_t i = 0; i < perm_records_.size(); ++i) {
++      last_record[perm_records_[i].inst_name] = i;
++    }
++    for (const auto& [name, index] : last_record) {
++      const SwapPinsCandidate::PermutationRecord& record
++          = perm_records_[index];
++      const sta::Instance* inst = network->findInstance(name.c_str());
++      if (inst == nullptr) {
++        continue;
++      }
++      bool intact = !record.port_nets.empty();
++      for (const auto& [port_name, net_name] : record.port_nets) {
++        const sta::Pin* pin = network->findPin(inst, port_name.c_str());
++        const sta::Net* net = pin != nullptr ? network->net(pin) : nullptr;
++        if (net == nullptr || net_name != network->pathName(net)) {
++          intact = false;
++          break;
++        }
++      }
++      if (intact) {
++        ++kept;
++      }
++    }
++  }
++  utl::Logger* logger = resizer_.logger();
++  if (logger == nullptr) {
++    return;
++  }
++  logger->report("RSZ_EVOLVE pin_perm_cells_evaluated fired={}",
++                 perm_cells_evaluated_);
++  logger->report("RSZ_EVOLVE pin_perm_assignments_scored fired={}",
++                 perm_assignments_scored_);
++  logger->report("RSZ_EVOLVE pin_perm_candidates fired={}", perm_candidates_);
++  logger->report("RSZ_EVOLVE pin_perm_multi_swap_candidates fired={}",
++                 perm_multi_swap_candidates_);
++  logger->report("RSZ_EVOLVE cells_changed_vs_stock_choice fired={}",
++                 perm_differs_from_stock_);
++  logger->report("RSZ_EVOLVE pin_perm_vetoed_stock_swap fired={}",
++                 perm_vetoed_stock_swap_);
++  logger->report("RSZ_EVOLVE pin_perm_moves_committed fired={}",
++                 static_cast<int64_t>(perm_records_.size()));
++  logger->report("RSZ_EVOLVE pin_perm_applied fired={}", kept);
++}
++
+ bool SwapPinsGenerator::isApplicable(const Target& target) const
+ {
+   return MoveGenerator::isApplicable(target) && target.path_index > 0;
+@@ -123,21 +209,49 @@ std::vector<std::unique_ptr<MoveCandidate>> SwapPinsGenerator::buildCandidates(
+     return candidates;
+   }
+ 
++  // Stock choice: the single swap of the critical input onto the fastest
++  // arc of the current output.  Kept as the reference decision and as the
++  // fallback when the permutation model cannot be built.
+   sta::LibertyPort* swap_port = nullptr;
+   float current_delay = 0.0f;
+   float swap_delay = 0.0f;
+-  if (!selectSwapPort(drvr,
+-                      drvr_port,
+-                      input_port,
+-                      scene,
+-                      min_max,
+-                      load_cap,
+-                      swap_port,
+-                      current_delay,
+-                      swap_delay)) {
++  const bool stock_swaps = selectSwapPort(drvr,
++                                          drvr_port,
++                                          input_port,
++                                          scene,
++                                          min_max,
++                                          load_cap,
++                                          swap_port,
++                                          current_delay,
++                                          swap_delay);
++
++  const LibertyPortVec& equiv_ports
++      = equivPorts(drvr_port->libertyCell(), input_port);
++  bool model_built = false;
++  std::unique_ptr<MoveCandidate> perm
++      = buildPermutationCandidate(target,
++                                  drvr,
++                                  drvr_port,
++                                  input_port,
++                                  equiv_ports,
++                                  stock_swaps ? swap_port : nullptr,
++                                  scene,
++                                  min_max,
++                                  model_built);
++  if (model_built) {
++    if (perm != nullptr) {
++      candidates.push_back(std::move(perm));
++    } else if (stock_swaps) {
++      // The measured multi-output model predicts the stock swap does not
++      // improve the worst slack (or TNS) at the cell outputs.
++      ++perm_vetoed_stock_swap_;
++    }
+     return candidates;
+   }
+ 
++  if (!stock_swaps) {
++    return candidates;
++  }
+   candidates.push_back(std::make_unique<SwapPinsCandidate>(resizer_,
+                                                            target,
+                                                            drvr,
+@@ -149,6 +263,349 @@ std::vector<std::unique_ptr<MoveCandidate>> SwapPinsGenerator::buildCandidates(
+   return candidates;
+ }
+ 
++const SwapPinsGenerator::LibertyPortVec& SwapPinsGenerator::equivPorts(
++    const sta::LibertyCell* cell,
++    sta::LibertyPort* input_port) const
++{
++  std::pair<EquivPinMap::iterator, bool> equiv_ports_entry
++      = equiv_pin_map_.try_emplace(input_port);
++  if (equiv_ports_entry.second) {
++    equiv_ports_entry.first->second
++        = equivalentSwapInputs(resizer_.logger(), cell, input_port);
++  }
++  return equiv_ports_entry.first->second;
++}
++
++std::unique_ptr<MoveCandidate> SwapPinsGenerator::buildPermutationCandidate(
++    const Target& target,
++    sta::Instance* drvr,
++    sta::LibertyPort* drvr_port,
++    sta::LibertyPort* input_port,
++    const LibertyPortVec& equiv_ports,
++    sta::LibertyPort* stock_swap,
++    const sta::Scene* scene,
++    const sta::MinMax* min_max,
++    bool& model_built) const
++{
++  model_built = false;
++  sta::LibertyCell* cell = drvr_port->libertyCell();
++  LibertyPortVec cls;
++  cls.push_back(input_port);
++  for (sta::LibertyPort* port : equiv_ports) {
++    if (port != input_port && port->direction()->isInput()) {
++      cls.push_back(port);
++    }
++  }
++  std::ranges::sort(
++      cls, {}, [](const sta::LibertyPort* port) { return port->id(); });
++  const size_t n = cls.size();
++  if (n < 2 || n > kMaxPermPorts) {
++    return nullptr;
++  }
++
++  sta::Network* network = resizer_.network();
++  sta::Graph* graph = resizer_.graph();
++  sta::dbSta* dbsta = resizer_.sta();
++  const sta::SceneSeq scenes({const_cast<sta::Scene*>(scene)});
++  const std::array<const sta::RiseFall*, 2> rfs{sta::RiseFall::rise(),
++                                                sta::RiseFall::fall()};
++
++  // Measured timing of the signal arriving at an input pin.
++  struct InputData
++  {
++    std::array<float, 2> arr{kUnreached, kUnreached};
++    std::array<float, 2> slew{0.0f, 0.0f};
++  };
++  auto measureInput = [&](const sta::Pin* pin, InputData& data) {
++    sta::Vertex* vertex = graph->pinLoadVertex(pin);
++    if (vertex == nullptr) {
++      return false;
++    }
++    for (const sta::RiseFall* rf : rfs) {
++      const int idx = rf->index();
++      data.arr[idx] = finiteTime(
++          sta::delayAsFloat(
++              dbsta->arrival(vertex, rf->asRiseFallBoth(), scenes, min_max)),
++          kUnreached);
++      data.slew[idx] = finiteTime(
++          sta::delayAsFloat(
++              dbsta->slew(vertex, rf->asRiseFallBoth(), scenes, min_max)),
++          0.0f);
++    }
++    return true;
++  };
++
++  std::vector<InputData> data(n);
++  for (size_t i = 0; i < n; ++i) {
++    const sta::Pin* pin = network->findPin(drvr, cls[i]);
++    if (pin == nullptr) {
++      return nullptr;
++    }
++    const sta::Net* net = network->net(pin);
++    if (net == nullptr || resizer_.dontTouch(net)
++        || !measureInput(pin, data[i])) {
++      return nullptr;
++    }
++  }
++
++  // One term per constrained (output pin, output transition).
++  struct ClassArc
++  {
++    size_t port_index;
++    int in_rf;
++    std::vector<float> delay;  // through this arc, for each input signal j
++  };
++  struct OutTerm
++  {
++    float required{0.0f};
++    float arrival{0.0f};
++    float fixed{kUnreached};  // max contribution of inputs outside the class
++    std::vector<ClassArc> arcs;
++    float identity_pred{kUnreached};
++  };
++  std::vector<OutTerm> terms;
++  sta::ArcDelayCalc* arc_delay_calc = dbsta->arcDelayCalc();
++  const sta::LoadPinIndexMap load_pin_index_map(network);
++  std::map<const sta::LibertyPort*, InputData> side_inputs;
++
++  sta::LibertyCellPortIterator port_iter(cell);
++  while (port_iter.hasNext()) {
++    sta::LibertyPort* out_port = port_iter.next();
++    if (!out_port->direction()->isOutput()) {
++      continue;
++    }
++    const sta::Pin* out_pin = network->findPin(drvr, out_port);
++    if (out_pin == nullptr) {
++      continue;
++    }
++    sta::Vertex* out_vertex = graph->pinDrvrVertex(out_pin);
++    if (out_vertex == nullptr) {
++      continue;
++    }
++    const float load_cap
++        = dbsta->graphDelayCalc()->loadCap(out_pin, scene, min_max);
++    std::array<OutTerm, 2> rf_terms;
++    std::array<bool, 2> constrained{false, false};
++    for (const sta::RiseFall* rf : rfs) {
++      const int idx = rf->index();
++      const float req = sta::delayAsFloat(
++          dbsta->required(out_vertex, rf->asRiseFallBoth(), scenes, min_max));
++      const float arr = sta::delayAsFloat(
++          dbsta->arrival(out_vertex, rf->asRiseFallBoth(), scenes, min_max));
++      constrained[idx] = std::isfinite(req) && std::fabs(req) < kTimeSentinel
++                         && std::isfinite(arr)
++                         && std::fabs(arr) < kTimeSentinel;
++      rf_terms[idx].required = req;
++      rf_terms[idx].arrival = arr;
++    }
++    if (!constrained[0] && !constrained[1]) {
++      continue;
++    }
++
++    for (sta::TimingArcSet* arc_set : cell->timingArcSets()) {
++      if (arc_set->to() != out_port || arc_set->role()->isTimingCheck()) {
++        continue;
++      }
++      sta::LibertyPort* from = arc_set->from();
++      if (from == nullptr || !from->direction()->isAnyInput()) {
++        continue;
++      }
++      const auto cls_it = std::ranges::find(cls, from);
++      const bool in_class = cls_it != cls.end();
++      const InputData* side = nullptr;
++      if (!in_class) {
++        auto [it, inserted] = side_inputs.try_emplace(from);
++        if (inserted) {
++          const sta::Pin* side_pin = network->findPin(drvr, from);
++          if (side_pin == nullptr || !measureInput(side_pin, it->second)) {
++            it->second = InputData{};
++          }
++        }
++        side = &it->second;
++      }
++      for (sta::TimingArc* arc : arc_set->arcs()) {
++        const sta::RiseFall* in_rf = arc->fromEdge()->asRiseFall();
++        const sta::RiseFall* out_rf = arc->toEdge()->asRiseFall();
++        if (in_rf == nullptr || out_rf == nullptr
++            || !constrained[out_rf->index()]) {
++          continue;
++        }
++        OutTerm& term = rf_terms[out_rf->index()];
++        const int in_idx = in_rf->index();
++        auto arcDelay = [&](const float in_slew) {
++          sta::ArcDcalcResult result
++              = arc_delay_calc->gateDelay(nullptr,
++                                          arc,
++                                          in_slew,
++                                          load_cap,
++                                          nullptr,
++                                          load_pin_index_map,
++                                          scene,
++                                          min_max);
++          return sta::delayAsFloat(result.gateDelay());
++        };
++        if (in_class) {
++          ClassArc class_arc{
++              .port_index = static_cast<size_t>(cls_it - cls.begin()),
++              .in_rf = in_idx,
++              .delay = std::vector<float>(n, 0.0f)};
++          for (size_t j = 0; j < n; ++j) {
++            class_arc.delay[j] = arcDelay(data[j].slew[in_idx]);
++          }
++          term.arcs.push_back(std::move(class_arc));
++        } else if (side->arr[in_idx] > kUnreached) {
++          term.fixed = std::max(
++              term.fixed, side->arr[in_idx] + arcDelay(side->slew[in_idx]));
++        }
++      }
++    }
++    for (const sta::RiseFall* rf : rfs) {
++      const int idx = rf->index();
++      if (constrained[idx] && !rf_terms[idx].arcs.empty()) {
++        terms.push_back(std::move(rf_terms[idx]));
++      }
++    }
++  }
++  if (terms.empty()) {
++    return nullptr;
++  }
++
++  // perm[i] = index of the input signal (net) placed on class pin i.
++  auto predict = [&](const OutTerm& term, const std::vector<size_t>& perm) {
++    float latest = term.fixed;
++    for (const ClassArc& arc : term.arcs) {
++      const size_t j = perm[arc.port_index];
++      if (data[j].arr[arc.in_rf] > kUnreached) {
++        latest = std::max(latest, data[j].arr[arc.in_rf] + arc.delay[j]);
++      }
++    }
++    return latest;
++  };
++  std::vector<size_t> perm(n);
++  for (size_t i = 0; i < n; ++i) {
++    perm[i] = i;
++  }
++  for (OutTerm& term : terms) {
++    term.identity_pred = predict(term, perm);
++  }
++  struct Score
++  {
++    float worst{std::numeric_limits<float>::infinity()};
++    float tns{0.0f};
++    bool valid{false};
++  };
++  auto score = [&](const std::vector<size_t>& p) {
++    Score s;
++    for (const OutTerm& term : terms) {
++      if (term.identity_pred <= kUnreached) {
++        continue;
++      }
++      // Measured slack shifted by the modelled arrival change.
++      const float slack = term.required
++                          - (term.arrival + predict(term, p)
++                             - term.identity_pred);
++      s.worst = std::min(s.worst, slack);
++      s.tns += std::min(0.0f, slack);
++      s.valid = true;
++    }
++    return s;
++  };
++
++  const Score identity = score(perm);
++  if (!identity.valid) {
++    return nullptr;
++  }
++  model_built = true;
++  ++perm_cells_evaluated_;
++
++  Score best = identity;
++  std::vector<size_t> best_perm = perm;
++  while (std::ranges::next_permutation(perm).found) {
++    ++perm_assignments_scored_;
++    const Score s = score(perm);
++    if (s.worst < identity.worst) {
++      continue;  // never trade the cell's worst output slack for TNS
++    }
++    const bool better
++        = s.worst > best.worst + kSlackEps
++          || (s.worst >= best.worst - kSlackEps && s.tns > best.tns + kSlackEps);
++    if (better) {
++      best = s;
++      best_perm = perm;
++    }
++  }
++
++  const float gain = (best.worst - identity.worst)
++                     + kTnsWeight * (best.tns - identity.tns);
++  bool is_identity = true;
++  for (size_t i = 0; i < n; ++i) {
++    is_identity = is_identity && best_perm[i] == i;
++  }
++  if (is_identity || gain <= 0.0f) {
++    return nullptr;
++  }
++
++  // Decompose the assignment into journaled pairwise swaps.
++  std::vector<SwapPinsCandidate::PortSwap> swaps;
++  std::vector<size_t> cur(n);
++  for (size_t i = 0; i < n; ++i) {
++    cur[i] = i;
++  }
++  for (size_t i = 0; i < n; ++i) {
++    if (cur[i] == best_perm[i]) {
++      continue;
++    }
++    for (size_t k = i + 1; k < n; ++k) {
++      if (cur[k] == best_perm[i]) {
++        swaps.emplace_back(cls[i], cls[k]);
++        std::swap(cur[i], cur[k]);
++        break;
++      }
++    }
++  }
++  if (swaps.empty()) {
++    return nullptr;
++  }
++
++  // The stock generator would swap only the critical input, onto the
++  // fastest arc of the current output.
++  ++perm_candidates_;
++  if (swaps.size() > 1) {
++    ++perm_multi_swap_candidates_;
++  }
++  const bool same_as_stock
++      = stock_swap != nullptr && swaps.size() == 1
++        && ((swaps[0].first == input_port && swaps[0].second == stock_swap)
++            || (swaps[0].second == input_port
++                && swaps[0].first == stock_swap));
++  if (!same_as_stock) {
++    ++perm_differs_from_stock_;
++  }
++
++  debugPrint(resizer_.logger(),
++             RSZ,
++             "swap_pins_move",
++             2,
++             "PERMUTE {}: {} swaps, worst {} -> {}, tns {} -> {}",
++             network->pathName(drvr),
++             swaps.size(),
++             sta::delayAsString(
++                 sta::Delay(identity.worst), 3, resizer_.staState()),
++             sta::delayAsString(sta::Delay(best.worst), 3, resizer_.staState()),
++             sta::delayAsString(
++                 sta::Delay(identity.tns), 3, resizer_.staState()),
++             sta::delayAsString(sta::Delay(best.tns), 3, resizer_.staState()));
++
++  return std::make_unique<SwapPinsCandidate>(resizer_,
++                                             target,
++                                             drvr,
++                                             drvr_port,
++                                             std::move(swaps),
++                                             std::move(cls),
++                                             gain,
++                                             &perm_records_);
++}
++
+ bool SwapPinsGenerator::loadInputPort(const Target& target,
+                                       sta::LibertyPort*& input_port) const
+ {
+@@ -170,13 +627,8 @@ bool SwapPinsGenerator::selectSwapPort(sta::Instance* drvr,
+                                        float& current_delay,
+                                        float& swap_delay) const
+ {
+-  std::pair<EquivPinMap::iterator, bool> equiv_ports_entry
+-      = equiv_pin_map_.try_emplace(input_port);
+-  if (equiv_ports_entry.second) {
+-    equiv_ports_entry.first->second = equivalentSwapInputs(
+-        resizer_.logger(), drvr_port->libertyCell(), input_port);
+-  }
+-  const LibertyPortVec& equiv_ports = equiv_ports_entry.first->second;
++  const LibertyPortVec& equiv_ports
++      = equivPorts(drvr_port->libertyCell(), input_port);
+   if (equiv_ports.empty()) {
+     return false;
+   }
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SwapPinsGenerator.hh b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0026_sizing/rsz/src/move/SwapPinsGenerator.hh
+index 2a224ab..cff822b 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SwapPinsGenerator.hh	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0026_sizing/rsz/src/move/SwapPinsGenerator.hh	
+@@ -3,12 +3,14 @@
+ 
+ #pragma once
+ 
++#include <cstdint>
+ #include <memory>
+ #include <unordered_map>
+ #include <vector>
+ 
+ #include "MoveCandidate.hh"
+ #include "MoveGenerator.hh"
++#include "SwapPinsCandidate.hh"
+ #include "OptimizerTypes.hh"
+ #include "rsz/Resizer.hh"
+ 
+@@ -36,6 +38,8 @@ class SwapPinsGenerator : public MoveGenerator
+  public:
+   // === Construction =========================================================
+   explicit SwapPinsGenerator(const GeneratorContext& context);
++  // Reports the RSZ_EVOLVE permutation counters of this generator's lifetime.
++  ~SwapPinsGenerator() override;
+ 
+   // === MoveGenerator API ====================================================
+   MoveType type() const override { return MoveType::kSwapPins; }
+@@ -68,8 +72,37 @@ class SwapPinsGenerator : public MoveGenerator
+                       float& current_delay,
+                       float& swap_delay) const;
+ 
++  // === Multi-output permutation search =====================================
++  // Enumerates every assignment of the nets of the equivalence class of
++  // input_port to its pins and scores it by the predicted worst slack (then
++  // the summed negative slack) over all outputs of the cell, using the
++  // measured arrivals/slews of every input and the measured required times
++  // of every output.  Returns a candidate when a strictly better assignment
++  // than the current one exists.
++  std::unique_ptr<MoveCandidate> buildPermutationCandidate(
++      const Target& target,
++      sta::Instance* drvr,
++      sta::LibertyPort* drvr_port,
++      sta::LibertyPort* input_port,
++      const LibertyPortVec& equiv_ports,
++      sta::LibertyPort* stock_swap,
++      const sta::Scene* scene,
++      const sta::MinMax* min_max,
++      bool& model_built) const;
++  const LibertyPortVec& equivPorts(const sta::LibertyCell* cell,
++                                   sta::LibertyPort* input_port) const;
++
+   // === Functional-equivalence cache ========================================
+   mutable EquivPinMap equiv_pin_map_;
++
++  // === RSZ_EVOLVE instrumentation ==========================================
++  mutable int64_t perm_cells_evaluated_{0};
++  mutable int64_t perm_assignments_scored_{0};
++  mutable int64_t perm_candidates_{0};
++  mutable int64_t perm_multi_swap_candidates_{0};
++  mutable int64_t perm_differs_from_stock_{0};
++  mutable int64_t perm_vetoed_stock_swap_{0};
++  mutable std::vector<SwapPinsCandidate::PermutationRecord> perm_records_;
+ };
+ 
+ }  // namespace rsz

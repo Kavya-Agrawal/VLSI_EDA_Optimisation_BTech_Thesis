@@ -1,0 +1,157 @@
+{
+  "per_design": {
+    "nangate45/gcd": {
+      "decomp_drivers_examined": 35,
+      "decomp_equicritical": 21,
+      "decomp_trees_committed": 21,
+      "decomp_buffers_inserted": 63,
+      "decomp_trees_applied": 0,
+      "decomp_buffers_applied": 0,
+      "shield_drivers_ranked": 40,
+      "shield_alternatives_tried": 21,
+      "shield_rejected_wns": 21,
+      "shield_rejected_endpoint": 0,
+      "shield_rejected_tns": 0,
+      "shield_buffers_applied": 0,
+      "bottleneck_kept_first_pass": 17,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 10,
+      "reclaim_batches_tried": 2,
+      "reclaim_batches_rejected": 0,
+      "reclaim_cells_committed_applied": 10,
+      "bottleneck_rounds": 11,
+      "bottleneck_drivers_ranked": 1773,
+      "bottleneck_trials": 724,
+      "bottleneck_kept": 23,
+      "bottleneck_rejected_wns": 85,
+      "bottleneck_rejected_tns": 89
+    },
+    "nangate45/aes": {
+      "decomp_drivers_examined": 455,
+      "decomp_equicritical": 5,
+      "decomp_trees_committed": 5,
+      "decomp_buffers_inserted": 15,
+      "decomp_trees_applied": 5,
+      "decomp_buffers_applied": 15,
+      "shield_drivers_ranked": 40,
+      "shield_alternatives_tried": 48,
+      "shield_rejected_wns": 42,
+      "shield_rejected_endpoint": 5,
+      "shield_rejected_tns": 0,
+      "shield_buffers_applied": 1,
+      "bottleneck_kept_first_pass": 17,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 247,
+      "reclaim_batches_tried": 200,
+      "reclaim_batches_rejected": 173,
+      "reclaim_cells_committed_applied": 166,
+      "bottleneck_rounds": 12,
+      "bottleneck_drivers_ranked": 17235,
+      "bottleneck_trials": 727,
+      "bottleneck_kept": 28,
+      "bottleneck_rejected_wns": 45,
+      "bottleneck_rejected_tns": 86
+    },
+    "nangate45/ibex": {
+      "decomp_drivers_examined": 300,
+      "decomp_equicritical": 39,
+      "decomp_trees_committed": 39,
+      "decomp_buffers_inserted": 117,
+      "decomp_trees_applied": 0,
+      "decomp_buffers_applied": 0,
+      "shield_drivers_ranked": 40,
+      "shield_alternatives_tried": 21,
+      "shield_rejected_wns": 9,
+      "shield_rejected_endpoint": 0,
+      "shield_rejected_tns": 10,
+      "shield_buffers_applied": 2,
+      "bottleneck_kept_first_pass": 30,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 20,
+      "reclaim_batches_tried": 8,
+      "reclaim_batches_rejected": 4,
+      "reclaim_cells_committed_applied": 19,
+      "bottleneck_rounds": 19,
+      "bottleneck_drivers_ranked": 13931,
+      "bottleneck_trials": 1336,
+      "bottleneck_kept": 109,
+      "bottleneck_rejected_wns": 89,
+      "bottleneck_rejected_tns": 346
+    },
+    "nangate45/jpeg": {
+      "decomp_drivers_examined": 446,
+      "decomp_equicritical": 0,
+      "decomp_trees_committed": 0,
+      "decomp_buffers_inserted": 0,
+      "decomp_trees_applied": 0,
+      "decomp_buffers_applied": 0,
+      "shield_drivers_ranked": 40,
+      "shield_alternatives_tried": 99,
+      "shield_rejected_wns": 67,
+      "shield_rejected_endpoint": 18,
+      "shield_rejected_tns": 10,
+      "shield_buffers_applied": 4,
+      "bottleneck_kept_first_pass": 34,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 225,
+      "reclaim_batches_tried": 21,
+      "reclaim_batches_rejected": 6,
+      "reclaim_cells_committed_applied": 222,
+      "bottleneck_rounds": 13,
+      "bottleneck_drivers_ranked": 55264,
+      "bottleneck_trials": 1305,
+      "bottleneck_kept": 87,
+      "bottleneck_rejected_wns": 653,
+      "bottleneck_rejected_tns": 154
+    }
+  },
+  "total_fired": 444,
+  "applied_only": true,
+  "repair_stats": {
+    "nangate45/gcd": {
+      "resized": 42,
+      "pins_swapped": 4
+    },
+    "nangate45/aes": {
+      "buffers_removed": 3,
+      "buffers_inserted": 395,
+      "resized": 1219,
+      "pins_swapped": 144,
+      "cloned": 54
+    },
+    "nangate45/ibex": {
+      "buffers_inserted": 91,
+      "resized": 205,
+      "pins_swapped": 29,
+      "cloned": 11
+    },
+    "nangate45/jpeg": {
+      "buffers_removed": 1,
+      "resized": 351,
+      "pins_swapped": 121,
+      "cloned": 1
+    }
+  },
+  "baseline_repair_stats": {
+    "nangate45/gcd": {
+      "resized": 24,
+      "pins_swapped": 1
+    },
+    "nangate45/aes": {
+      "buffers_removed": 7,
+      "buffers_inserted": 481,
+      "resized": 1388,
+      "pins_swapped": 132,
+      "cloned": 70
+    },
+    "nangate45/ibex": {
+      "resized": 149,
+      "pins_swapped": 14,
+      "cloned": 9
+    },
+    "nangate45/jpeg": {
+      "resized": 282,
+      "pins_swapped": 117
+    }
+  }
+}

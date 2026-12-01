@@ -1,0 +1,164 @@
+{
+  "per_design": {
+    "nangate45/gcd": {
+      "pin_perm_cells_evaluated": 1311,
+      "pin_perm_assignments_scored": 1535,
+      "pin_perm_candidates": 29,
+      "pin_perm_multi_swap_candidates": 0,
+      "cells_changed_vs_stock_choice": 13,
+      "pin_perm_vetoed_stock_swap": 372,
+      "pin_perm_moves_committed": 29,
+      "pin_perm_applied": 4,
+      "shield_drivers_ranked": 40,
+      "shield_alternatives_tried": 27,
+      "shield_rejected_wns": 27,
+      "shield_rejected_endpoint": 0,
+      "shield_rejected_tns": 0,
+      "shield_buffers_applied": 0,
+      "bottleneck_kept_first_pass": 2,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 15,
+      "reclaim_batches_tried": 2,
+      "reclaim_batches_rejected": 0,
+      "reclaim_cells_committed_applied": 15,
+      "bottleneck_rounds": 6,
+      "bottleneck_drivers_ranked": 935,
+      "bottleneck_trials": 385,
+      "bottleneck_kept": 4,
+      "bottleneck_rejected_wns": 63,
+      "bottleneck_rejected_tns": 22
+    },
+    "nangate45/aes": {
+      "pin_perm_cells_evaluated": 2014,
+      "pin_perm_assignments_scored": 2276,
+      "pin_perm_candidates": 337,
+      "pin_perm_multi_swap_candidates": 17,
+      "cells_changed_vs_stock_choice": 151,
+      "pin_perm_vetoed_stock_swap": 398,
+      "pin_perm_moves_committed": 337,
+      "pin_perm_applied": 224,
+      "shield_drivers_ranked": 40,
+      "shield_alternatives_tried": 51,
+      "shield_rejected_wns": 32,
+      "shield_rejected_endpoint": 16,
+      "shield_rejected_tns": 1,
+      "shield_buffers_applied": 2,
+      "bottleneck_kept_first_pass": 29,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 281,
+      "reclaim_batches_tried": 300,
+      "reclaim_batches_rejected": 265,
+      "reclaim_cells_committed_applied": 142,
+      "bottleneck_rounds": 14,
+      "bottleneck_drivers_ranked": 16160,
+      "bottleneck_trials": 780,
+      "bottleneck_kept": 38,
+      "bottleneck_rejected_wns": 7,
+      "bottleneck_rejected_tns": 74
+    },
+    "nangate45/ibex": {
+      "pin_perm_cells_evaluated": 6775,
+      "pin_perm_assignments_scored": 27829,
+      "pin_perm_candidates": 127,
+      "pin_perm_multi_swap_candidates": 26,
+      "cells_changed_vs_stock_choice": 75,
+      "pin_perm_vetoed_stock_swap": 835,
+      "pin_perm_moves_committed": 127,
+      "pin_perm_applied": 63,
+      "shield_drivers_ranked": 40,
+      "shield_alternatives_tried": 21,
+      "shield_rejected_wns": 21,
+      "shield_rejected_endpoint": 0,
+      "shield_rejected_tns": 0,
+      "shield_buffers_applied": 0,
+      "bottleneck_kept_first_pass": 35,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 27,
+      "reclaim_batches_tried": 7,
+      "reclaim_batches_rejected": 3,
+      "reclaim_cells_committed_applied": 26,
+      "bottleneck_rounds": 15,
+      "bottleneck_drivers_ranked": 10250,
+      "bottleneck_trials": 949,
+      "bottleneck_kept": 52,
+      "bottleneck_rejected_wns": 91,
+      "bottleneck_rejected_tns": 116
+    },
+    "nangate45/jpeg": {
+      "pin_perm_cells_evaluated": 1493,
+      "pin_perm_assignments_scored": 3569,
+      "pin_perm_candidates": 314,
+      "pin_perm_multi_swap_candidates": 35,
+      "cells_changed_vs_stock_choice": 184,
+      "pin_perm_vetoed_stock_swap": 420,
+      "pin_perm_moves_committed": 314,
+      "pin_perm_applied": 72,
+      "shield_drivers_ranked": 40,
+      "shield_alternatives_tried": 102,
+      "shield_rejected_wns": 69,
+      "shield_rejected_endpoint": 18,
+      "shield_rejected_tns": 10,
+      "shield_buffers_applied": 5,
+      "bottleneck_kept_first_pass": 30,
+      "reclaim_cycles": 2,
+      "reclaim_cells_ranked": 233,
+      "reclaim_batches_tried": 38,
+      "reclaim_batches_rejected": 20,
+      "reclaim_cells_committed_applied": 224,
+      "bottleneck_rounds": 12,
+      "bottleneck_drivers_ranked": 50771,
+      "bottleneck_trials": 1196,
+      "bottleneck_kept": 75,
+      "bottleneck_rejected_wns": 601,
+      "bottleneck_rejected_tns": 154
+    }
+  },
+  "total_fired": 777,
+  "applied_only": true,
+  "repair_stats": {
+    "nangate45/gcd": {
+      "resized": 60,
+      "pins_swapped": 4
+    },
+    "nangate45/aes": {
+      "buffers_removed": 8,
+      "buffers_inserted": 557,
+      "resized": 1584,
+      "pins_swapped": 238,
+      "cloned": 70
+    },
+    "nangate45/ibex": {
+      "buffers_inserted": 110,
+      "resized": 268,
+      "pins_swapped": 63,
+      "cloned": 20
+    },
+    "nangate45/jpeg": {
+      "resized": 308,
+      "pins_swapped": 72,
+      "cloned": 1
+    }
+  },
+  "baseline_repair_stats": {
+    "nangate45/gcd": {
+      "resized": 24,
+      "pins_swapped": 1
+    },
+    "nangate45/aes": {
+      "buffers_removed": 7,
+      "buffers_inserted": 481,
+      "resized": 1388,
+      "pins_swapped": 132,
+      "cloned": 70
+    },
+    "nangate45/ibex": {
+      "resized": 149,
+      "pins_swapped": 14,
+      "cloned": 9
+    },
+    "nangate45/jpeg": {
+      "resized": 282,
+      "pins_swapped": 117
+    }
+  }
+}

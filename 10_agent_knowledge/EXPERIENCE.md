@@ -4,7 +4,7 @@ This is a derived, agent-friendly index. The durable source records are `iterati
 remains in `02_openroad_evolved`, `06_evolved_results`, and `11_agent_data`. Regenerating this file never deletes
 an iteration record.
 
-Recorded iterations: **24** · valid algorithm experiments: **22**
+Recorded iterations: **27** · valid algorithm experiments: **25**
 
 ## Iteration 1: crashed · unassigned
 - **Evidence status:** infrastructure/no-code record; do not infer heuristic quality
@@ -429,3 +429,42 @@ Recorded iterations: **24** · valid algorithm experiments: **22**
 - **Verdict reasons:** nangate45/ibex: candidate evaluation failed (timeout); nangate45/jpeg: candidate evaluation failed (timeout); nangate45/gcd: regresses -0.00209 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise; score -0.00102 below required gain +0.00030
 - **nangate45/gcd: score -0.00209; WNS -0.0218->-0.0232 ns (d -0.0014); TNS -0.338->-0.351 ns (d -0.013)**
 - **nangate45/aes: score +0.00006; WNS -0.0222->-0.0222 ns (d +0.0000); TNS -0.942->-0.840 ns (d +0.102)**
+
+## Iteration 25: rejected · buffering
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Slack-gap k-way critical-sink shielding (1-3 measured buffer groups) extended to register Q drivers, as the ILS shielding move
+- **Score:** vs champion -0.00243; vs baseline +0.00223
+- **Files planned:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh
+- **Files changed:** src/move/SplitLoadGenerator.cc, src/move/SplitLoadGenerator.hh, src/move/SplitLoadCandidate.cc, src/move/SplitLoadCandidate.hh, HYPOTHESIS.md
+- **Patch scope:** 1 files, +558/-87 lines
+- **Verdict reasons:** nangate45/aes: WNS worse than reference by 1.21% of the period (limit 0.50%); nangate45/aes: regresses -0.00862 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise; score -0.00243 below required gain +0.00030
+- **nangate45/gcd: score +0.00000; WNS -0.0218->-0.0218 ns (d +0.0000); TNS -0.338->-0.338 ns (d +0.000)**
+- **nangate45/aes: score -0.00862; WNS -0.0222->-0.0311 ns (d -0.0089); TNS -0.942->-1.401 ns (d -0.459)**
+- **nangate45/ibex: score -0.00111; WNS -0.0552->-0.0577 ns (d -0.0025); TNS -24.601->-32.959 ns (d -8.358)**
+- **nangate45/jpeg: score +0.00001; WNS -0.0853->-0.0853 ns (d +0.0000); TNS -30.156->-29.952 ns (d +0.204)**
+
+## Iteration 26: rejected · sizing
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Multi-output, multi-endpoint commutative pin assignment by measured chain coordinate descent as a post-shielding ILS move
+- **Score:** vs champion -0.00219; vs baseline +0.00247
+- **Files planned:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh, src/SwapPinsEquivalence.cc, src/SwapPinsEquivalence.hh, src/move/SwapPinsCandidate.cc
+- **Files changed:** src/move/SwapPinsGenerator.cc, src/move/SwapPinsGenerator.hh, src/move/SwapPinsCandidate.cc, src/move/SwapPinsCandidate.hh, HYPOTHESIS.md
+- **Patch scope:** 1 files, +648/-48 lines
+- **Verdict reasons:** nangate45/aes: WNS worse than reference by 0.59% of the period (limit 0.50%); nangate45/ibex: WNS worse than reference by 0.55% of the period (limit 0.50%); nangate45/aes: regresses -0.00415 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise; score -0.00219 below required gain +0.00030
+- **nangate45/gcd: score -0.00037; WNS -0.0218->-0.0219 ns (d -0.0000); TNS -0.338->-0.368 ns (d -0.030)**
+- **nangate45/aes: score -0.00415; WNS -0.0222->-0.0265 ns (d -0.0044); TNS -0.942->-0.919 ns (d +0.023)**
+- **nangate45/ibex: score -0.00377; WNS -0.0552->-0.0660 ns (d -0.0109); TNS -24.601->-21.946 ns (d +2.654)**
+- **nangate45/jpeg: score -0.00048; WNS -0.0853->-0.0860 ns (d -0.0007); TNS -30.156->-30.419 ns (d -0.264)**
+
+## Iteration 27: rejected · buffering
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Balanced geometric fanout-tree decomposition for equi-critical high-fanout drivers as a round-guarded ILS move after champion shielding
+- **Score:** vs champion -0.00227; vs baseline +0.00239
+- **Files planned:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh
+- **Files changed:** src/move/SplitLoadGenerator.cc, src/move/SplitLoadGenerator.hh, src/move/SplitLoadCandidate.cc, src/move/SplitLoadCandidate.hh, HYPOTHESIS.md
+- **Patch scope:** 1 files, +396/-33 lines
+- **Verdict reasons:** nangate45/aes: WNS worse than reference by 1.28% of the period (limit 0.50%); nangate45/aes: regresses -0.00906 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise; score -0.00227 below required gain +0.00030
+- **nangate45/gcd: score +0.00000; WNS -0.0218->-0.0218 ns (d +0.0000); TNS -0.338->-0.338 ns (d +0.000)**
+- **nangate45/aes: score -0.00906; WNS -0.0222->-0.0316 ns (d -0.0094); TNS -0.942->-1.356 ns (d -0.413)**
+- **nangate45/ibex: score +0.00000; WNS -0.0552->-0.0552 ns (d +0.0000); TNS -24.601->-24.601 ns (d +0.000)**
+- **nangate45/jpeg: score +0.00000; WNS -0.0853->-0.0853 ns (d +0.0000); TNS -30.156->-30.156 ns (d +0.000)**

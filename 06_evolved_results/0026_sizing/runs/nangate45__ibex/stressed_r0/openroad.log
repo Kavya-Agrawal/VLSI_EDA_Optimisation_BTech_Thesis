@@ -1,0 +1,504 @@
+EVO_METRICS pre -0.19248381211517587 -164.0219313462487 0.04505762557261142 0.0 inst=14533 area=28364.112836243294 buf=1020 drv=0/0/0
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+EVO_PATHS wrote 61 paths to /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0026_sizing/runs/nangate45__ibex/stressed_r0/paths_pre.json
+EVO_REPAIR_CMD repair_timing -setup -repair_tns 100 -verbose
+[INFO RSZ-0100] Repair move sequence: UnbufferMove SizeUpMove SwapPinsMove BufferMove CloneMove SplitLoadMove 
+[INFO RSZ-0094] Found 1572 endpoints with setup violations.
+[INFO RSZ-0099] Repairing 1572 out of 1572 (100.00%) violating endpoints...
+RSZ_EVOLVE pin_perm_cells_evaluated fired=0
+RSZ_EVOLVE pin_perm_assignments_scored fired=0
+RSZ_EVOLVE pin_perm_candidates fired=0
+RSZ_EVOLVE pin_perm_multi_swap_candidates fired=0
+RSZ_EVOLVE cells_changed_vs_stock_choice fired=0
+RSZ_EVOLVE pin_perm_vetoed_stock_swap fired=0
+RSZ_EVOLVE pin_perm_moves_committed fired=0
+RSZ_EVOLVE pin_perm_applied fired=0
+   Iter   | Removed | Resized | Inserted | Cloned |  Pin  |   Area   |    WNS   |    TNS     |  Viol  |  Worst
+          | Buffers |  Gates  | Buffers  |  Gates | Swaps |          |          |            | Endpts | Endpoint
+------------------------------------------------------------------------------------------------------------------------------
+       0* |       0 |       0 |        0 |      0 |     0 |    +0.0% |   -0.192 |     -164.0 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+      10* |       0 |       7 |        3 |      0 |     0 |    +0.0% |   -0.152 |     -157.5 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[696\]$_DFFE_PN0P_/D
+      20* |       0 |      13 |        6 |      2 |     0 |    +0.1% |   -0.133 |     -141.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+      30* |       0 |      22 |        7 |      2 |     0 |    +0.1% |   -0.123 |     -132.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+      40* |       0 |      29 |       10 |      2 |     0 |    +0.2% |   -0.117 |     -120.5 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+      50* |       0 |      35 |       13 |      2 |     2 |    +0.2% |   -0.111 |     -119.5 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[1013\]$_DFFE_PN0P_/D
+      60* |       0 |      40 |       21 |      2 |     4 |    +0.3% |   -0.106 |     -117.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[364\]$_DFFE_PN0P_/D
+      70* |       0 |      49 |       23 |      2 |     4 |    +0.3% |   -0.103 |     -114.5 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[681\]$_DFFE_PN0P_/D
+      80* |       0 |      54 |       25 |      3 |     6 |    +0.4% |   -0.104 |     -114.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+      90* |       0 |      62 |       26 |      3 |     7 |    +0.4% |   -0.097 |     -109.7 |   1572 | cs_registers_i.mcycle_counter_i.counter_val_o\[34\]$_DFFE_PN0P_/D
+     100* |       0 |      69 |       29 |      5 |     7 |    +0.5% |   -0.093 |     -104.7 |   1572 | cs_registers_i.mcycle_counter_i.counter_val_o\[34\]$_DFFE_PN0P_/D
+     110* |       0 |      75 |       33 |      5 |     8 |    +0.5% |   -0.089 |      -96.1 |   1572 | instr_addr_o[30]
+     120* |       0 |      83 |       40 |      5 |     8 |    +0.6% |   -0.085 |      -91.7 |   1572 | cs_registers_i.mcycle_counter_i.counter_val_o\[34\]$_DFFE_PN0P_/D
+     130* |       0 |      89 |       45 |      5 |    10 |    +0.6% |   -0.081 |      -86.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     140* |       0 |      94 |       51 |      7 |    10 |    +0.7% |   -0.086 |      -88.0 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     150* |       0 |     101 |       56 |      8 |    10 |    +0.7% |   -0.105 |      -93.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     160* |       0 |     106 |       59 |      9 |    11 |    +0.8% |   -0.078 |      -85.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     170* |       0 |     112 |       66 |      9 |    12 |    +0.8% |   -0.075 |      -77.0 |   1572 | cs_registers_i.mcycle_counter_i.counter_val_o\[34\]$_DFFE_PN0P_/D
+     180* |       0 |     117 |       66 |      9 |    17 |    +0.8% |   -0.076 |      -75.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     190* |       0 |     125 |       70 |      9 |    17 |    +0.9% |   -0.077 |      -75.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     200* |       0 |     130 |       72 |     11 |    18 |    +0.9% |   -0.078 |      -75.2 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     210* |       0 |     137 |       73 |     11 |    20 |    +1.0% |   -0.075 |      -76.2 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     220* |       0 |     142 |       80 |     11 |    21 |    +1.0% |   -0.074 |      -73.4 |   1572 | cs_registers_i.mcycle_counter_i.counter_val_o\[34\]$_DFFE_PN0P_/D
+     230* |       0 |     150 |       80 |     12 |    22 |    +1.1% |   -0.071 |      -71.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     240* |       0 |     156 |       85 |     12 |    25 |    +1.1% |   -0.069 |      -69.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     250* |       0 |     163 |       86 |     12 |    27 |    +1.2% |   -0.068 |      -69.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     260* |       0 |     171 |       86 |     12 |    29 |    +1.2% |   -0.066 |      -64.0 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     270* |       0 |     178 |       87 |     12 |    31 |    +1.2% |   -0.068 |      -61.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     280* |       0 |     182 |       89 |     12 |    35 |    +1.2% |   -0.067 |      -61.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     290* |       0 |     188 |       89 |     12 |    39 |    +1.3% |   -0.062 |      -61.2 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[659\]$_DFFE_PN0P_/D
+     300* |       0 |     192 |       89 |     16 |    41 |    +1.3% |   -0.067 |      -58.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     310* |       0 |     196 |       93 |     16 |    43 |    +1.4% |   -0.060 |      -58.0 |   1572 | cs_registers_i.mcycle_counter_i.counter_val_o\[34\]$_DFFE_PN0P_/D
+     320* |       0 |     203 |       93 |     18 |    44 |    +1.4% |   -0.065 |      -59.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     330* |       0 |     207 |       98 |     18 |    48 |    +1.5% |   -0.065 |      -61.2 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     340* |       0 |     212 |      101 |     20 |    50 |    +1.6% |   -0.073 |      -72.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     349* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     350* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     359* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     360* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     367* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     370* |       0 |     203 |       93 |     18 |    44 |    +1.4% |   -0.065 |      -59.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     375* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     380* |       0 |     205 |       93 |     18 |    44 |    +1.4% |   -0.067 |      -61.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     383* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     390* |       0 |     206 |       94 |     18 |    44 |    +1.4% |   -0.067 |      -61.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     391* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     400* |       0 |     205 |       93 |     18 |    48 |    +1.4% |   -0.070 |      -62.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     410* |       0 |     209 |       96 |     20 |    50 |    +1.6% |   -0.075 |      -70.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     412* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     420* |       0 |     206 |       93 |     18 |    46 |    +1.4% |   -0.073 |      -63.5 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     430* |       0 |     210 |       96 |     19 |    49 |    +1.5% |   -0.075 |      -67.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     440* |       0 |     216 |      101 |     20 |    49 |    +1.7% |   -0.073 |      -66.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     442* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     450* |       0 |     207 |       93 |     19 |    44 |    +1.5% |   -0.073 |      -66.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     460* |       0 |     213 |       97 |     19 |    46 |    +1.6% |   -0.071 |      -65.5 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     468* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     470* |       0 |     204 |       93 |     16 |    44 |    +1.4% |   -0.060 |      -56.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     480* |       0 |     209 |       95 |     20 |    44 |    +1.6% |   -0.078 |      -71.2 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     483* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     490* |       0 |     206 |       93 |     19 |    44 |    +1.4% |   -0.069 |      -63.0 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     498* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     500* |       0 |     203 |       93 |     17 |    44 |    +1.4% |   -0.062 |      -57.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     506* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     510* |       0 |     204 |       93 |     18 |    44 |    +1.4% |   -0.070 |      -62.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     520* |       0 |     210 |       96 |     20 |    44 |    +1.6% |   -0.078 |      -71.0 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     521* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     529* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     530* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     540* |       0 |     209 |       95 |     19 |    44 |    +1.6% |   -0.076 |      -68.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     544* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     550* |       0 |     205 |       93 |     19 |    44 |    +1.4% |   -0.069 |      -63.0 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     559* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     560* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     570* |       0 |     208 |       95 |     20 |    44 |    +1.6% |   -0.076 |      -68.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     574* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     580* |       0 |     204 |       93 |     20 |    44 |    +1.4% |   -0.069 |      -63.1 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     589* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     590* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     600* |       0 |     208 |       95 |     20 |    44 |    +1.6% |   -0.076 |      -68.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     604* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     610* |       0 |     204 |       93 |     20 |    44 |    +1.4% |   -0.069 |      -63.1 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     619* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     620* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     630* |       0 |     208 |       95 |     20 |    44 |    +1.6% |   -0.076 |      -69.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     634* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     640* |       0 |     205 |       93 |     19 |    44 |    +1.4% |   -0.070 |      -62.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     649* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     650* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     660* |       0 |     208 |       95 |     20 |    44 |    +1.6% |   -0.076 |      -68.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     664* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     670* |       0 |     205 |       93 |     19 |    44 |    +1.4% |   -0.070 |      -62.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     679* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     680* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     690* |       0 |     208 |       95 |     20 |    44 |    +1.6% |   -0.076 |      -69.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     694* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     700* |       0 |     205 |       93 |     19 |    44 |    +1.4% |   -0.070 |      -62.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     709* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     710* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     720* |       0 |     208 |       95 |     20 |    44 |    +1.6% |   -0.076 |      -68.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     724* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     730* |       0 |     205 |       93 |     19 |    44 |    +1.4% |   -0.070 |      -62.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     739* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     740* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     750* |       0 |     208 |       95 |     20 |    44 |    +1.6% |   -0.076 |      -68.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     754* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     760* |       0 |     205 |       93 |     19 |    44 |    +1.4% |   -0.070 |      -62.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     769* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     770* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     780* |       0 |     208 |       95 |     20 |    44 |    +1.6% |   -0.076 |      -68.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[575\]$_DFFE_PN0P_/D
+     784* |       0 |     203 |       93 |     16 |    44 |    +1.4% |   -0.058 |      -56.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     790* |       0 |     207 |       93 |     17 |    44 |    +1.4% |   -0.066 |      -56.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[383\]$_DFFE_PN0P_/D
+     800* |       0 |     213 |       93 |     18 |    47 |    +1.4% |   -0.066 |      -56.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[829\]$_DFFE_PN0P_/D
+     810* |       0 |     219 |       96 |     18 |    48 |    +1.5% |   -0.074 |      -57.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     820* |       0 |     223 |      103 |     18 |    48 |    +1.5% |   -0.073 |      -62.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     830* |       0 |     228 |      111 |     18 |    49 |    +1.6% |   -0.073 |      -63.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     840* |       0 |     232 |      122 |     18 |    49 |    +1.7% |   -0.073 |      -65.2 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     850* |       0 |     235 |      133 |     18 |    50 |    +1.7% |   -0.073 |      -64.2 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     857* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     860* |       0 |     218 |       96 |     18 |    48 |    +1.5% |   -0.074 |      -57.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     870* |       0 |     222 |      103 |     18 |    48 |    +1.5% |   -0.073 |      -62.1 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     880* |       0 |     228 |      108 |     18 |    49 |    +1.6% |   -0.073 |      -65.2 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     890* |       0 |     231 |      122 |     18 |    49 |    +1.6% |   -0.073 |      -65.2 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     900* |       0 |     235 |      130 |     18 |    51 |    +1.7% |   -0.073 |      -65.1 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     908* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     910* |       0 |     218 |       95 |     18 |    48 |    +1.5% |   -0.074 |      -57.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     920* |       0 |     222 |      102 |     18 |    48 |    +1.5% |   -0.073 |      -62.1 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     930* |       0 |     228 |      108 |     18 |    48 |    +1.6% |   -0.073 |      -65.2 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     940* |       0 |     231 |      122 |     18 |    48 |    +1.7% |   -0.074 |      -60.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     950* |       0 |     236 |      128 |     19 |    49 |    +1.7% |   -0.074 |      -62.5 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     959* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     960* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+     970* |       0 |     222 |      101 |     18 |    48 |    +1.5% |   -0.079 |      -65.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     980* |       0 |     228 |      106 |     18 |    48 |    +1.6% |   -0.073 |      -65.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+     990* |       0 |     231 |      121 |     18 |    48 |    +1.7% |   -0.074 |      -60.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1000* |       0 |     236 |      128 |     19 |    48 |    +1.7% |   -0.074 |      -62.5 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1010* |       0 |     242 |      132 |     19 |    48 |    +1.8% |   -0.074 |      -64.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1010* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1020* |       0 |     222 |      100 |     18 |    48 |    +1.5% |   -0.079 |      -65.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1030* |       0 |     228 |      104 |     18 |    48 |    +1.6% |   -0.073 |      -65.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1040* |       0 |     231 |      118 |     18 |    48 |    +1.6% |   -0.074 |      -60.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1050* |       0 |     236 |      128 |     18 |    48 |    +1.7% |   -0.074 |      -56.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1060* |       0 |     243 |      130 |     19 |    48 |    +1.8% |   -0.074 |      -57.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1061* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1070* |       0 |     222 |       98 |     18 |    48 |    +1.5% |   -0.079 |      -61.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1080* |       0 |     227 |      104 |     18 |    48 |    +1.5% |   -0.073 |      -62.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1090* |       0 |     232 |      113 |     18 |    48 |    +1.6% |   -0.074 |      -57.0 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1100* |       0 |     235 |      128 |     18 |    48 |    +1.7% |   -0.074 |      -56.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1110* |       0 |     243 |      129 |     19 |    48 |    +1.7% |   -0.074 |      -53.5 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1112* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1120* |       0 |     221 |       98 |     18 |    48 |    +1.5% |   -0.079 |      -72.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1130* |       0 |     226 |      104 |     18 |    48 |    +1.5% |   -0.073 |      -62.2 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1140* |       0 |     232 |      112 |     18 |    48 |    +1.6% |   -0.074 |      -60.0 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1150* |       0 |     235 |      127 |     18 |    48 |    +1.7% |   -0.074 |      -57.0 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1160* |       0 |     242 |      129 |     19 |    48 |    +1.8% |   -0.074 |      -57.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1163* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1170* |       0 |     220 |       98 |     18 |    48 |    +1.5% |   -0.079 |      -73.4 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1180* |       0 |     225 |      104 |     18 |    48 |    +1.5% |   -0.073 |      -63.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1190* |       0 |     230 |      113 |     18 |    48 |    +1.6% |   -0.074 |      -60.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1200* |       0 |     233 |      128 |     18 |    48 |    +1.7% |   -0.074 |      -60.8 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1200* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1210* |       0 |     222 |      100 |     18 |    48 |    +1.5% |   -0.079 |      -65.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1220* |       0 |     228 |      104 |     18 |    48 |    +1.6% |   -0.073 |      -65.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1230* |       0 |     231 |      118 |     18 |    48 |    +1.6% |   -0.074 |      -61.0 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1240* |       0 |     236 |      128 |     18 |    48 |    +1.7% |   -0.074 |      -60.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1250* |       0 |     243 |      130 |     19 |    48 |    +1.8% |   -0.074 |      -64.5 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1251* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1260* |       0 |     222 |       98 |     18 |    48 |    +1.5% |   -0.079 |      -65.7 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1270* |       0 |     227 |      104 |     18 |    48 |    +1.5% |   -0.073 |      -65.3 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1280* |       0 |     231 |      114 |     18 |    48 |    +1.6% |   -0.074 |      -61.1 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1290* |       0 |     235 |      128 |     18 |    48 |    +1.7% |   -0.074 |      -60.9 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1300* |       0 |     242 |      130 |     19 |    48 |    +1.8% |   -0.074 |      -62.5 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[467\]$_DFFE_PN0P_/D
+    1300* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1300* |       0 |     217 |       95 |     18 |    48 |    +1.5% |   -0.058 |      -56.6 |   1572 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+RSZ_EVOLVE shield_drivers_ranked fired=40
+RSZ_EVOLVE shield_alternatives_tried fired=21
+RSZ_EVOLVE shield_rejected_wns fired=21
+RSZ_EVOLVE shield_rejected_endpoint fired=0
+RSZ_EVOLVE shield_rejected_tns fired=0
+RSZ_EVOLVE shield_buffers_applied fired=0
+RSZ_EVOLVE bottleneck_kept_first_pass fired=35
+RSZ_EVOLVE reclaim_cycles fired=2
+RSZ_EVOLVE reclaim_cells_ranked fired=27
+RSZ_EVOLVE reclaim_batches_tried fired=7
+RSZ_EVOLVE reclaim_batches_rejected fired=3
+RSZ_EVOLVE reclaim_cells_committed_applied fired=26
+RSZ_EVOLVE bottleneck_rounds fired=15
+RSZ_EVOLVE bottleneck_drivers_ranked fired=10250
+RSZ_EVOLVE bottleneck_trials fired=949
+RSZ_EVOLVE bottleneck_kept fired=52
+RSZ_EVOLVE bottleneck_rejected_wns fired=91
+RSZ_EVOLVE bottleneck_rejected_tns fired=116
+RSZ_EVOLVE pin_perm_cells_evaluated fired=6124
+RSZ_EVOLVE pin_perm_assignments_scored fired=25860
+RSZ_EVOLVE pin_perm_candidates fired=125
+RSZ_EVOLVE pin_perm_multi_swap_candidates fired=26
+RSZ_EVOLVE cells_changed_vs_stock_choice fired=74
+RSZ_EVOLVE pin_perm_vetoed_stock_swap fired=729
+RSZ_EVOLVE pin_perm_moves_committed fired=125
+RSZ_EVOLVE pin_perm_applied fired=61
+    1300+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1301+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1302+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1303+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1304+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1305+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1306+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1307+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1308+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1309+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1310+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1310+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1311+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1312+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1313+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1314+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1315+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1316+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1317+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1318+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1319+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1320+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1320+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1321+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1322+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1323+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1324+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1325+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1326+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1327+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1328+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1329+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1330+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1330+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1331+ |       0 |     240 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1335+ |       0 |     243 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1336+ |       0 |     243 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1337+ |       0 |     243 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1338+ |       0 |     243 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1339+ |       0 |     243 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1340+ |       0 |     243 |      110 |     20 |    61 |    +1.6% |   -0.055 |      -21.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1345+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1346+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1347+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1348+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1349+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1350+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1350+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1351+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1352+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1353+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1354+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1355+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1356+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1357+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1358+ |       0 |     247 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1360+ |       0 |     248 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1360+ |       0 |     248 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1361+ |       0 |     248 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1362+ |       0 |     248 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1363+ |       0 |     248 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1364+ |       0 |     248 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1365+ |       0 |     248 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1367+ |       0 |     249 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1368+ |       0 |     249 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1369+ |       0 |     249 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1370+ |       0 |     249 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1370+ |       0 |     249 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1371+ |       0 |     249 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1372+ |       0 |     249 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -20.5 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1374+ |       0 |     251 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.2 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1376+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1377+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1378+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1379+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1380+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1380+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1381+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1382+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1383+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1384+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1385+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1386+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1387+ |       0 |     252 |      110 |     20 |    62 |    +1.6% |   -0.055 |      -19.1 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1388+ |       0 |     253 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -18.9 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1389+ |       0 |     253 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -18.9 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1390+ |       0 |     253 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -18.9 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1390+ |       0 |     254 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1391+ |       0 |     254 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1392+ |       0 |     254 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1393+ |       0 |     254 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1394+ |       0 |     254 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1395+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1396+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1397+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1398+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1399+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1400+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1401+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1402+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1403+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1404+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1405+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1406+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1407+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1408+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1409+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1410+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1410+ |       0 |     255 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.7 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1412+ |       0 |     256 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1413+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1414+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1415+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1416+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1417+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1418+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1419+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1420+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1420+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1421+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1422+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1423+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1424+ |       0 |     257 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -17.3 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1425+ |       0 |     258 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1426+ |       0 |     259 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1427+ |       0 |     259 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1428+ |       0 |     259 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1429+ |       0 |     259 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1430+ |       0 |     259 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1430+ |       0 |     259 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1431+ |       0 |     259 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1432+ |       0 |     259 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.8 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1434+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1435+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1436+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1437+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1438+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1439+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1440+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1440+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1441+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1442+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1443+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1444+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1445+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1446+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1447+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1448+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1449+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1450+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1450+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1451+ |       0 |     260 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1455+ |       0 |     264 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1456+ |       0 |     264 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1457+ |       0 |     264 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1458+ |       0 |     264 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1459+ |       0 |     264 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1460+ |       0 |     264 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1460+ |       0 |     264 |      110 |     20 |    62 |    +1.7% |   -0.055 |      -16.6 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1466+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1467+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1468+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1469+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1470+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1470+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1471+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1472+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1473+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1474+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1475+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1476+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1477+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1478+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1479+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1480+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1480+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1481+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1482+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1483+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1484+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1485+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1486+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1487+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1488+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1489+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1490+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1490+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1491+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1492+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1493+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1494+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1495+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1496+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1497+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1498+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1499+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+    1500+ |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    868 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+RSZ_EVOLVE pin_perm_cells_evaluated fired=651
+RSZ_EVOLVE pin_perm_assignments_scored fired=1969
+RSZ_EVOLVE pin_perm_candidates fired=2
+RSZ_EVOLVE pin_perm_multi_swap_candidates fired=0
+RSZ_EVOLVE cells_changed_vs_stock_choice fired=1
+RSZ_EVOLVE pin_perm_vetoed_stock_swap fired=106
+RSZ_EVOLVE pin_perm_moves_committed fired=2
+RSZ_EVOLVE pin_perm_applied fired=2
+    final |       0 |     268 |      110 |     20 |    63 |    +1.7% |   -0.055 |      -16.0 |    663 | gen_regfile_ff.register_file_i.rf_reg\[982\]$_DFFE_PN0P_/D
+------------------------------------------------------------------------------------------------------------------------------
+[INFO RSZ-0045] Inserted 110 buffers, 1 to split loads.
+[INFO RSZ-0051] Resized 268 instances: 268 up, 0 up match, 0 down, 0 VT
+[INFO RSZ-0043] Swapped pins on 63 instances.
+[INFO RSZ-0049] Cloned 20 instances.
+[WARNING RSZ-0062] Unable to repair all setup violations.
+[INFO RSZ-0505] Runtime: 199.70s
+[INFO DPL-0006] Core area: 56057.64 um^2
+[INFO DPL-0007] Movable instances area: 28738.64 um^2
+[INFO DPL-0008] Fixed instances area within core: 112.52 um^2
+[INFO DPL-0009] Utilization: 51.5%
+[INFO DPL-0005] Diamond search max displacement: +/- 500 sites horizontally, +/- 100 rows vertically.
+[INFO DPL-1102] Legalizing using negotiation legalizer.
+[INFO DPL-1103] Negotiation base search window: +/-20 sites horizontally, +/-5 rows vertically 
+	Automatic search window extension enabled.
+	Search window extendable up to the max displacement cap of +/-500 sites, +/-100 rows near walls.
+[INFO DPL-1104] NegotiationLegalizer DRC penalty: 5.
+[INFO DPL-0392] Negotiation cell height distribution (1 unique row-count(s)):
+[INFO DPL-0393]   height 1 row(s): 14663 cells
+          |      Total |  Illegal |  Illegal
+Iteration | Violations |    Cells |    Sites
+---------------------------------------------
+        0 |        896 |       194 |       702
+        1 |        137 |        21 |       116
+        2 |          0 |         0 |         0
+Negotiation phase 1 converged at iteration 2.
+[INFO DPL-0500] Runtime: 0.15s
+Detailed Placement Analysis
+---------------------------------
+legalizer            negotiation
+total moves                5051
+total displacement       6256.6 u
+average displacement        0.4 u
+max displacement           12.1 u
+original HPWL          193038.8 u
+legalized HPWL         196311.1 u
+delta HPWL                    2 %
+
+EVO_PLACEMENT_VIOLATIONS 0
+EVO_METRICS post -0.06604494915678004 -21.946310279144495 0.044729221592639395 0.0 inst=14663 area=28851.157907183733 buf=1143 drv=0/0/0
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+EVO_PATHS wrote 61 paths to /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0026_sizing/runs/nangate45__ibex/stressed_r0/paths_post.json
+EVO_DONE wns_pre=-0.19248381211517587 wns_post=-0.06604494915678004 tns_pre=-164.0219313462487 tns_post=-21.946310279144495 repair_ms=200146

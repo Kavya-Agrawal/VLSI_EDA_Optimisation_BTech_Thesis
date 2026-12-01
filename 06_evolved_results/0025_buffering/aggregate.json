@@ -1,0 +1,455 @@
+{
+  "stressed": {
+    "nangate45/gcd": {
+      "ok": true,
+      "replicates": 1,
+      "failed": 0,
+      "period_ns": 0.375,
+      "endpoints": 72,
+      "pre": {
+        "wns_setup": -0.02495898003363754,
+        "tns_setup": -0.7322117563961893,
+        "setup_violations": 42
+      },
+      "post": {
+        "wns_setup": {
+          "mean": -0.021833535597470425,
+          "min": -0.021833535597470425,
+          "max": -0.021833535597470425
+        },
+        "tns_setup": {
+          "mean": -0.33783765630136514,
+          "min": -0.33783765630136514,
+          "max": -0.33783765630136514
+        },
+        "wns_hold": {
+          "mean": 0.087038809179191,
+          "min": 0.087038809179191,
+          "max": 0.087038809179191
+        },
+        "tns_hold": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "setup_violations": {
+          "mean": 26.0,
+          "min": 26.0,
+          "max": 26.0
+        },
+        "hold_violations": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "area_um2": {
+          "mean": 835.7720071572317,
+          "min": 835.7720071572317,
+          "max": 835.7720071572317
+        },
+        "util": {
+          "mean": 0.7761857707509934,
+          "min": 0.7761857707509934,
+          "max": 0.7761857707509934
+        },
+        "instances": {
+          "mean": 706.0,
+          "min": 706.0,
+          "max": 706.0
+        },
+        "buffers": {
+          "mean": 159.0,
+          "min": 159.0,
+          "max": 159.0
+        },
+        "drv": 0.0,
+        "placement_violations": 0.0
+      },
+      "repair_ms": {
+        "mean": 15390.0,
+        "min": 15390.0,
+        "max": 15390.0
+      },
+      "deterministic": true,
+      "evolve_counters": {
+        "kway_shield_targets_examined": 147,
+        "kway_shield_plans_feasible": 1,
+        "kway_shield_plans_k2plus": 0,
+        "kway_shield_plans_regq": 0,
+        "kway_shield_partition_differs_stock": 1,
+        "kway_shield_stock_fallback": 0,
+        "kway_shield_moves_committed": 1,
+        "kway_shield_buffers_inserted": 1,
+        "kway_shield_buffers_applied": 0,
+        "kway_shield_k2plus_applied": 0,
+        "kway_shield_regq_applied": 0,
+        "shield_drivers_ranked": 40,
+        "shield_alternatives_tried": 21,
+        "shield_rejected_wns": 21,
+        "shield_rejected_endpoint": 0,
+        "shield_rejected_tns": 0,
+        "shield_buffers_applied": 0,
+        "bottleneck_kept_first_pass": 17,
+        "reclaim_cycles": 2,
+        "reclaim_cells_ranked": 10,
+        "reclaim_batches_tried": 2,
+        "reclaim_batches_rejected": 0,
+        "reclaim_cells_committed_applied": 10,
+        "bottleneck_rounds": 11,
+        "bottleneck_drivers_ranked": 1773,
+        "bottleneck_trials": 713,
+        "bottleneck_kept": 23,
+        "bottleneck_rejected_wns": 74,
+        "bottleneck_rejected_tns": 89
+      },
+      "repair_stats": {
+        "resized": 42,
+        "pins_swapped": 4
+      },
+      "dirs": [
+        "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0025_buffering/runs/nangate45__gcd/stressed_r0"
+      ]
+    },
+    "nangate45/aes": {
+      "ok": true,
+      "replicates": 1,
+      "failed": 0,
+      "period_ns": 0.738,
+      "endpoints": 1248,
+      "pre": {
+        "wns_setup": -0.07898321109592449,
+        "tns_setup": -8.11572343411087,
+        "setup_violations": 160
+      },
+      "post": {
+        "wns_setup": {
+          "mean": -0.031080194853028115,
+          "min": -0.031080194853028115,
+          "max": -0.031080194853028115
+        },
+        "tns_setup": {
+          "mean": -1.400914979229392,
+          "min": -1.400914979229392,
+          "max": -1.400914979229392
+        },
+        "wns_hold": {
+          "mean": 0.10201455247075145,
+          "min": 0.10201455247075145,
+          "max": 0.10201455247075145
+        },
+        "tns_hold": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "setup_violations": {
+          "mean": 123.0,
+          "min": 123.0,
+          "max": 123.0
+        },
+        "hold_violations": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "area_um2": {
+          "mean": 20596.113259330195,
+          "min": 20596.113259330195,
+          "max": 20596.113259330195
+        },
+        "util": {
+          "mean": 0.3901884700664559,
+          "min": 0.3901884700664559,
+          "max": 0.3901884700664559
+        },
+        "instances": {
+          "mean": 15390.0,
+          "min": 15390.0,
+          "max": 15390.0
+        },
+        "buffers": {
+          "mean": 3404.0,
+          "min": 3404.0,
+          "max": 3404.0
+        },
+        "drv": 0.0,
+        "placement_violations": 0.0
+      },
+      "repair_ms": {
+        "mean": 148800.0,
+        "min": 148800.0,
+        "max": 148800.0
+      },
+      "deterministic": true,
+      "evolve_counters": {
+        "kway_shield_targets_examined": 666,
+        "kway_shield_plans_feasible": 128,
+        "kway_shield_plans_k2plus": 13,
+        "kway_shield_plans_regq": 0,
+        "kway_shield_partition_differs_stock": 128,
+        "kway_shield_stock_fallback": 2,
+        "kway_shield_moves_committed": 128,
+        "kway_shield_buffers_inserted": 143,
+        "kway_shield_buffers_applied": 54,
+        "kway_shield_k2plus_applied": 4,
+        "kway_shield_regq_applied": 0,
+        "shield_drivers_ranked": 40,
+        "shield_alternatives_tried": 45,
+        "shield_rejected_wns": 30,
+        "shield_rejected_endpoint": 13,
+        "shield_rejected_tns": 1,
+        "shield_buffers_applied": 1,
+        "bottleneck_kept_first_pass": 24,
+        "reclaim_cycles": 2,
+        "reclaim_cells_ranked": 280,
+        "reclaim_batches_tried": 305,
+        "reclaim_batches_rejected": 278,
+        "reclaim_cells_committed_applied": 127,
+        "bottleneck_rounds": 9,
+        "bottleneck_drivers_ranked": 10828,
+        "bottleneck_trials": 535,
+        "bottleneck_kept": 25,
+        "bottleneck_rejected_wns": 40,
+        "bottleneck_rejected_tns": 45
+      },
+      "repair_stats": {
+        "buffers_removed": 13,
+        "buffers_inserted": 550,
+        "resized": 1388,
+        "pins_swapped": 166,
+        "cloned": 62
+      },
+      "dirs": [
+        "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0025_buffering/runs/nangate45__aes/stressed_r0"
+      ]
+    },
+    "nangate45/ibex": {
+      "ok": true,
+      "replicates": 1,
+      "failed": 0,
+      "period_ns": 1.98,
+      "endpoints": 5565,
+      "pre": {
+        "wns_setup": -0.19248381211517587,
+        "tns_setup": -164.0219313462487,
+        "setup_violations": 1572
+      },
+      "post": {
+        "wns_setup": {
+          "mean": -0.05767320118052238,
+          "min": -0.05767320118052238,
+          "max": -0.05767320118052238
+        },
+        "tns_setup": {
+          "mean": -32.95886323817204,
+          "min": -32.95886323817204,
+          "max": -32.95886323817204
+        },
+        "wns_hold": {
+          "mean": 0.044729221592639395,
+          "min": 0.044729221592639395,
+          "max": 0.044729221592639395
+        },
+        "tns_hold": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "setup_violations": {
+          "mean": 1242.0,
+          "min": 1242.0,
+          "max": 1242.0
+        },
+        "hold_violations": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "area_um2": {
+          "mean": 28692.09048128596,
+          "min": 28692.09048128596,
+          "max": 28692.09048128596
+        },
+        "util": {
+          "mean": 0.5118319469684957,
+          "min": 0.5118319469684957,
+          "max": 0.5118319469684957
+        },
+        "instances": {
+          "mean": 14646.0,
+          "min": 14646.0,
+          "max": 14646.0
+        },
+        "buffers": {
+          "mean": 1129.0,
+          "min": 1129.0,
+          "max": 1129.0
+        },
+        "drv": 0.0,
+        "placement_violations": 0.0
+      },
+      "repair_ms": {
+        "mean": 197067.0,
+        "min": 197067.0,
+        "max": 197067.0
+      },
+      "deterministic": true,
+      "evolve_counters": {
+        "kway_shield_targets_examined": 323,
+        "kway_shield_plans_feasible": 85,
+        "kway_shield_plans_k2plus": 15,
+        "kway_shield_plans_regq": 1,
+        "kway_shield_partition_differs_stock": 82,
+        "kway_shield_stock_fallback": 43,
+        "kway_shield_moves_committed": 85,
+        "kway_shield_buffers_inserted": 108,
+        "kway_shield_buffers_applied": 7,
+        "kway_shield_k2plus_applied": 3,
+        "kway_shield_regq_applied": 0,
+        "shield_drivers_ranked": 40,
+        "shield_alternatives_tried": 24,
+        "shield_rejected_wns": 21,
+        "shield_rejected_endpoint": 0,
+        "shield_rejected_tns": 2,
+        "shield_buffers_applied": 1,
+        "bottleneck_kept_first_pass": 30,
+        "reclaim_cycles": 2,
+        "reclaim_cells_ranked": 26,
+        "reclaim_batches_tried": 2,
+        "reclaim_batches_rejected": 0,
+        "reclaim_cells_committed_applied": 26,
+        "bottleneck_rounds": 20,
+        "bottleneck_drivers_ranked": 14990,
+        "bottleneck_trials": 1400,
+        "bottleneck_kept": 95,
+        "bottleneck_rejected_wns": 97,
+        "bottleneck_rejected_tns": 373
+      },
+      "repair_stats": {
+        "buffers_inserted": 102,
+        "resized": 180,
+        "pins_swapped": 28,
+        "cloned": 10
+      },
+      "dirs": [
+        "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0025_buffering/runs/nangate45__ibex/stressed_r0"
+      ]
+    },
+    "nangate45/jpeg": {
+      "ok": true,
+      "replicates": 1,
+      "failed": 0,
+      "period_ns": 1.0,
+      "endpoints": 8355,
+      "pre": {
+        "wns_setup": -0.11649559424633563,
+        "tns_setup": -48.30013858914408,
+        "setup_violations": 661
+      },
+      "post": {
+        "wns_setup": {
+          "mean": -0.08530243419735703,
+          "min": -0.08530243419735703,
+          "max": -0.08530243419735703
+        },
+        "tns_setup": {
+          "mean": -29.951640237991857,
+          "min": -29.951640237991857,
+          "max": -29.951640237991857
+        },
+        "wns_hold": {
+          "mean": 0.008403000755284745,
+          "min": 0.008403000755284745,
+          "max": 0.008403000755284745
+        },
+        "tns_hold": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "setup_violations": {
+          "mean": 609.0,
+          "min": 609.0,
+          "max": 609.0
+        },
+        "hold_violations": {
+          "mean": 0.0,
+          "min": 0.0,
+          "max": 0.0
+        },
+        "area_um2": {
+          "mean": 90300.34675561183,
+          "min": 90300.34675561183,
+          "max": 90300.34675561183
+        },
+        "util": {
+          "mean": 0.8335686486354852,
+          "min": 0.8335686486354852,
+          "max": 0.8335686486354852
+        },
+        "instances": {
+          "mean": 59628.0,
+          "min": 59628.0,
+          "max": 59628.0
+        },
+        "buffers": {
+          "mean": 5621.0,
+          "min": 5621.0,
+          "max": 5621.0
+        },
+        "drv": 0.0,
+        "placement_violations": 0.0
+      },
+      "repair_ms": {
+        "mean": 254516.0,
+        "min": 254516.0,
+        "max": 254516.0
+      },
+      "deterministic": true,
+      "evolve_counters": {
+        "kway_shield_targets_examined": 338,
+        "kway_shield_plans_feasible": 45,
+        "kway_shield_plans_k2plus": 3,
+        "kway_shield_plans_regq": 0,
+        "kway_shield_partition_differs_stock": 45,
+        "kway_shield_stock_fallback": 95,
+        "kway_shield_moves_committed": 45,
+        "kway_shield_buffers_inserted": 49,
+        "kway_shield_buffers_applied": 17,
+        "kway_shield_k2plus_applied": 7,
+        "kway_shield_regq_applied": 0,
+        "shield_drivers_ranked": 40,
+        "shield_alternatives_tried": 102,
+        "shield_rejected_wns": 83,
+        "shield_rejected_endpoint": 14,
+        "shield_rejected_tns": 5,
+        "shield_buffers_applied": 0,
+        "bottleneck_kept_first_pass": 34,
+        "reclaim_cycles": 2,
+        "reclaim_cells_ranked": 233,
+        "reclaim_batches_tried": 15,
+        "reclaim_batches_rejected": 0,
+        "reclaim_cells_committed_applied": 233,
+        "bottleneck_rounds": 10,
+        "bottleneck_drivers_ranked": 42806,
+        "bottleneck_trials": 877,
+        "bottleneck_kept": 86,
+        "bottleneck_rejected_wns": 358,
+        "bottleneck_rejected_tns": 149
+      },
+      "repair_stats": {
+        "buffers_inserted": 94,
+        "resized": 340,
+        "pins_swapped": 125,
+        "cloned": 1
+      },
+      "dirs": [
+        "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0025_buffering/runs/nangate45__jpeg/stressed_r0"
+      ]
+    }
+  },
+  "tier": "A",
+  "replicates": 1,
+  "when": "2026-12-01T14:05:16Z",
+  "rsz_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0025_buffering/rsz"
+}

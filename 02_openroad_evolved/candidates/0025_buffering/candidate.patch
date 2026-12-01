@@ -1,0 +1,852 @@
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0025_buffering/rsz/HYPOTHESIS.md
+index 555fa31..0c89c4e 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0025_buffering/rsz/HYPOTHESIS.md	
+@@ -1,41 +1,69 @@
+-# Critical-sink load shielding as a third ILS move
++# Slack-gap k-way critical-sink shielding in the split-load move
+ 
+ ## Problem
+-JPEG/AES WNS is limited by FA/HA/XOR stages with fanout 7-34 that sizing cannot speed up.
+-The champion recovery and slack reclamation can only downsize side loads; the tolerant
+-sinks still load the critical stage's output net.
++WNS on JPEG/AES is limited by non-upsizable FA/HA/XOR stages and register-Q
++stages with fanout 7-34, where the critical sink pays for every side load. The
++stock split-load move fires only above fanout 8, always moves exactly the
++upper half of the sinks (by slack rank) behind one minimum-drive buffer placed
++on top of the driver, whatever the slack distribution. Near-critical sinks
++get moved behind a slow buffer, and clearly tolerant sinks stay on the driver
++when the cut falls in the wrong place.
+ 
+ ## Current heuristic
+-`src/policy/SetupLegacyPolicy.cc: runTnsRecovery` (greedy bottleneck recovery + `reclaimSlack`).
+-Stock `SplitLoadGenerator` only fires for fanout > 8, uses the lowest-drive buffer and a fixed
+-median split.
++`src/move/SplitLoadGenerator.cc: chooseSplitLoads()`: fixed 50% rank split,
++`lowestDriveBufferCell()`, buffer at driver location, fanout > 8 only.
+ 
+ ## New approach
+-After the champion recovery and reclaim cycles, `shieldTolerantLoads`:
+-1. Rank non-sequential path drivers (after launch CK->Q) of up to 300 violating endpoints by
+-   violating-slack weight; take the top 40.
+-2. Per driver net, measure each sink's slack; tolerant sinks have (slack - worst) >= 0.3 *
+-   (best - worst) of that net; needs >=3 sinks, >=1 critical and >=1 tolerant.
+-3. Tolerant sinks are moved behind one new buffer placed at their centroid. Three strengths
+-   (quartiles of the drive-resistance-sorted buffer list) are each tried on a journal
+-   checkpoint with real STA and restored; the best passing one (highest TNS) is re-applied
+-   and committed.
+-4. Acceptance: WNS >= ratcheting floor (champion post-stock WNS, raised on each commit), every
+-   one of the 64 worst endpoints keeps its pre-shield slack, and TNS improves by >= 0.5 ps.
+-5. If anything committed, the unchanged greedy recovery re-runs with the ratcheted floor.
++`SplitLoadGenerator::generate()` now builds a slack-gap k-way shielding plan:
++1. Sinks are ordered by measured downstream slack (relative to the driver).
++   Top-level ports and register clock pins always stay on the driver.
++2. Critical-group boundaries are taken at the 12 largest slack gaps. For each
++   boundary, the tolerant part is split into m in {1,2,3} groups at its
++   largest internal slack gaps.
++3. For every group, a buffer strength is chosen from 4 alternatives (lowest
++   drive and the 25/50/75% drive-strength quantiles). A cell is feasible if the
++   group's slack headroom is at least 1.25x the buffer delay computed with
++   `Resizer::bufferDelay` (liberty) at the group load. The feasible cell with
++   the smallest input cap wins.
++4. Plan gain = driver drive resistance x (removed sink cap - added buffer
++   input cap). The best feasible plan is emitted as one candidate that
++   inserts one buffer per group at the group centroid (each still resized to
++   the target slew). The stock half split stays as a fallback candidate
++   where stock would have acted (fanout > 8).
++5. Fanout threshold lowered from >8 to >5. Register Q drivers are admitted as
++   path drivers (they come in as path-driver targets). Clock pins are never
++   shielded.
+ 
+ ## Why WNS/TNS should improve
+-Lower load and output slew on the non-upsizable stage shorten the critical arcs directly;
+-tolerant sinks absorb the buffer delay from slack they already have.
++Cutting the critical sink's load speeds up the slow FA/XOR/Q output transition
++that dominates the worst paths. Only sinks whose headroom can pay for their
++buffer delay are shielded, so the shielded groups should not become the new
++worst path. Using several groups lets near-critical sinks sit behind a lightly
++loaded, fast buffer while far-from-critical sinks share a larger one. The
++legacy pass-level WNS/TNS check still rolls back bad passes.
+ 
+-## Path report
+-Critical FA/HA/XOR stage: lower fanout and slew on its output; `shield*` buffers feeding
+-the formerly side sinks.
++## What to look for in the path report
++- `shield*` buffer instances right after FA/HA/XOR or register Q pins on the
++  worst paths, with lower slew and fanout on the critical stage.
++- `RSZ_EVOLVE kway_shield_*` lines: `kway_shield_buffers_applied` (buffers
++  still in the final netlist), `kway_shield_k2plus_applied` and
++  `kway_shield_regq_applied`.
+ 
+ ## Risks
+-Buffer input cap or legalization displacement may cancel the gain on short nets (such trials
+-are rejected by real STA); runtime from up to 120 measured alternatives + 4 evals/driver.
++- The model ignores the wire to the group centroid, so a shielded group can
++  become critical. Rollback in the legacy pass covers this, and the 1.25
++  safety factor limits it.
++- More split-load activity (fanout 6-8 now eligible) adds area and buffers.
++- `resizeToTargetSlew` can change the chosen strength (kept for DRV safety).
++- Counters are printed when the generator is destroyed, i.e. once per
++  move-generator set (normally once per repair phase).
+ 
+ ## Files changed
+-- src/policy/SetupLegacyPolicy.cc: `shieldTolerantLoads`, call site after reclaim, RSZ_EVOLVE counters.
+-- src/policy/SetupLegacyPolicy.hh: `ShieldStats` and method declaration.
++- `src/move/SplitLoadGenerator.cc`: slack-gap k-way plan search, buffer
++  strength choice, register-Q admission, stock fallback, RSZ_EVOLVE counters.
++- `src/move/SplitLoadGenerator.hh`: destructor (counter report), buffer
++  alternatives cache, shared stats.
++- `src/move/SplitLoadCandidate.cc`: applies 1..3 buffers (one per group at its
++  own location and cell) and records the inserted instances.
++- `src/move/SplitLoadCandidate.hh`: `ShieldGroup`, `KwayShieldStats`, and the
++  multi-group constructor (stock constructor kept).
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadCandidate.cc b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0025_buffering/rsz/src/move/SplitLoadCandidate.cc
+index 06b6ce6..c502cfd 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadCandidate.cc	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0025_buffering/rsz/src/move/SplitLoadCandidate.cc	
+@@ -5,6 +5,7 @@
+ 
+ #include <memory>
+ #include <utility>
++#include <vector>
+ 
+ #include "MoveCandidate.hh"
+ #include "OptimizerTypes.hh"
+@@ -26,11 +27,27 @@ SplitLoadCandidate::SplitLoadCandidate(Resizer& resizer,
+                                        sta::LibertyCell* buffer_cell,
+                                        const odb::Point& drvr_loc,
+                                        std::unique_ptr<sta::PinSet> load_pins)
++    : MoveCandidate(resizer, target), drvr_net_(drvr_net)
++{
++  ShieldGroup group;
++  group.buffer_cell = buffer_cell;
++  group.loc = drvr_loc;
++  group.load_pins = std::move(load_pins);
++  groups_.push_back(std::move(group));
++}
++
++SplitLoadCandidate::SplitLoadCandidate(Resizer& resizer,
++                                       const Target& target,
++                                       sta::Net* drvr_net,
++                                       std::vector<ShieldGroup> groups,
++                                       const bool regq_driver,
++                                       std::shared_ptr<KwayShieldStats> stats)
+     : MoveCandidate(resizer, target),
+       drvr_net_(drvr_net),
+-      buffer_cell_(buffer_cell),
+-      drvr_loc_(drvr_loc),
+-      load_pins_(std::move(load_pins))
++      groups_(std::move(groups)),
++      kway_(true),
++      regq_driver_(regq_driver),
++      stats_(std::move(stats))
+ {
+ }
+ 
+@@ -41,60 +58,88 @@ MoveResult SplitLoadCandidate::apply()
+   return applySplitBuffer();
+ }
+ 
+-int SplitLoadCandidate::resizeInsertedBuffer(sta::Instance* buffer) const
++int SplitLoadCandidate::resizeInsertedBuffer(
++    sta::Instance* buffer,
++    sta::LibertyCell* buffer_cell) const
+ {
+   sta::LibertyPort *input, *output;
+-  buffer_cell_->bufferPorts(input, output);
++  buffer_cell->bufferPorts(input, output);
+   sta::Pin* buffer_out_pin = resizer_.network()->findPin(buffer, output);
+   return resizer_.resizeToTargetSlew(buffer_out_pin);
+ }
+ 
+ void SplitLoadCandidate::invalidateAffectedParasitics(
+-    sta::Instance* buffer) const
++    sta::Instance* buffer,
++    sta::LibertyCell* buffer_cell) const
+ {
+   sta::LibertyPort *input, *output;
+-  buffer_cell_->bufferPorts(input, output);
++  buffer_cell->bufferPorts(input, output);
+   sta::Pin* buffer_out_pin = resizer_.network()->findPin(buffer, output);
+   resizer_.invalidateParasitics(drvr_net_);
+-  resizer_.invalidateParasitics(resizer_.network()->net(buffer_out_pin));
++  if (buffer_out_pin != nullptr) {
++    resizer_.invalidateParasitics(resizer_.network()->net(buffer_out_pin));
++  }
+ }
+ 
+ MoveResult SplitLoadCandidate::applySplitBuffer()
+ {
+-  sta::Instance* buffer
+-      = resizer_.insertBufferBeforeLoads(drvr_net_,
+-                                         load_pins_.get(),
+-                                         buffer_cell_,
+-                                         &drvr_loc_,
+-                                         "split",
+-                                         nullptr,
+-                                         odb::dbNameUniquifyType::IF_NEEDED);
+-  if (buffer == nullptr) {
++  std::vector<sta::Instance*> inserted;
++  const bool k2plus = groups_.size() >= 2;
++  for (ShieldGroup& group : groups_) {
++    if (group.load_pins == nullptr || group.load_pins->empty()
++        || group.buffer_cell == nullptr) {
++      continue;
++    }
++    sta::Instance* buffer = resizer_.insertBufferBeforeLoads(
++        drvr_net_,
++        group.load_pins.get(),
++        group.buffer_cell,
++        &group.loc,
++        kway_ ? "shield" : "split",
++        nullptr,
++        odb::dbNameUniquifyType::IF_NEEDED);
++    if (buffer == nullptr) {
++      debugPrint(resizer_.logger(),
++                 RSZ,
++                 "split_load_move",
++                 2,
++                 "REJECT SplitLoadMove {}: Couldn't insert buffer",
++                 resizer_.network()->pathName(target_.driver_pin));
++      continue;
++    }
++
+     debugPrint(resizer_.logger(),
+                RSZ,
+                "split_load_move",
+-               2,
+-               "REJECT SplitLoadMove {}: Couldn't insert buffer",
+-               resizer_.network()->pathName(target_.driver_pin));
+-    return rejectedMove();
+-  }
++               1,
++               "ACCEPT SplitLoadMove {}: Inserted buffer {}",
++               resizer_.network()->pathName(target_.driver_pin),
++               resizer_.network()->pathName(buffer));
+ 
+-  debugPrint(resizer_.logger(),
+-             RSZ,
+-             "split_load_move",
+-             1,
+-             "ACCEPT SplitLoadMove {}: Inserted buffer {}",
+-             resizer_.network()->pathName(target_.driver_pin),
+-             resizer_.network()->pathName(buffer));
++    // resizeToTargetSlew may swap the master; the ports keep their names.
++    sta::LibertyCell* cell = group.buffer_cell;
++    static_cast<void>(resizeInsertedBuffer(buffer, cell));
++    invalidateAffectedParasitics(buffer, cell);
++    inserted.push_back(buffer);
++    if (stats_ != nullptr) {
++      ++stats_->buffers_inserted;
++      stats_->inserted[resizer_.network()->pathName(buffer)]
++          = {.k2plus = k2plus, .regq = regq_driver_};
++    }
++  }
+ 
+-  static_cast<void>(resizeInsertedBuffer(buffer));
+-  invalidateAffectedParasitics(buffer);
++  if (inserted.empty()) {
++    return rejectedMove();
++  }
++  if (stats_ != nullptr) {
++    ++stats_->candidates_applied_moves;
++  }
+ 
+   return {
+       .accepted = true,
+       .type = MoveType::kSplitLoad,
+-      .move_count = 1,
+-      .touched_instances = {buffer},
++      .move_count = static_cast<int>(inserted.size()),
++      .touched_instances = inserted,
+   };
+ }
+ 
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadCandidate.hh b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0025_buffering/rsz/src/move/SplitLoadCandidate.hh
+index 6cb0e2a..8848046 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadCandidate.hh	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0025_buffering/rsz/src/move/SplitLoadCandidate.hh	
+@@ -3,7 +3,11 @@
+ 
+ #pragma once
+ 
++#include <cstdint>
++#include <map>
+ #include <memory>
++#include <string>
++#include <vector>
+ 
+ #include "MoveCandidate.hh"
+ #include "OptimizerTypes.hh"
+@@ -17,14 +21,43 @@ class LibertyCell;
+ 
+ namespace rsz {
+ 
+-// Candidate that inserts one buffer on the driver net and rewires a selected
+-// load subset to the buffer output.
++// Counters of the slack-gap k-way shielding logic, shared between the
++// SplitLoadGenerator and the candidates it creates.
++struct KwayShieldStats
++{
++  int64_t targets_examined{0};
++  int64_t plans_feasible{0};
++  int64_t plans_k2plus{0};
++  int64_t plans_regq{0};
++  int64_t partition_differs_stock{0};
++  int64_t stock_fallback{0};
++  int64_t candidates_applied_moves{0};
++  int64_t buffers_inserted{0};
++  // Inserted shield buffers by instance path name -> (k >= 2, register Q).
++  // Checked against the final netlist to count buffers that were kept.
++  struct Inserted
++  {
++    bool k2plus{false};
++    bool regq{false};
++  };
++  std::map<std::string, Inserted> inserted;
++};
++
++// One shielded group: loads moved behind one buffer of buffer_cell at loc.
++struct ShieldGroup
++{
++  sta::LibertyCell* buffer_cell{nullptr};
++  odb::Point loc;
++  std::unique_ptr<sta::PinSet> load_pins;
++};
++
++// Candidate that inserts one buffer per shield group on the driver net and
++// rewires each selected load subset to its buffer output.
+ //
+ // Unlike BufferCandidate (which uses the Rebuffer engine), SplitLoad
+-// performs a simpler insertion: it creates one buffer at drvr_loc_, reconnects
+-// the load pins in load_pins_ to the buffer output, and then optionally
+-// resizes the inserted buffer.  Useful for high-fanout nets where the full
+-// Rebuffer tree-search is too expensive.  Single-threaded only.
++// performs a simpler insertion: it creates one buffer per group, reconnects
++// the group's load pins to the buffer output, and then resizes the inserted
++// buffer to the target slew.  Single-threaded only.
+ class SplitLoadCandidate : public MoveCandidate
+ {
+  public:
+@@ -35,6 +68,13 @@ class SplitLoadCandidate : public MoveCandidate
+                      sta::LibertyCell* buffer_cell,
+                      const odb::Point& drvr_loc,
+                      std::unique_ptr<sta::PinSet> load_pins);
++  // k-way shielding: one buffer per group.  Stats may be null.
++  SplitLoadCandidate(Resizer& resizer,
++                     const Target& target,
++                     sta::Net* drvr_net,
++                     std::vector<ShieldGroup> groups,
++                     bool regq_driver,
++                     std::shared_ptr<KwayShieldStats> stats);
+   ~SplitLoadCandidate() override;
+ 
+   // === MoveCandidate API ====================================================
+@@ -43,15 +83,18 @@ class SplitLoadCandidate : public MoveCandidate
+ 
+  private:
+   // === Split-buffer application helpers ====================================
+-  int resizeInsertedBuffer(sta::Instance* buffer) const;
+-  void invalidateAffectedParasitics(sta::Instance* buffer) const;
++  int resizeInsertedBuffer(sta::Instance* buffer,
++                           sta::LibertyCell* buffer_cell) const;
++  void invalidateAffectedParasitics(sta::Instance* buffer,
++                                    sta::LibertyCell* buffer_cell) const;
+   MoveResult applySplitBuffer();
+ 
+   // === Candidate state ======================================================
+   sta::Net* drvr_net_{nullptr};
+-  sta::LibertyCell* buffer_cell_{nullptr};
+-  odb::Point drvr_loc_;
+-  std::unique_ptr<sta::PinSet> load_pins_;
++  std::vector<ShieldGroup> groups_;
++  bool kway_{false};
++  bool regq_driver_{false};
++  std::shared_ptr<KwayShieldStats> stats_;
+ };
+ 
+ }  // namespace rsz
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadGenerator.cc b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0025_buffering/rsz/src/move/SplitLoadGenerator.cc
+index 8746a15..59eadc5 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadGenerator.cc	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0025_buffering/rsz/src/move/SplitLoadGenerator.cc	
+@@ -4,7 +4,12 @@
+ #include "SplitLoadGenerator.hh"
+ 
+ #include <algorithm>
++#include <cmath>
++#include <cstddef>
++#include <cstdint>
++#include <limits>
+ #include <memory>
++#include <string>
+ #include <utility>
+ #include <vector>
+ 
+@@ -33,11 +38,20 @@ using utl::RSZ;
+ 
+ namespace {
+ 
++// Stock split-load fanout floor (kept for the stock fallback).
+ constexpr int kSplitLoadMinFanout = 8;
++// k-way shielding admits smaller nets (e.g. FA/XOR/register-Q stages).
++constexpr int kShieldMinFanout = 5;
++constexpr int kMaxShieldGroups = 3;
++// Number of slack-gap positions considered as critical-group boundary.
++constexpr size_t kMaxBoundaryCandidates = 12;
++// Safety factor on the modelled buffer delay against a group's headroom.
++constexpr float kHeadroomSafety = 1.25f;
+ using FanoutSlack = std::pair<sta::Vertex*, sta::Slack>;
+ 
+ bool resolveDriverPin(Resizer& resizer,
+                       const Target& target,
++                      const int min_fanout,
+                       sta::Pin*& drvr_pin,
+                       sta::Vertex*& drvr_vertex)
+ {
+@@ -49,7 +63,7 @@ bool resolveDriverPin(Resizer& resizer,
+   if (drvr_pin == nullptr) {
+     return false;
+   }
+-  if (target.fanout <= kSplitLoadMinFanout) {
++  if (target.fanout <= min_fanout) {
+     debugPrint(resizer.logger(),
+                RSZ,
+                "split_load_move",
+@@ -57,7 +71,7 @@ bool resolveDriverPin(Resizer& resizer,
+                "REJECT SplitLoadMove {}: Fanout {} <= {} min fanout",
+                resizer.network()->pathName(drvr_pin),
+                target.fanout,
+-               kSplitLoadMinFanout);
++               min_fanout);
+     return false;
+   }
+   if (!resizer.okToBufferNet(drvr_pin)) {
+@@ -127,22 +141,164 @@ std::unique_ptr<sta::PinSet> chooseSplitLoads(
+   return load_pins;
+ }
+ 
++// === Slack-gap k-way shielding plan =======================================
++
++struct ShieldSink
++{
++  sta::Pin* pin{nullptr};
++  float rel_slack{0.0f};  // sink slack minus driver slack
++  float cap{0.0f};
++};
++
++struct PlannedGroup
++{
++  size_t begin{0};  // [begin, end) into the ascending shieldable sinks
++  size_t end{0};
++  sta::LibertyCell* cell{nullptr};
++};
++
++struct ShieldPlan
++{
++  std::vector<PlannedGroup> groups;
++  double gain{0.0};
++};
++
++// Split [begin, end) into `parts` groups at its largest slack gaps.
++std::vector<std::pair<size_t, size_t>> splitAtLargestGaps(
++    const std::vector<ShieldSink>& sinks,
++    const size_t begin,
++    const size_t end,
++    const int parts)
++{
++  std::vector<std::pair<size_t, size_t>> ranges;
++  if (parts <= 1 || end - begin < static_cast<size_t>(parts)) {
++    if (parts <= 1) {
++      ranges.emplace_back(begin, end);
++    }
++    return ranges;
++  }
++  // Gap at index i is between sinks i-1 and i.
++  std::vector<std::pair<float, size_t>> gaps;
++  for (size_t i = begin + 1; i < end; ++i) {
++    gaps.emplace_back(sinks[i].rel_slack - sinks[i - 1].rel_slack, i);
++  }
++  std::ranges::stable_sort(gaps, [](const auto& a, const auto& b) {
++    if (a.first != b.first) {
++      return a.first > b.first;
++    }
++    return a.second < b.second;
++  });
++  std::vector<size_t> cuts;
++  for (int k = 0; k < parts - 1; ++k) {
++    cuts.push_back(gaps[k].second);
++  }
++  std::ranges::sort(cuts);
++  size_t prev = begin;
++  for (const size_t cut : cuts) {
++    ranges.emplace_back(prev, cut);
++    prev = cut;
++  }
++  ranges.emplace_back(prev, end);
++  return ranges;
++}
++
+ }  // namespace
+ 
+ SplitLoadGenerator::SplitLoadGenerator(const GeneratorContext& context)
+-    : MoveGenerator(context)
++    : MoveGenerator(context), stats_(std::make_shared<KwayShieldStats>())
+ {
+ }
+ 
++SplitLoadGenerator::~SplitLoadGenerator()
++{
++  int64_t kept = 0;
++  int64_t kept_k2plus = 0;
++  int64_t kept_regq = 0;
++  sta::Network* network = resizer_.network();
++  if (network != nullptr) {
++    for (const auto& [name, info] : stats_->inserted) {
++      if (network->findInstance(name) == nullptr) {
++        continue;
++      }
++      ++kept;
++      kept_k2plus += info.k2plus ? 1 : 0;
++      kept_regq += info.regq ? 1 : 0;
++    }
++  }
++  utl::Logger* logger = resizer_.logger();
++  logger->report("RSZ_EVOLVE kway_shield_targets_examined fired={}",
++                 stats_->targets_examined);
++  logger->report("RSZ_EVOLVE kway_shield_plans_feasible fired={}",
++                 stats_->plans_feasible);
++  logger->report("RSZ_EVOLVE kway_shield_plans_k2plus fired={}",
++                 stats_->plans_k2plus);
++  logger->report("RSZ_EVOLVE kway_shield_plans_regq fired={}",
++                 stats_->plans_regq);
++  logger->report("RSZ_EVOLVE kway_shield_partition_differs_stock fired={}",
++                 stats_->partition_differs_stock);
++  logger->report("RSZ_EVOLVE kway_shield_stock_fallback fired={}",
++                 stats_->stock_fallback);
++  logger->report("RSZ_EVOLVE kway_shield_moves_committed fired={}",
++                 stats_->candidates_applied_moves);
++  logger->report("RSZ_EVOLVE kway_shield_buffers_inserted fired={}",
++                 stats_->buffers_inserted);
++  logger->report("RSZ_EVOLVE kway_shield_buffers_applied fired={}", kept);
++  logger->report("RSZ_EVOLVE kway_shield_k2plus_applied fired={}",
++                 kept_k2plus);
++  logger->report("RSZ_EVOLVE kway_shield_regq_applied fired={}", kept_regq);
++}
++
++const std::vector<sta::LibertyCell*>& SplitLoadGenerator::bufferAlternatives()
++{
++  if (buffer_alternatives_ready_) {
++    return buffer_alternatives_;
++  }
++  buffer_alternatives_ready_ = true;
++  sta::LibertyCellSeq buffers;
++  resizer_.getBufferList(buffers);
++  std::vector<std::pair<float, sta::LibertyCell*>> by_strength;
++  for (sta::LibertyCell* b : buffers) {
++    sta::LibertyPort *in = nullptr, *out = nullptr;
++    b->bufferPorts(in, out);
++    if (b->dontUse() || in == nullptr || out == nullptr) {
++      continue;
++    }
++    by_strength.emplace_back(out->driveResistance(), b);
++  }
++  // Weakest (highest drive resistance) first.
++  std::ranges::stable_sort(by_strength, [](const auto& a, const auto& b) {
++    if (a.first != b.first) {
++      return a.first > b.first;
++    }
++    return std::string(a.second->name()) < std::string(b.second->name());
++  });
++  auto add = [this](sta::LibertyCell* c) {
++    if (c != nullptr && std::ranges::find(buffer_alternatives_, c)
++                            == buffer_alternatives_.end()) {
++      buffer_alternatives_.push_back(c);
++    }
++  };
++  add(resizer_.lowestDriveBufferCell());
++  const size_t n = by_strength.size();
++  if (n > 0) {
++    for (const size_t idx : {n / 4, n / 2, (3 * n) / 4}) {
++      add(by_strength[std::min(idx, n - 1)].second);
++    }
++  }
++  return buffer_alternatives_;
++}
++
+ std::vector<std::unique_ptr<MoveCandidate>> SplitLoadGenerator::generate(
+     const Target& target)
+ {
+   std::vector<std::unique_ptr<MoveCandidate>> candidates;
+   sta::Pin* drvr_pin = nullptr;
+   sta::Vertex* drvr_vertex = nullptr;
+-  if (!resolveDriverPin(resizer_, target, drvr_pin, drvr_vertex)) {
++  if (!resolveDriverPin(
++          resizer_, target, kShieldMinFanout, drvr_pin, drvr_vertex)) {
+     return candidates;
+   }
++  const bool stock_eligible = target.fanout > kSplitLoadMinFanout;
+ 
+   std::vector<FanoutSlack> fanout_slacks
+       = collectRankedFanoutSlacks(resizer_, target, drvr_vertex);
+@@ -150,21 +306,200 @@ std::vector<std::unique_ptr<MoveCandidate>> SplitLoadGenerator::generate(
+     return candidates;
+   }
+ 
+-  std::unique_ptr<sta::PinSet> load_pins
+-      = chooseSplitLoads(resizer_, fanout_slacks);
+-  if (load_pins->empty()) {
+-    return candidates;
+-  }
+-
+-  sta::LibertyCell* buffer_cell = resizer_.lowestDriveBufferCell();
+   odb::dbNet* db_drvr_net = nullptr;
+   odb::dbModNet* db_mod_drvr_net = nullptr;
+   resizer_.dbNetwork()->net(drvr_pin, db_drvr_net, db_mod_drvr_net);
+   sta::Net* drvr_net = resizer_.dbNetwork()->dbToSta(db_drvr_net);
+-  if (buffer_cell == nullptr || drvr_net == nullptr) {
++  if (drvr_net == nullptr) {
+     return candidates;
+   }
++  sta::Network* network = resizer_.network();
++  ++stats_->targets_examined;
+ 
++  // --- Measured sink data, ascending slack (most critical first) ----------
++  float max_finite = -std::numeric_limits<float>::infinity();
++  float ref_slack = std::numeric_limits<float>::infinity();
++  for (const auto& [v, s] : fanout_slacks) {
++    const float rel = sta::delayAsFloat(s);
++    if (std::isfinite(rel)) {
++      max_finite = std::max(max_finite, rel);
++      ref_slack = std::min(ref_slack, rel);
++    }
++  }
++  std::vector<ShieldSink> sinks;
++  bool fixed_on_driver = false;  // ports / clock pins stay on the driver
++  if (std::isfinite(max_finite)) {
++    for (const auto& [v, s] : fanout_slacks) {
++      sta::Pin* pin = v->pin();
++      if (network->isTopLevelPort(pin) || v->isRegClk()) {
++        fixed_on_driver = true;
++        continue;
++      }
++      float rel = sta::delayAsFloat(s);
++      if (!std::isfinite(rel)) {
++        // Unconstrained sink: most tolerant of all.
++        rel = max_finite + 1e-9f;
++      }
++      const sta::LibertyPort* port = network->libertyPort(pin);
++      const float cap = port != nullptr ? port->capacitance() : 0.0f;
++      sinks.push_back({pin, rel, cap});
++    }
++  }
++  // fanout_slacks is descending; reverse to ascending (ties stay by name).
++  std::ranges::reverse(sinks);
++
++  // --- Driver strength ----------------------------------------------------
++  const sta::LibertyPort* drvr_port = network->libertyPort(drvr_pin);
++  const float drvr_res
++      = drvr_port != nullptr ? drvr_port->driveResistance() : 0.0f;
++  const sta::Instance* drvr_inst = network->instance(drvr_pin);
++  const sta::LibertyCell* drvr_cell
++      = drvr_inst != nullptr ? network->libertyCell(drvr_inst) : nullptr;
++  const bool regq = drvr_cell != nullptr && drvr_cell->hasSequentials();
++
++  // --- Plan search: critical boundary x number of shield groups x cell ----
++  ShieldPlan best;
++  const std::vector<sta::LibertyCell*>& cells = bufferAlternatives();
++  const sta::Scene* scene = target.activeScene(resizer_);
++  const sta::MinMax* max_mm = resizer_.maxAnalysisMode();
++  const size_t n = sinks.size();
++  if (n >= 2 && drvr_res > 0.0f && !cells.empty() && scene != nullptr
++      && std::isfinite(ref_slack)) {
++    // Boundary candidates: positions of the largest slack gaps.
++    std::vector<std::pair<float, size_t>> boundaries;
++    if (fixed_on_driver) {
++      boundaries.emplace_back(std::numeric_limits<float>::infinity(), 0);
++    }
++    for (size_t i = 1; i < n; ++i) {
++      boundaries.emplace_back(sinks[i].rel_slack - sinks[i - 1].rel_slack, i);
++    }
++    std::ranges::stable_sort(boundaries, [](const auto& a, const auto& b) {
++      if (a.first != b.first) {
++        return a.first > b.first;
++      }
++      return a.second < b.second;
++    });
++    if (boundaries.size() > kMaxBoundaryCandidates) {
++      boundaries.resize(kMaxBoundaryCandidates);
++    }
++    std::ranges::sort(boundaries, [](const auto& a, const auto& b) {
++      return a.second < b.second;
++    });
++
++    for (const auto& boundary : boundaries) {
++      const size_t c = boundary.second;
++      for (int m = 1; m <= kMaxShieldGroups; ++m) {
++        const auto ranges = splitAtLargestGaps(sinks, c, n, m);
++        if (static_cast<int>(ranges.size()) != m) {
++          continue;
++        }
++        ShieldPlan plan;
++        double removed = 0.0;
++        bool feasible = true;
++        for (const auto& [b, e] : ranges) {
++          float group_cap = 0.0f;
++          for (size_t i = b; i < e; ++i) {
++            group_cap += sinks[i].cap;
++          }
++          const float headroom = sinks[b].rel_slack - ref_slack;
++          // Cheapest-input feasible cell: weakest first, keep smallest Cin.
++          sta::LibertyCell* pick = nullptr;
++          float pick_cin = std::numeric_limits<float>::infinity();
++          for (sta::LibertyCell* cell : cells) {
++            sta::LibertyPort *in = nullptr, *out = nullptr;
++            cell->bufferPorts(in, out);
++            if (in == nullptr) {
++              continue;
++            }
++            const float pen
++                = resizer_.bufferDelay(cell, group_cap, scene, max_mm);
++            if (!(headroom >= kHeadroomSafety * pen)) {
++              continue;
++            }
++            if (in->capacitance() < pick_cin) {
++              pick_cin = in->capacitance();
++              pick = cell;
++            }
++          }
++          if (pick == nullptr) {
++            feasible = false;
++            break;
++          }
++          removed += group_cap - pick_cin;
++          plan.groups.push_back({b, e, pick});
++        }
++        if (!feasible) {
++          continue;
++        }
++        plan.gain = static_cast<double>(drvr_res) * removed;
++        if (plan.gain > 0.0 && plan.gain > best.gain) {
++          best = std::move(plan);
++        }
++      }
++    }
++  }
++
++  if (!best.groups.empty()) {
++    ++stats_->plans_feasible;
++    if (best.groups.size() >= 2) {
++      ++stats_->plans_k2plus;
++    }
++    if (regq) {
++      ++stats_->plans_regq;
++    }
++    std::vector<ShieldGroup> groups;
++    sta::PinSet shielded(network);
++    for (const PlannedGroup& g : best.groups) {
++      ShieldGroup group;
++      group.buffer_cell = g.cell;
++      group.load_pins = std::make_unique<sta::PinSet>(network);
++      int64_t sx = 0;
++      int64_t sy = 0;
++      for (size_t i = g.begin; i < g.end; ++i) {
++        group.load_pins->insert(sinks[i].pin);
++        shielded.insert(sinks[i].pin);
++        const odb::Point p = resizer_.dbNetwork()->location(sinks[i].pin);
++        sx += p.x();
++        sy += p.y();
++      }
++      const int64_t cnt = static_cast<int64_t>(g.end - g.begin);
++      group.loc = odb::Point(static_cast<int>(sx / cnt),
++                             static_cast<int>(sy / cnt));
++      groups.push_back(std::move(group));
++    }
++    // Does this differ from what the stock split would have done?
++    std::unique_ptr<sta::PinSet> stock_pins
++        = chooseSplitLoads(resizer_, fanout_slacks);
++    bool differs = !stock_eligible || best.groups.size() >= 2
++                   || stock_pins->size() != shielded.size();
++    if (!differs) {
++      for (const sta::Pin* p : *stock_pins) {
++        if (!shielded.contains(p)) {
++          differs = true;
++          break;
++        }
++      }
++    }
++    if (differs) {
++      ++stats_->partition_differs_stock;
++    }
++    candidates.push_back(std::make_unique<SplitLoadCandidate>(
++        resizer_, target, drvr_net, std::move(groups), regq, stats_));
++  }
++
++  // Stock half split as fallback (only where stock would have acted).
++  if (!stock_eligible) {
++    return candidates;
++  }
++  std::unique_ptr<sta::PinSet> load_pins
++      = chooseSplitLoads(resizer_, fanout_slacks);
++  sta::LibertyCell* buffer_cell = resizer_.lowestDriveBufferCell();
++  if (load_pins->empty() || buffer_cell == nullptr) {
++    return candidates;
++  }
++  if (candidates.empty()) {
++    ++stats_->stock_fallback;
++  }
+   const odb::Point drvr_loc = resizer_.dbNetwork()->location(drvr_pin);
+   candidates.push_back(std::make_unique<SplitLoadCandidate>(
+       resizer_, target, drvr_net, buffer_cell, drvr_loc, std::move(load_pins)));
+diff --git a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadGenerator.hh b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0025_buffering/rsz/src/move/SplitLoadGenerator.hh
+index 594932a..be8a11f 100644
+--- a/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/move/SplitLoadGenerator.hh	
++++ b/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0025_buffering/rsz/src/move/SplitLoadGenerator.hh	
+@@ -9,24 +9,44 @@
+ #include "MoveCandidate.hh"
+ #include "MoveGenerator.hh"
+ #include "OptimizerTypes.hh"
++#include "SplitLoadCandidate.hh"
+ #include "rsz/Resizer.hh"
+ 
++namespace sta {
++class LibertyCell;
++}  // namespace sta
++
+ namespace rsz {
+ 
+ // Builds split-load buffering candidates for high-fanout path drivers.
+-// Partitions loads by timing criticality and produces one
+-// SplitLoadCandidate that places a buffer to isolate the non-critical
+-// subset from the driver.  Single-threaded only.
++//
++// Slack-gap k-way critical-sink shielding: sinks are ordered by downstream
++// slack, the most critical group stays on the driver and every other
++// slack-gap group (1..3 groups) is isolated behind its own buffer placed at
++// the group centroid.  The partition and the buffer strength of each group
++// are chosen by a measured-delay model (driver drive resistance times the
++// removed load against each group's slack headroom and buffer delay).
++// Register Q drivers are admitted (clock-pin loads are never shielded).
++// Falls back to the stock half split when no shielding plan is feasible.
++// Single-threaded only.
+ class SplitLoadGenerator : public MoveGenerator
+ {
+  public:
+   // === Construction =========================================================
+   explicit SplitLoadGenerator(const GeneratorContext& context);
++  ~SplitLoadGenerator() override;
+ 
+   // === MoveGenerator API ====================================================
+   MoveType type() const override { return MoveType::kSplitLoad; }
+   std::vector<std::unique_ptr<MoveCandidate>> generate(
+       const Target& target) override;
++
++ private:
++  const std::vector<sta::LibertyCell*>& bufferAlternatives();
++
++  std::shared_ptr<KwayShieldStats> stats_;
++  std::vector<sta::LibertyCell*> buffer_alternatives_;
++  bool buffer_alternatives_ready_{false};
+ };
+ 
+ }  // namespace rsz

@@ -1,0 +1,512 @@
+[WARNING STA-0503] report_checks -group_count is deprecated. Use -group_path_count instead.
+Startpoint: sa12_sr[0]$_DFF_P_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: sa11_sr[3]$_DFF_P_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                   0.000    0.000    0.000   clock clk (rise edge)
+                            0.210    0.210   clock network delay (ideal)
+                   0.000    0.000    0.210 ^ sa12_sr[0]$_DFF_P_/CK (DFF_X1)
+     3   16.074    0.019    0.098    0.308 v sa12_sr[0]$_DFF_P_/Q (DFF_X1)
+                                             sa12_sr[0] (net)
+                   0.019    0.003    0.311 v place8187/A (BUF_X4)
+     2    5.461    0.005    0.029    0.340 v place8187/Z (BUF_X4)
+                                             net8187 (net)
+                   0.005    0.000    0.340 v _16047_/B (XOR2_X2)
+     1    2.624    0.013    0.054    0.394 v _16047_/Z (XOR2_X2)
+                                             _03384_ (net)
+                   0.013    0.000    0.394 v _16061_/B (XNOR2_X1)
+     1    2.667    0.015    0.042    0.436 v _16061_/ZN (XNOR2_X1)
+                                             _03395_ (net)
+                   0.015    0.000    0.436 v _16074_/B (XNOR2_X1)
+     1    1.832    0.012    0.042    0.478 v _16074_/ZN (XNOR2_X1)
+                                             _03408_ (net)
+                   0.012    0.000    0.478 v _16079_/A (MUX2_X2)
+     3   13.099    0.015    0.067    0.545 v _16079_/Z (MUX2_X2)
+                                             _03415_ (net)
+                   0.015    0.001    0.546 v rebuffer9072/A (BUF_X4)
+     1    4.064    0.005    0.027    0.572 v rebuffer9072/Z (BUF_X4)
+                                             net9072 (net)
+                   0.005    0.000    0.572 v _16091_/A (XNOR2_X2)
+     4   15.421    0.031    0.046    0.618 v _16091_/ZN (XNOR2_X2)
+                                             _03425_ (net)
+                   0.031    0.001    0.619 v shield/A (BUF_X8)
+     3   13.416    0.006    0.035    0.654 v shield/Z (BUF_X8)
+                                             net9358 (net)
+                   0.006    0.000    0.655 v rebuffer8653/A (BUF_X4)
+     4    9.770    0.006    0.025    0.679 v rebuffer8653/Z (BUF_X4)
+                                             net8653 (net)
+                   0.006    0.000    0.680 v place7123/A (BUF_X4)
+    10   19.637    0.008    0.028    0.708 v place7123/Z (BUF_X4)
+                                             net7123 (net)
+                   0.008    0.001    0.709 v _16811_/A (AOI221_X1)
+     1    1.974    0.043    0.072    0.781 ^ _16811_/ZN (AOI221_X1)
+                                             _04132_ (net)
+                   0.043    0.000    0.781 ^ _16812_/A (AOI21_X1)
+     1    1.731    0.015    0.020    0.801 v _16812_/ZN (AOI21_X1)
+                                             _04133_ (net)
+                   0.015    0.000    0.801 v _16813_/A (OAI21_X1)
+     1    1.794    0.019    0.023    0.824 ^ _16813_/ZN (OAI21_X1)
+                                             _04134_ (net)
+                   0.019    0.000    0.824 ^ _16814_/A2 (NAND2_X1)
+     1    4.630    0.019    0.023    0.847 v _16814_/ZN (NAND2_X1)
+                                             _04135_ (net)
+                   0.019    0.000    0.847 v _16838_/B2 (AOI222_X2)
+     1    2.869    0.046    0.086    0.933 ^ _16838_/ZN (AOI222_X2)
+                                             _00387_ (net)
+                   0.046    0.000    0.933 ^ sa11_sr[3]$_DFF_P_/D (DFF_X1)
+                                     0.933   data arrival time
+
+                   0.000    0.738    0.738   clock clk (rise edge)
+                            0.210    0.948   clock network delay (ideal)
+                            0.000    0.948   clock reconvergence pessimism
+                                     0.948 ^ sa11_sr[3]$_DFF_P_/CK (DFF_X1)
+                           -0.041    0.907   library setup time
+                                     0.907   data required time
+---------------------------------------------------------------------------------
+                                     0.907   data required time
+                                    -0.933   data arrival time
+---------------------------------------------------------------------------------
+                                    -0.027   slack (VIOLATED)
+
+
+Startpoint: sa31_sr[7]$_DFF_P_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: sa23_sr[4]$_DFF_P_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                   0.000    0.000    0.000   clock clk (rise edge)
+                            0.210    0.210   clock network delay (ideal)
+                   0.000    0.000    0.210 ^ sa31_sr[7]$_DFF_P_/CK (DFF_X1)
+     3   15.379    0.036    0.114    0.324 ^ sa31_sr[7]$_DFF_P_/Q (DFF_X1)
+                                             sa30_sub[7] (net)
+                   0.036    0.002    0.326 ^ _13044_/B (XNOR2_X2)
+     4   12.895    0.040    0.055    0.381 ^ _13044_/ZN (XNOR2_X2)
+                                             _10867_ (net)
+                   0.040    0.000    0.381 ^ _13063_/B (XOR2_X2)
+     1    4.327    0.024    0.056    0.437 ^ _13063_/Z (XOR2_X2)
+                                             _10886_ (net)
+                   0.024    0.000    0.437 ^ _13066_/A (XNOR2_X2)
+     1    8.551    0.030    0.047    0.484 ^ _13066_/ZN (XNOR2_X2)
+                                             _10889_ (net)
+                   0.030    0.001    0.485 ^ _13067_/A (MUX2_X2)
+     2   12.738    0.018    0.058    0.543 ^ _13067_/Z (MUX2_X2)
+                                             _10890_ (net)
+                   0.018    0.002    0.545 ^ _13069_/A (XOR2_X2)
+     3   10.042    0.037    0.067    0.612 ^ _13069_/Z (XOR2_X2)
+                                             _10892_ (net)
+                   0.037    0.000    0.612 ^ rebuffer8853/A (BUF_X4)
+     2   10.583    0.010    0.030    0.642 ^ rebuffer8853/Z (BUF_X4)
+                                             net8853 (net)
+                   0.010    0.000    0.642 ^ place7596/A (BUF_X8)
+     5   18.440    0.008    0.023    0.665 ^ place7596/Z (BUF_X8)
+                                             net7596 (net)
+                   0.008    0.001    0.665 ^ _13095_/A2 (NOR2_X2)
+     4    8.471    0.019    0.013    0.678 v _13095_/ZN (NOR2_X2)
+                                             _10918_ (net)
+                   0.019    0.000    0.678 v _16076_/A (AOI21_X2)
+     1    1.776    0.018    0.039    0.717 ^ _16076_/ZN (AOI21_X2)
+                                             _03410_ (net)
+                   0.018    0.000    0.717 ^ _16077_/B1 (OAI222_X1)
+     1    1.083    0.019    0.032    0.749 v _16077_/ZN (OAI222_X1)
+                                             _03411_ (net)
+                   0.019    0.000    0.749 v _16083_/A (MUX2_X1)
+     1    1.204    0.009    0.060    0.810 v _16083_/Z (MUX2_X1)
+                                             _03417_ (net)
+                   0.009    0.000    0.810 v _16094_/A (MUX2_X1)
+     1    2.844    0.011    0.061    0.871 v _16094_/Z (MUX2_X1)
+                                             _03428_ (net)
+                   0.011    0.000    0.871 v _16095_/B (MUX2_X1)
+     1    2.391    0.011    0.061    0.932 v _16095_/Z (MUX2_X1)
+                                             _00373_ (net)
+                   0.011    0.000    0.932 v sa23_sr[4]$_DFF_P_/D (DFF_X1)
+                                     0.932   data arrival time
+
+                   0.000    0.738    0.738   clock clk (rise edge)
+                            0.210    0.948   clock network delay (ideal)
+                            0.000    0.948   clock reconvergence pessimism
+                                     0.948 ^ sa23_sr[4]$_DFF_P_/CK (DFF_X1)
+                           -0.041    0.907   library setup time
+                                     0.907   data required time
+---------------------------------------------------------------------------------
+                                     0.907   data required time
+                                    -0.932   data arrival time
+---------------------------------------------------------------------------------
+                                    -0.025   slack (VIOLATED)
+
+
+Startpoint: sa21_sr[1]$_DFF_P_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: sa10_sr[3]$_DFF_P_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                   0.000    0.000    0.000   clock clk (rise edge)
+                            0.210    0.210   clock network delay (ideal)
+                   0.000    0.000    0.210 ^ sa21_sr[1]$_DFF_P_/CK (DFF_X1)
+     2   14.663    0.035    0.113    0.323 ^ sa21_sr[1]$_DFF_P_/Q (DFF_X1)
+                                             sa21_sr[1] (net)
+                   0.035    0.002    0.325 ^ _12850_/B (XNOR2_X2)
+     2    7.204    0.017    0.029    0.354 v _12850_/ZN (XNOR2_X2)
+                                             _10674_ (net)
+                   0.017    0.000    0.354 v place8059/A (BUF_X4)
+     2   10.014    0.006    0.030    0.384 v place8059/Z (BUF_X4)
+                                             net8059 (net)
+                   0.006    0.000    0.384 v _14863_/B (XOR2_X2)
+     1    4.807    0.014    0.056    0.441 v _14863_/Z (XOR2_X2)
+                                             _02229_ (net)
+                   0.014    0.000    0.441 v _14867_/A (XNOR2_X2)
+     1    1.770    0.010    0.036    0.477 v _14867_/ZN (XNOR2_X2)
+                                             _02233_ (net)
+                   0.010    0.000    0.477 v _14868_/A (MUX2_X2)
+     3   19.418    0.018    0.070    0.548 v _14868_/Z (MUX2_X2)
+                                             _02234_ (net)
+                   0.018    0.003    0.551 v _14869_/A (XNOR2_X2)
+     4   15.510    0.046    0.061    0.613 ^ _14869_/ZN (XNOR2_X2)
+                                             _02235_ (net)
+                   0.046    0.000    0.613 ^ _19532_/A (XNOR2_X1)
+     2    3.872    0.029    0.053    0.666 ^ _19532_/ZN (XNOR2_X1)
+                                             _06771_ (net)
+                   0.029    0.000    0.666 ^ _19597_/B1 (OAI33_X1)
+     1    1.698    0.017    0.028    0.694 v _19597_/ZN (OAI33_X1)
+                                             _06827_ (net)
+                   0.017    0.000    0.694 v _19600_/A (AOI221_X1)
+     1    1.977    0.043    0.076    0.770 ^ _19600_/ZN (AOI221_X1)
+                                             _06829_ (net)
+                   0.043    0.000    0.770 ^ _19628_/A2 (NAND2_X1)
+     1    2.514    0.012    0.022    0.791 v _19628_/ZN (NAND2_X1)
+                                             _06853_ (net)
+                   0.012    0.000    0.791 v _19629_/B2 (AOI221_X1)
+     1    1.901    0.043    0.080    0.871 ^ _19629_/ZN (AOI221_X1)
+                                             _06854_ (net)
+                   0.043    0.000    0.872 ^ _19630_/A3 (NOR3_X1)
+     1    3.086    0.015    0.020    0.892 v _19630_/ZN (NOR3_X1)
+                                             _06855_ (net)
+                   0.015    0.000    0.892 v _19631_/A (AOI21_X2)
+     1    4.478    0.024    0.044    0.936 ^ _19631_/ZN (AOI21_X2)
+                                             _00441_ (net)
+                   0.024    0.000    0.936 ^ sa10_sr[3]$_DFF_P_/D (DFF_X1)
+                                     0.936   data arrival time
+
+                   0.000    0.738    0.738   clock clk (rise edge)
+                            0.210    0.948   clock network delay (ideal)
+                            0.000    0.948   clock reconvergence pessimism
+                                     0.948 ^ sa10_sr[3]$_DFF_P_/CK (DFF_X1)
+                           -0.036    0.912   library setup time
+                                     0.912   data required time
+---------------------------------------------------------------------------------
+                                     0.912   data required time
+                                    -0.936   data arrival time
+---------------------------------------------------------------------------------
+                                    -0.024   slack (VIOLATED)
+
+
+Startpoint: sa32_sr[2]$_DFF_P_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: sa20_sr[4]$_DFF_P_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                   0.000    0.000    0.000   clock clk (rise edge)
+                            0.210    0.210   clock network delay (ideal)
+                   0.000    0.000    0.210 ^ sa32_sr[2]$_DFF_P_/CK (DFF_X1)
+     1    3.161    0.008    0.081    0.291 v sa32_sr[2]$_DFF_P_/Q (DFF_X1)
+                                             sa31_sub[2] (net)
+                   0.008    0.000    0.291 v rebuffer8314/A (BUF_X4)
+     4   19.515    0.008    0.028    0.319 v rebuffer8314/Z (BUF_X4)
+                                             net8314 (net)
+                   0.009    0.004    0.323 v _11684_/A (XNOR2_X2)
+     1    4.741    0.016    0.037    0.361 v _11684_/ZN (XNOR2_X2)
+                                             _09521_ (net)
+                   0.016    0.000    0.361 v _11686_/B (XNOR2_X2)
+     2    6.623    0.013    0.044    0.404 v _11686_/ZN (XNOR2_X2)
+                                             _09523_ (net)
+                   0.013    0.000    0.404 v _14136_/A (XNOR2_X2)
+     1    2.654    0.011    0.037    0.442 v _14136_/ZN (XNOR2_X2)
+                                             _01535_ (net)
+                   0.011    0.000    0.442 v _14137_/A (MUX2_X2)
+     2   12.495    0.015    0.065    0.507 v _14137_/Z (MUX2_X2)
+                                             _01536_ (net)
+                   0.015    0.002    0.509 v rebuffer8823/A (BUF_X4)
+     1    4.014    0.005    0.027    0.535 v rebuffer8823/Z (BUF_X4)
+                                             net8823 (net)
+                   0.005    0.000    0.535 v _14138_/A (XNOR2_X2)
+     3    6.333    0.020    0.037    0.572 v _14138_/ZN (XNOR2_X2)
+                                             _01537_ (net)
+                   0.020    0.000    0.572 v rebuffer8826/A (BUF_X4)
+     3    8.770    0.006    0.031    0.603 v rebuffer8826/Z (BUF_X4)
+                                             net8826 (net)
+                   0.006    0.001    0.604 v rebuffer8819/A (BUF_X4)
+     5   14.664    0.007    0.026    0.630 v rebuffer8819/Z (BUF_X4)
+                                             net8819 (net)
+                   0.007    0.001    0.631 v place7321/A (BUF_X1)
+     6   12.637    0.016    0.042    0.673 v place7321/Z (BUF_X1)
+                                             net7321 (net)
+                   0.016    0.000    0.673 v _14209_/A2 (NAND2_X1)
+     2    4.862    0.016    0.028    0.701 ^ _14209_/ZN (NAND2_X1)
+                                             _01608_ (net)
+                   0.016    0.000    0.701 ^ _18460_/C2 (OAI221_X1)
+     1    1.802    0.017    0.029    0.730 v _18460_/ZN (OAI221_X1)
+                                             _05751_ (net)
+                   0.017    0.000    0.730 v _18461_/B1 (AOI22_X1)
+     1    3.174    0.031    0.052    0.782 ^ _18461_/ZN (AOI22_X1)
+                                             _05752_ (net)
+                   0.031    0.000    0.782 ^ _18463_/A (OAI221_X1)
+     1    1.069    0.017    0.035    0.817 v _18463_/ZN (OAI221_X1)
+                                             _05753_ (net)
+                   0.017    0.000    0.817 v _18475_/A (MUX2_X1)
+     1    1.592    0.010    0.061    0.878 v _18475_/Z (MUX2_X1)
+                                             _05766_ (net)
+                   0.010    0.000    0.878 v _18500_/A (MUX2_X2)
+     1    1.371    0.009    0.053    0.931 v _18500_/Z (MUX2_X2)
+                                             _00419_ (net)
+                   0.009    0.000    0.931 v sa20_sr[4]$_DFF_P_/D (DFF_X1)
+                                     0.931   data arrival time
+
+                   0.000    0.738    0.738   clock clk (rise edge)
+                            0.210    0.948   clock network delay (ideal)
+                            0.000    0.948   clock reconvergence pessimism
+                                     0.948 ^ sa20_sr[4]$_DFF_P_/CK (DFF_X1)
+                           -0.040    0.908   library setup time
+                                     0.908   data required time
+---------------------------------------------------------------------------------
+                                     0.908   data required time
+                                    -0.931   data arrival time
+---------------------------------------------------------------------------------
+                                    -0.023   slack (VIOLATED)
+
+
+Startpoint: sa12_sr[2]$_DFF_P_ (rising edge-triggered flip-flop clocked by clk)
+Endpoint: sa33_sr[3]$_DFF_P_ (rising edge-triggered flip-flop clocked by clk)
+Path Group: clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                   0.000    0.000    0.000   clock clk (rise edge)
+                            0.210    0.210   clock network delay (ideal)
+                   0.000    0.000    0.210 ^ sa12_sr[2]$_DFF_P_/CK (DFF_X1)
+     1    3.133    0.008    0.081    0.291 v sa12_sr[2]$_DFF_P_/Q (DFF_X1)
+                                             sa12_sr[2] (net)
+                   0.008    0.000    0.291 v rebuffer8432/A (BUF_X4)
+     2   18.803    0.008    0.027    0.319 v rebuffer8432/Z (BUF_X4)
+                                             net8432 (net)
+                   0.009    0.005    0.323 v _16347_/B (XNOR2_X2)
+     2    7.960    0.013    0.042    0.365 v _16347_/ZN (XNOR2_X2)
+                                             _03676_ (net)
+                   0.013    0.000    0.365 v _11699_/B (XNOR2_X2)
+     1    4.051    0.014    0.040    0.405 v _11699_/ZN (XNOR2_X2)
+                                             _09536_ (net)
+                   0.014    0.000    0.405 v _11700_/A (XNOR2_X2)
+     1   11.923    0.017    0.047    0.451 v _11700_/ZN (XNOR2_X2)
+                                             _09537_ (net)
+                   0.017    0.002    0.454 v _11701_/A (MUX2_X1)
+     2    6.067    0.014    0.071    0.525 v _11701_/Z (MUX2_X1)
+                                             _09538_ (net)
+                   0.014    0.000    0.525 v rebuffer8912/A (BUF_X2)
+     1    4.007    0.006    0.029    0.554 v rebuffer8912/Z (BUF_X2)
+                                             net8912 (net)
+                   0.006    0.000    0.554 v _11702_/A (XNOR2_X2)
+     6   18.009    0.051    0.063    0.617 ^ _11702_/ZN (XNOR2_X2)
+                                             _09539_ (net)
+                   0.051    0.001    0.618 ^ place7942/A (BUF_X4)
+    11   24.303    0.016    0.039    0.657 ^ place7942/Z (BUF_X4)
+                                             net7942 (net)
+                   0.017    0.001    0.658 ^ _11772_/A2 (NOR2_X1)
+     4    8.404    0.013    0.022    0.680 v _11772_/ZN (NOR2_X1)
+                                             _09609_ (net)
+                   0.013    0.000    0.680 v _14662_/B2 (OAI21_X1)
+     1    1.992    0.019    0.035    0.715 ^ _14662_/ZN (OAI21_X1)
+                                             _02035_ (net)
+                   0.019    0.000    0.715 ^ _14663_/A2 (NAND2_X1)
+     1    3.369    0.011    0.020    0.735 v _14663_/ZN (NAND2_X1)
+                                             _02036_ (net)
+                   0.011    0.000    0.735 v _14665_/A (AOI221_X2)
+     1    5.154    0.048    0.079    0.814 ^ _14665_/ZN (AOI221_X2)
+                                             _02039_ (net)
+                   0.048    0.000    0.814 ^ _14667_/A2 (NOR3_X2)
+     1    3.385    0.013    0.016    0.830 v _14667_/ZN (NOR3_X2)
+                                             _02041_ (net)
+                   0.013    0.000    0.830 v _14698_/A (AOI221_X2)
+     1    2.298    0.038    0.068    0.898 ^ _14698_/ZN (AOI221_X2)
+                                             _00346_ (net)
+                   0.038    0.000    0.898 ^ place5805/A (BUF_X2)
+     1   10.449    0.015    0.036    0.934 ^ place5805/Z (BUF_X2)
+                                             net5805 (net)
+                   0.015    0.002    0.936 ^ sa33_sr[3]$_DFF_P_/D (DFF_X1)
+                                     0.936   data arrival time
+
+                   0.000    0.738    0.738   clock clk (rise edge)
+                            0.210    0.948   clock network delay (ideal)
+                            0.000    0.948   clock reconvergence pessimism
+                                     0.948 ^ sa33_sr[3]$_DFF_P_/CK (DFF_X1)
+                           -0.033    0.915   library setup time
+                                     0.915   data required time
+---------------------------------------------------------------------------------
+                                     0.915   data required time
+                                    -0.936   data arrival time
+---------------------------------------------------------------------------------
+                                    -0.021   slack (VIOLATED)
+
+
+Startpoint: text_out[101]$_DFF_P_
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: text_out[101] (output port clocked by vclk_clk)
+Path Group: vclk_clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                   0.000    0.000    0.000   clock clk (rise edge)
+                            0.210    0.210   clock network delay (ideal)
+                   0.000    0.000    0.210 ^ text_out[101]$_DFF_P_/CK (DFF_X1)
+     1    8.276    0.021    0.099    0.309 ^ text_out[101]$_DFF_P_/Q (DFF_X1)
+                                             net262 (net)
+                   0.021    0.001    0.310 ^ output262/A (BUF_X1)
+     1    1.253    0.006    0.025    0.335 ^ output262/Z (BUF_X1)
+                                             text_out[101] (net)
+                   0.006    0.000    0.335 ^ text_out[101] (out)
+                                     0.335   data arrival time
+
+                   0.000    0.738    0.738   clock vclk_clk (rise edge)
+                            0.210    0.948   clock network delay (ideal)
+                            0.000    0.948   clock reconvergence pessimism
+                           -0.164    0.784   output external delay
+                                     0.784   data required time
+---------------------------------------------------------------------------------
+                                     0.784   data required time
+                                    -0.335   data arrival time
+---------------------------------------------------------------------------------
+                                     0.449   slack (MET)
+
+
+Startpoint: text_out[105]$_DFF_P_
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: text_out[105] (output port clocked by vclk_clk)
+Path Group: vclk_clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                   0.000    0.000    0.000   clock clk (rise edge)
+                            0.210    0.210   clock network delay (ideal)
+                   0.000    0.000    0.210 ^ text_out[105]$_DFF_P_/CK (DFF_X1)
+     1    7.976    0.020    0.098    0.308 ^ text_out[105]$_DFF_P_/Q (DFF_X1)
+                                             net266 (net)
+                   0.020    0.001    0.309 ^ output266/A (BUF_X1)
+     1    1.312    0.007    0.025    0.334 ^ output266/Z (BUF_X1)
+                                             text_out[105] (net)
+                   0.007    0.000    0.334 ^ text_out[105] (out)
+                                     0.334   data arrival time
+
+                   0.000    0.738    0.738   clock vclk_clk (rise edge)
+                            0.210    0.948   clock network delay (ideal)
+                            0.000    0.948   clock reconvergence pessimism
+                           -0.164    0.784   output external delay
+                                     0.784   data required time
+---------------------------------------------------------------------------------
+                                     0.784   data required time
+                                    -0.334   data arrival time
+---------------------------------------------------------------------------------
+                                     0.450   slack (MET)
+
+
+Startpoint: text_out[45]$_DFF_P_
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: text_out[45] (output port clocked by vclk_clk)
+Path Group: vclk_clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                   0.000    0.000    0.000   clock clk (rise edge)
+                            0.210    0.210   clock network delay (ideal)
+                   0.000    0.000    0.210 ^ text_out[45]$_DFF_P_/CK (DFF_X1)
+     1    7.202    0.019    0.097    0.307 ^ text_out[45]$_DFF_P_/Q (DFF_X1)
+                                             net327 (net)
+                   0.019    0.001    0.307 ^ output327/A (BUF_X1)
+     1    1.412    0.007    0.025    0.332 ^ output327/Z (BUF_X1)
+                                             text_out[45] (net)
+                   0.007    0.000    0.332 ^ text_out[45] (out)
+                                     0.332   data arrival time
+
+                   0.000    0.738    0.738   clock vclk_clk (rise edge)
+                            0.210    0.948   clock network delay (ideal)
+                            0.000    0.948   clock reconvergence pessimism
+                           -0.164    0.784   output external delay
+                                     0.784   data required time
+---------------------------------------------------------------------------------
+                                     0.784   data required time
+                                    -0.332   data arrival time
+---------------------------------------------------------------------------------
+                                     0.452   slack (MET)
+
+
+Startpoint: text_out[43]$_DFF_P_
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: text_out[43] (output port clocked by vclk_clk)
+Path Group: vclk_clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                   0.000    0.000    0.000   clock clk (rise edge)
+                            0.210    0.210   clock network delay (ideal)
+                   0.000    0.000    0.210 ^ text_out[43]$_DFF_P_/CK (DFF_X1)
+     1    6.538    0.018    0.095    0.305 ^ text_out[43]$_DFF_P_/Q (DFF_X1)
+                                             net325 (net)
+                   0.018    0.001    0.306 ^ output325/A (BUF_X1)
+     1    1.644    0.007    0.025    0.331 ^ output325/Z (BUF_X1)
+                                             text_out[43] (net)
+                   0.007    0.000    0.331 ^ text_out[43] (out)
+                                     0.331   data arrival time
+
+                   0.000    0.738    0.738   clock vclk_clk (rise edge)
+                            0.210    0.948   clock network delay (ideal)
+                            0.000    0.948   clock reconvergence pessimism
+                           -0.164    0.784   output external delay
+                                     0.784   data required time
+---------------------------------------------------------------------------------
+                                     0.784   data required time
+                                    -0.331   data arrival time
+---------------------------------------------------------------------------------
+                                     0.453   slack (MET)
+
+
+Startpoint: text_out[22]$_DFF_P_
+            (rising edge-triggered flip-flop clocked by clk)
+Endpoint: text_out[22] (output port clocked by vclk_clk)
+Path Group: vclk_clk
+Path Type: max
+
+Fanout      Cap     Slew    Delay     Time   Description
+---------------------------------------------------------------------------------
+                   0.000    0.000    0.000   clock clk (rise edge)
+                            0.210    0.210   clock network delay (ideal)
+                   0.000    0.000    0.210 ^ text_out[22]$_DFF_P_/CK (DFF_X1)
+     1    6.345    0.017    0.095    0.305 ^ text_out[22]$_DFF_P_/Q (DFF_X1)
+                                             net302 (net)
+                   0.017    0.001    0.305 ^ output302/A (BUF_X1)
+     1    1.659    0.007    0.025    0.330 ^ output302/Z (BUF_X1)
+                                             text_out[22] (net)
+                   0.007    0.000    0.330 ^ text_out[22] (out)
+                                     0.330   data arrival time
+
+                   0.000    0.738    0.738   clock vclk_clk (rise edge)
+                            0.210    0.948   clock network delay (ideal)
+                            0.000    0.948   clock reconvergence pessimism
+                           -0.164    0.784   output external delay
+                                     0.784   data required time
+---------------------------------------------------------------------------------
+                                     0.784   data required time
+                                    -0.330   data arrival time
+---------------------------------------------------------------------------------
+                                     0.454   slack (MET)
+
+

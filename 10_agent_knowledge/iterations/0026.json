@@ -1,0 +1,143 @@
+{
+  "iteration": 26,
+  "tag": "0026_sizing",
+  "status": "rejected",
+  "cluster": "sizing",
+  "title": "Multi-output, multi-endpoint commutative pin assignment by measured chain coordinate descent as a post-shielding ILS move",
+  "hypothesis": "JPEG and AES WNS is set by FA_X1/HA_X1/XOR chains that have no faster master, and today the only pin-assignment decision is the stock greedy per-path swap of the single critical input onto the fastest arc of the current output. That ignores FA's second output (S vs CO), the other violating endpoints through the cell, and the chain coupling between stages. After the champion's recovery, reclamation and shielding, enumerate all permutations of each equivalent-pin class (at most 6) for leaf data-path cells within 3 ps of WNS. Score each by measured worst slack over all endpoints reachable from any output of the cell, then TNS. Sweep chains in order until no change (at most 3 sweeps), under the ratcheting WNS floor and the +50 ps endpoint guard. This changes no topology, load or stage count, unlike iteration 25's extra buffers, so it can shorten the worst path without collateral damage, and freed side slack lets the final champion recovery make more upsizes.",
+  "planned_files": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh",
+    "src/SwapPinsEquivalence.cc",
+    "src/SwapPinsEquivalence.hh",
+    "src/move/SwapPinsCandidate.cc"
+  ],
+  "evidence_iterations": [
+    19,
+    20,
+    23,
+    24,
+    25
+  ],
+  "files_changed": [
+    "src/move/SwapPinsGenerator.cc",
+    "src/move/SwapPinsGenerator.hh",
+    "src/move/SwapPinsCandidate.cc",
+    "src/move/SwapPinsCandidate.hh",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 648,
+    "lines_deleted": 48
+  },
+  "accepted": false,
+  "score_vs_champion": -0.002193278583575061,
+  "score_vs_baseline": 0.0024665170970746115,
+  "reasons": [
+    "nangate45/aes: WNS worse than reference by 0.59% of the period (limit 0.50%)",
+    "nangate45/ibex: WNS worse than reference by 0.55% of the period (limit 0.50%)",
+    "nangate45/aes: regresses -0.00415 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise",
+    "score -0.00219 below required gain +0.00030"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": -0.0003708734042131746,
+      "d_wns_frac_period": -5.358676617076933e-05,
+      "wns_cand": -0.021853630634784463,
+      "wns_ref": -0.021833535597470425,
+      "tns_cand": -0.3678402964117924,
+      "tns_ref": -0.33783765630136514,
+      "d_wns_ns": -2.00950373140385e-05,
+      "d_tns_ns": -0.030002640110427248,
+      "d_wns_pct_period": -0.005358676617076933,
+      "d_tns_pct": -8.880786244758829,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 848.5400160296308,
+      "area_ref": 835.7720071572317,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": -0.004146002532705595,
+      "d_wns_frac_period": -0.005933675880592248,
+      "wns_cand": -0.02653233263748253,
+      "wns_ref": -0.02215327983760545,
+      "tns_cand": -0.9190676257957663,
+      "tns_ref": -0.9423099234290261,
+      "d_wns_ns": -0.004379052799877079,
+      "d_tns_ns": 0.0232422976332598,
+      "d_wns_pct_period": -0.5933675880592247,
+      "d_tns_pct": 2.4665237047151174,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 20781.250498203008,
+      "area_ref": 20591.32597764801,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": -0.003773869915809416,
+      "d_wns_frac_period": -0.005494482689890497,
+      "wns_cand": -0.06604494915678004,
+      "wns_ref": -0.055165873430796854,
+      "tns_cand": -21.946310279144495,
+      "tns_ref": -24.6006404432721,
+      "d_wns_ns": -0.010879075725983185,
+      "d_tns_ns": 2.654330164127604,
+      "d_wns_pct_period": -0.5494482689890497,
+      "d_tns_pct": 10.789679115258654,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 28851.157907183733,
+      "area_ref": 28709.37976240384,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": -0.00048236848157205773,
+      "d_wns_frac_period": -0.0006755707295908464,
+      "wns_cand": -0.08597800492694788,
+      "wns_ref": -0.08530243419735703,
+      "tns_cand": -30.419237767479103,
+      "tns_ref": -30.155526929070845,
+      "d_wns_ns": -0.0006755707295908464,
+      "d_tns_ns": -0.26371083840825804,
+      "d_wns_pct_period": -0.06755707295908464,
+      "d_tns_pct": -0.8745025050583108,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 90260.18688018667,
+      "area_ref": 90308.33325596177,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 23,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0026_sizing",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0026_sizing",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0026_sizing/feedback.md",
+  "evaluator": {},
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "claude"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0026",
+  "seconds": 929,
+  "when": "2026-12-01T14:21:35Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}
