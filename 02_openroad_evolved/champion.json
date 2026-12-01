@@ -2,7 +2,7 @@
   "source": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0023_buffering/rsz",
   "iteration": 23,
   "score_vs_baseline": 0.0039916092735875625,
-  "aggregate_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0023_buffering/aggregate.json",
+  "aggregate_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/champion_0023_rebase_2026-12-01/aggregate.json",
   "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0023_buffering",
   "hypothesis": "JPEG and AES WNS are limited by FA_X1/HA_X1/XOR stages with fanout 7-34 that sizing cannot speed up, and the champion can only downsize their side loads. Add a post-champion ILS move that splits a violating net's sinks into a critical group and a tolerant group (relative slack margin), and drives the tolerant group from a new buffer chosen best-of-3 by strength, placed at the tolerant centroid. Each alternative is evaluated on a restored journal checkpoint with real STA and committed only if WNS",
   "updated": "2026-11-29T22:28:55Z",
@@ -12,6 +12,14 @@
       "by": "operator (Claude Code session)",
       "file": "src/policy/SetupLegacyPolicy.cc",
       "what": "collectReclaimCandidates: skip non-leaf (hierarchical module) instances before isLogicStdCell; segfault on hierarchical ASAP7 ibex. Flat Tier A results bit-identical."
+    }
+  ],
+  "rebase_history": [
+    {
+      "from": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0023_buffering/aggregate.json",
+      "to": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/champion_0023_rebase_2026-12-01/aggregate.json",
+      "repair_args": "-setup -repair_tns 100 -phases \"LEGACY PARALLEL_EVAL\" -effort high",
+      "when": "2026-12-01T14:44:19Z"
     }
   ]
 }

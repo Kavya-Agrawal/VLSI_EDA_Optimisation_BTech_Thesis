@@ -1,0 +1,113 @@
+EVO_METRICS pre -0.02495898003363754 -0.7322117563961893 0.08650024691360766 0.0 inst=702 area=805.980004958684 buf=155 drv=0/0/0
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+EVO_PATHS wrote 38 paths to /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/champion_0023_rebase_2026-12-01/runs/nangate45__gcd/stressed_r0/paths_pre.json
+EVO_REPAIR_CMD repair_timing -setup -repair_tns 100 -phases "LEGACY PARALLEL_EVAL" -effort high
+[INFO RSZ-0100] Repair move sequence: UnbufferMove SizeUpMove SwapPinsMove BufferMove CloneMove SplitLoadMove 
+[INFO RSZ-0094] Found 42 endpoints with setup violations.
+[INFO RSZ-0099] Repairing 42 out of 42 (100.00%) violating endpoints...
+[INFO RSZ-0221] Using custom phase sequence: LEGACY PARALLEL_EVAL
+   Iter   | Removed | Resized | Inserted | Cloned |  Pin  |   Area   |    WNS   |    TNS     |  Viol  |  Worst
+          | Buffers |  Gates  | Buffers  |  Gates | Swaps |          |          |            | Endpts | Endpoint
+------------------------------------------------------------------------------------------------------------------------------
+       0* |       0 |       0 |        0 |      0 |     0 |    +0.0% |   -0.025 |       -0.7 |     42 | dpath.a_reg.out\[13\]$_DFFE_PP_/D
+     644* |       0 |      24 |        1 |      0 |     1 |    +2.0% |   -0.022 |       -0.4 |     42 | dpath.a_reg.out\[4\]$_DFFE_PP_/D
+RSZ_EVOLVE shield_drivers_ranked fired=40
+RSZ_EVOLVE shield_alternatives_tried fired=21
+RSZ_EVOLVE shield_rejected_wns fired=21
+RSZ_EVOLVE shield_rejected_endpoint fired=0
+RSZ_EVOLVE shield_rejected_tns fired=0
+RSZ_EVOLVE shield_buffers_applied fired=0
+RSZ_EVOLVE bottleneck_kept_first_pass fired=17
+RSZ_EVOLVE reclaim_cycles fired=2
+RSZ_EVOLVE reclaim_cells_ranked fired=10
+RSZ_EVOLVE reclaim_batches_tried fired=2
+RSZ_EVOLVE reclaim_batches_rejected fired=0
+RSZ_EVOLVE reclaim_cells_committed_applied fired=10
+RSZ_EVOLVE bottleneck_rounds fired=11
+RSZ_EVOLVE bottleneck_drivers_ranked fired=1773
+RSZ_EVOLVE bottleneck_trials fired=713
+RSZ_EVOLVE bottleneck_kept fired=23
+RSZ_EVOLVE bottleneck_rejected_wns fired=74
+RSZ_EVOLVE bottleneck_rejected_tns fired=89
+[WARNING RSZ-2024] Experimental repair setup policy 'SetupParallelEvalPolicy' selected. Do not use this for production.
+       0+ |       0 |      41 |        4 |      0 |     4 |    +3.6% |   -0.021 |       -0.3 |     25 | dpath.a_reg.out\[4\]$_DFFE_PP_/D
+    final |       1 |      63 |        4 |      0 |     6 |    +4.8% |   -0.019 |       -0.3 |     20 | dpath.a_reg.out\[4\]$_DFFE_PP_/D
+------------------------------------------------------------------------------------------------------------------------------
+[INFO RSZ-0059] Removed 1 buffers.
+[INFO RSZ-0040] Inserted 4 buffers.
+[INFO RSZ-0051] Resized 63 instances: 61 up, 0 up match, 2 down, 0 VT
+[INFO RSZ-0043] Swapped pins on 6 instances.
+[WARNING RSZ-0062] Unable to repair all setup violations.
+[INFO RSZ-0505] Runtime: 9.29s
+[INFO DPL-0006] Core area: 1076.77 um^2
+[INFO DPL-0007] Movable instances area: 832.05 um^2
+[INFO DPL-0008] Fixed instances area within core: 12.24 um^2
+[INFO DPL-0009] Utilization: 78.4%
+[INFO DPL-0005] Diamond search max displacement: +/- 500 sites horizontally, +/- 100 rows vertically.
+[INFO DPL-1102] Legalizing using negotiation legalizer.
+[INFO DPL-1103] Negotiation base search window: +/-20 sites horizontally, +/-5 rows vertically 
+	Automatic search window extension enabled.
+	Search window extendable up to the max displacement cap of +/-500 sites, +/-100 rows near walls.
+[INFO DPL-1104] NegotiationLegalizer DRC penalty: 5.
+[INFO DPL-0392] Negotiation cell height distribution (1 unique row-count(s)):
+[INFO DPL-0393]   height 1 row(s): 705 cells
+          |      Total |  Illegal |  Illegal
+Iteration | Violations |    Cells |    Sites
+---------------------------------------------
+        0 |        219 |        63 |       156
+        1 |         96 |        26 |        70
+        2 |         69 |        15 |        54
+        3 |         53 |        11 |        42
+        4 |          0 |         0 |         0
+Negotiation phase 1 converged at iteration 4.
+[INFO DPL-0500] Runtime: 0.02s
+Detailed Placement Analysis
+---------------------------------
+legalizer            negotiation
+total moves                 621
+total displacement        309.4 u
+average displacement        0.4 u
+max displacement            7.7 u
+original HPWL            3382.5 u
+legalized HPWL           3619.7 u
+delta HPWL                    7 %
+
+EVO_PLACEMENT_VIOLATIONS 0
+EVO_METRICS post -0.02019920399227329 -0.3006635026049719 0.087038809179191 0.0 inst=705 area=844.2839760647303 buf=158 drv=0/0/0
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+[WARNING STA-0101] object 'NULL' not found.
+EVO_PATHS wrote 38 paths to /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/champion_0023_rebase_2026-12-01/runs/nangate45__gcd/stressed_r0/paths_post.json
+EVO_DONE wns_pre=-0.02495898003363754 wns_post=-0.02019920399227329 tns_pre=-0.7322117563961893 tns_post=-0.3006635026049719 repair_ms=9319

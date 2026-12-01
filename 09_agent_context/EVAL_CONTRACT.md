@@ -12,7 +12,7 @@ layer RC, dont_use list. Ideal clocks (pre-CTS).
 read_liberty ...; read_db placed.odb; read_sdc stressed.sdc; source setRC.tcl; set_dont_use ...
 estimate_parasitics -placement
 <pre metrics + worst paths>
-repair_timing -setup -repair_tns 100 -verbose
+repair_timing -setup -repair_tns 100 -phases "LEGACY PARALLEL_EVAL" -effort high
 detailed_placement ; check_placement
 estimate_parasitics -placement
 <post metrics + worst paths + report_checks + DRV report>

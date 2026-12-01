@@ -3,8 +3,8 @@
   "variant": "stressed",
   "replicate": 0,
   "ok": true,
-  "seconds": 87.1,
+  "seconds": 110.3,
   "error": "",
   "binary": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/build/bin/openroad_champion_0023",
-  "repair_args": "-setup -repair_tns 100 -verbose"
+  "repair_args": "-setup -repair_tns 100 -phases \"LEGACY PARALLEL_EVAL\" -effort high"
 }

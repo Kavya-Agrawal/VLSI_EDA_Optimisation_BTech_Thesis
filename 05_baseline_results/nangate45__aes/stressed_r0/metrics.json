@@ -1,8 +1,8 @@
 {
   "clock_period_ns": 0.738,
   "endpoints": 1248,
-  "repair_args": "-setup -repair_tns 100 -verbose",
-  "repair_ms": 28342,
+  "repair_args": "-setup -repair_tns 100 -phases \"LEGACY PARALLEL_EVAL\" -effort high",
+  "repair_ms": 97787,
   "placement_violations": 0,
   "pre": {
     "wns_setup": -0.07898321109592449,
@@ -21,27 +21,27 @@
     "drv_fanout": 0
   },
   "post": {
-    "wns_setup": -0.02584094122934333,
-    "tns_setup": -1.140958693152,
+    "wns_setup": -0.02654365691265398,
+    "tns_setup": -0.8518589963428143,
     "wns_hold": 0.10201455247075145,
     "tns_hold": 0.0,
-    "setup_violations": 124,
+    "setup_violations": 106,
     "hold_violations": 0,
-    "instances": 15334,
-    "pins": 52524,
-    "area_um2": 20554.617563561806,
-    "util": 0.3894023382381948,
-    "buffers": 3346,
+    "instances": 15366,
+    "pins": 52588,
+    "area_um2": 21174.93025366457,
+    "util": 0.4011540012093684,
+    "buffers": 3378,
     "drv_slew": 0,
     "drv_cap": 0,
     "drv_fanout": 0
   },
   "evolve_counters": {},
   "repair_stats": {
-    "buffers_removed": 7,
-    "buffers_inserted": 481,
-    "resized": 1388,
-    "pins_swapped": 132,
+    "buffers_removed": 11,
+    "buffers_inserted": 517,
+    "resized": 2103,
+    "pins_swapped": 133,
     "cloned": 70
   }
 }
