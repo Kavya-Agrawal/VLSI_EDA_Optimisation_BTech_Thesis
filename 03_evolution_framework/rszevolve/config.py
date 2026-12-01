@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
 
@@ -184,6 +184,20 @@ class Knobs:
             for key, val in json.loads(p.read_text()).items():
                 if hasattr(k, key) and not key.startswith("_"):
                     setattr(k, key, val)
+        # Per-run environment overrides: RSZ_CODER_MODEL=opus, RSZ_MIN_SCORE_GAIN=0.0005, ...
+        for f in fields(cls):
+            env = os.environ.get("RSZ_" + f.name.upper())
+            if env is None:
+                continue
+            cur = getattr(k, f.name)
+            if isinstance(cur, bool):
+                setattr(k, f.name, env.lower() in ("1", "true", "yes"))
+            elif isinstance(cur, int):
+                setattr(k, f.name, int(env))
+            elif isinstance(cur, float):
+                setattr(k, f.name, float(env))
+            elif isinstance(cur, str):
+                setattr(k, f.name, env)
         for key, val in (overrides or {}).items():
             if val is not None and hasattr(k, key):
                 setattr(k, key, val)

@@ -1,0 +1,15 @@
+[
+  "tests/test_core.py::test_agent_falls_back_only_for_availability",
+  "tests/test_core.py::test_budget_stops",
+  "tests/test_core.py::test_candidate_copy_preserves_dangling_symlinks",
+  "tests/test_core.py::test_candidate_diff_handles_dangling_symlinks",
+  "tests/test_core.py::test_codex_jsonl_is_normalized",
+  "tests/test_core.py::test_empty_agent_result_falls_back",
+  "tests/test_core.py::test_expired_oauth_is_an_availability_failure",
+  "tests/test_core.py::test_extract_json_block",
+  "tests/test_core.py::test_parse_compiler_errors",
+  "tests/test_core.py::test_path_classify_and_diff",
+  "tests/test_core.py::test_required_agent_error_stops_iteration",
+  "tests/test_core.py::test_score_guards",
+  "tests/test_core.py::test_score_rejects_no_gain_and_accepts_gain"
+]
