@@ -1,33 +1,121 @@
 {
   "_comment": "Benchmark suite for the paper study. role=train: seen by the evolution loop (Tier A). role=test: never used by the loop or shown to agents. All designs are stock OpenROAD-flow-scripts designs.",
   "designs": [
-    {"key": "nangate45/gcd",          "role": "train"},
-    {"key": "nangate45/aes",          "role": "train"},
-    {"key": "nangate45/ibex",         "role": "train"},
-    {"key": "nangate45/jpeg",         "role": "train"},
-    {"key": "nangate45/dynamic_node", "role": "test"},
-    {"key": "nangate45/tinyRocket",   "role": "test"},
-    {"key": "nangate45/picorv32",     "role": "test"},
-    {"key": "asap7/gcd",              "role": "test"},
-    {"key": "asap7/aes",              "role": "test"},
-    {"key": "asap7/ibex",             "role": "test"},
-    {"key": "asap7/jpeg",             "role": "test"},
-    {"key": "asap7/riscv32i",         "role": "test"},
-    {"key": "asap7/ethmac",           "role": "test"},
-    {"key": "asap7/uart",             "role": "test"},
-    {"key": "sky130hd/gcd",           "role": "test"},
-    {"key": "sky130hd/aes",           "role": "test"},
-    {"key": "sky130hd/ibex",          "role": "test"},
-    {"key": "sky130hd/jpeg",          "role": "test"},
-    {"key": "sky130hd/riscv32i",      "role": "test"}
+    {
+      "key": "nangate45/gcd",
+      "role": "train"
+    },
+    {
+      "key": "nangate45/aes",
+      "role": "train"
+    },
+    {
+      "key": "nangate45/ibex",
+      "role": "train"
+    },
+    {
+      "key": "nangate45/jpeg",
+      "role": "train"
+    },
+    {
+      "key": "nangate45/dynamic_node",
+      "role": "test"
+    },
+    {
+      "key": "nangate45/tinyRocket",
+      "role": "test"
+    },
+    {
+      "key": "nangate45/picorv32",
+      "role": "test"
+    },
+    {
+      "key": "asap7/gcd",
+      "role": "test"
+    },
+    {
+      "key": "asap7/aes",
+      "role": "test"
+    },
+    {
+      "key": "asap7/ibex",
+      "role": "test"
+    },
+    {
+      "key": "asap7/jpeg",
+      "role": "test"
+    },
+    {
+      "key": "asap7/riscv32i",
+      "role": "test"
+    },
+    {
+      "key": "asap7/ethmac",
+      "role": "test"
+    },
+    {
+      "key": "asap7/uart",
+      "role": "test"
+    },
+    {
+      "key": "sky130hd/gcd",
+      "role": "test"
+    },
+    {
+      "key": "sky130hd/aes",
+      "role": "test"
+    },
+    {
+      "key": "sky130hd/ibex",
+      "role": "test"
+    },
+    {
+      "key": "sky130hd/jpeg",
+      "role": "test"
+    },
+    {
+      "key": "sky130hd/riscv32i",
+      "role": "test"
+    }
   ],
-  "variants": ["nominal", "stressed"],
+  "variants": [
+    "nominal",
+    "stressed"
+  ],
   "configs": {
-    "stock_default":  {"binary": "stock",    "args": "-setup -repair_tns 100"},
-    "stock_orfs":     {"binary": "stock",    "args": "@orfs"},
-    "stock_parallel": {"binary": "stock",    "args": "-setup -repair_tns 100 -phases PARALLEL_EVAL -effort high"},
-    "champion":       {"binary": "champion", "args": "-setup -repair_tns 100"},
-    "champion_orfs":  {"binary": "champion", "args": "@orfs"}
+    "stock_default": {
+      "binary": "stock",
+      "args": "-setup -repair_tns 100"
+    },
+    "stock_orfs": {
+      "binary": "stock",
+      "args": "@orfs"
+    },
+    "stock_parallel": {
+      "binary": "stock",
+      "args": "-setup -repair_tns 100 -phases PARALLEL_EVAL -effort high"
+    },
+    "champion": {
+      "binary": "champion",
+      "args": "-setup -repair_tns 100"
+    },
+    "champion_orfs": {
+      "binary": "champion",
+      "args": "@orfs"
+    },
+    "stock_legacy_pe": {
+      "binary": "stock",
+      "args": "-setup -repair_tns 100 -phases \"LEGACY PARALLEL_EVAL\" -effort high"
+    },
+    "champion_legacy_pe": {
+      "binary": "champion",
+      "args": "-setup -repair_tns 100 -phases \"LEGACY PARALLEL_EVAL\" -effort high"
+    }
   },
-  "stock_configs_for_oracle": ["stock_default", "stock_orfs", "stock_parallel"]
+  "stock_configs_for_oracle": [
+    "stock_default",
+    "stock_orfs",
+    "stock_parallel",
+    "stock_legacy_pe"
+  ]
 }

@@ -191,7 +191,7 @@ def report(champion: int) -> Path:
             best = stock[best_name]
             base = res.get("stock_default") or best
             ch = res["champion"]
-            ch_best_name = max((c for c in ("champion", "champion_orfs") if res.get(c)), key=lambda c: (res[c]["wns"], res[c]["tns"]))
+            ch_best_name = max((c for c in ("champion", "champion_orfs", "champion_legacy_pe") if res.get(c)), key=lambda c: (res[c]["wns"], res[c]["tns"]))
             chb = res[ch_best_name]
             rows.append({
                 "design": d["key"], "pdk": d["key"].split("/")[0], "role": d["role"], "variant": variant,

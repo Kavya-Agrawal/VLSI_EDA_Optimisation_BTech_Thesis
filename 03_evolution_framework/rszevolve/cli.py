@@ -68,6 +68,28 @@ def cmd_study(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_rebase_champion(args: argparse.Namespace) -> int:
+    """Re-measure the current champion under the current evaluation knobs (e.g. after changing repair_timing_args)
+    so champion comparisons stay apples-to-apples. Uses the saved champion binary; never builds."""
+    from .eval.run_eval import aggregate, run_suite
+    from .knowledge.ledger import champion_record
+    from .util import read_json, write_json, now_iso
+    k = _knobs(args)
+    rec = champion_record(); it = int(rec.get("iteration", 0))
+    binary = PATHS.openroad_stock if it == 0 else PATHS.build / "bin" / f"openroad_champion_{it:04d}"
+    if not binary.exists():
+        print(f"{binary} missing: run make test-champion first"); return 1
+    out = PATHS.results / f"champion_{it:04d}_rebase_{now_iso()[:10]}"
+    runs = run_suite(binary, designs_for_tier(args.tier), k.sdc_variant, out / "runs", k, replicates=1)
+    agg = aggregate(runs)
+    write_json(out / "aggregate.json", {k.sdc_variant: agg, "repair_args": k.repair_timing_args, "when": now_iso(), "rebased_from": rec.get("aggregate_path")})
+    rec.setdefault("rebase_history", []).append({"from": rec.get("aggregate_path"), "to": str(out / "aggregate.json"), "repair_args": k.repair_timing_args, "when": now_iso()})
+    rec["aggregate_path"] = str(out / "aggregate.json")
+    write_json(PATHS.evolved / "champion.json", rec)
+    print(f"champion {it} rebased under '{k.repair_timing_args}' -> {out}")
+    return 0
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     from .report.summary import print_report
     print_report()
@@ -122,6 +144,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("action", choices=["prepare", "run", "report"]); s.add_argument("--champion", type=int, default=0)
     s.add_argument("--only", nargs="*"); s.add_argument("--configs", nargs="*"); s.add_argument("--variants", nargs="*")
     s.add_argument("--jobs", type=int, default=3); s.set_defaults(fn=cmd_study)
+
+    s = sub.add_parser("rebase-champion", help="re-measure champion under current eval knobs (apples-to-apples)")
+    s.add_argument("--tier", default="A"); s.set_defaults(fn=cmd_rebase_champion)
 
     for name, fn in (("report", cmd_report), ("viz", cmd_viz), ("status", cmd_status)):
         s = sub.add_parser(name); s.set_defaults(fn=fn)

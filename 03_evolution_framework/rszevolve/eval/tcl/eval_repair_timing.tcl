@@ -123,7 +123,7 @@ set f [open "$out_dir/metrics.json" w]
 puts $f "\{"
 puts $f "  \"clock_period_ns\": $clk_period,"
 puts $f "  \"endpoints\": $endpoints,"
-puts $f "  \"repair_args\": \"$repair_args\","
+puts $f "  \"repair_args\": \"[string map {\\ \\\\ \" \\\"} $repair_args]\","
 puts $f "  \"repair_ms\": $repair_ms,"
 puts $f "  \"placement_violations\": [expr {[info exists viol] && $viol ne "" ? $viol : -1}],"
 puts $f "  \"pre\": [evo_dict_to_json $pre],"

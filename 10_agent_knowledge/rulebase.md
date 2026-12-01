@@ -111,3 +111,21 @@ Every measured post-recovery phase, including any trailing run_greedy re-run, mu
   or replacing a cell, check `network_->isLeaf(inst)` (and that libertyCell(inst) != nullptr).
 - The gates now run hierarchical rsz regression tests (repair_setup4_hier, repair_setup9_hier, split_load_hier,
   repair_setup_split_load_hier_only); a crash there rejects the candidate.
+
+## proposed by planner, iteration 25
+
+Load-isolation moves must print, per committed net, the chosen group count k, whether the driver is sequential, and per-group min endpoint slack before and after; register Q drivers are eligible only for data-side nets.
+
+## proposed by planner, iteration 26
+
+Pin-assignment moves must print, per changed cell, the master, the old and new permutation and the slack on every output cone before and after, plus cells_changed_vs_stock_choice; a run with zero changes counts as infrastructure, not evidence.
+
+## Evaluation mode (from batch 4, iteration 30)
+- Baseline and candidates are evaluated with stock's strongest pipeline:
+  `repair_timing -setup -repair_tns 100 -phases "LEGACY PARALLEL_EVAL" -effort high`.
+  The LEGACY phase runs first (this is where champions 13/20/23 live), then the PARALLEL_EVAL policy
+  (policy/SetupParallelEvalPolicy*) continues from that state. Improvements must beat stock's best pipeline.
+- Measured before the switch (stressed SDC): champion 23 + PARALLEL_EVAL beat the per-design best stock config on
+  gcd (WNS +11%), aes (+32%), ibex (+2%, TNS +30%); jpeg slightly worse (-2.6% WNS). PARALLEL_EVAL alone is much
+  better than LEGACY alone on ibex and jpeg, worse on gcd and aes: the two policies are complementary.
+- PARALLEL_EVAL files are part of the setup_strategy cluster and can be evolved too.
