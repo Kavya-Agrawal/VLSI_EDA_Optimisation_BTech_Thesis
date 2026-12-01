@@ -14,7 +14,7 @@ never saw, against stock OpenROAD's strongest repair settings, without area/hold
 | split | designs | used by the loop? |
 |---|---|---|
 | train | nangate45 gcd, aes, ibex, jpeg | yes (Tier A scoring) |
-| test | nangate45 dynamic_node, tinyRocket, picorv32; asap7 gcd, aes, ibex, jpeg, riscv32i, ethmac, uart; sky130hd gcd, aes, ibex, jpeg, riscv32i | never (no numbers reach agents) |
+| test | nangate45 dynamic_node, tinyRocket; asap7 gcd, aes, ibex, jpeg, riscv32i, ethmac; sky130hd gcd, aes, ibex, jpeg, riscv32i | never (no numbers reach agents) |
 
 Defined in `04_benchmarks/study_suite.json`. All designs are unmodified OpenROAD-flow-scripts (ORFS) designs.
 
@@ -62,3 +62,4 @@ designs and PDKs with different scales are weighted equally.
 5. Larger designs (swerv, black_parrot, ariane) once runtime allows.
 6. Clear algorithm write-up of each champion step (13: bottleneck TNS recovery; 20: ILS slack reclamation;
    23: critical-sink load shielding) with comparison to prior sizing/buffering literature.
+Excluded: nangate45/picorv32 and asap7/uart (their ORFS synthesis needs the Yosys slang plugin, unavailable here).

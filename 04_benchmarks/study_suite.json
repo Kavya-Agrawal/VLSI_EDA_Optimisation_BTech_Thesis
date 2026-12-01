@@ -26,10 +26,6 @@
       "role": "test"
     },
     {
-      "key": "nangate45/picorv32",
-      "role": "test"
-    },
-    {
       "key": "asap7/gcd",
       "role": "test"
     },
@@ -51,10 +47,6 @@
     },
     {
       "key": "asap7/ethmac",
-      "role": "test"
-    },
-    {
-      "key": "asap7/uart",
       "role": "test"
     },
     {
@@ -117,5 +109,9 @@
     "stock_orfs",
     "stock_parallel",
     "stock_legacy_pe"
-  ]
+  ],
+  "excluded": {
+    "asap7/uart": "Yosys read_slang unavailable in this ORFS setup",
+    "nangate45/picorv32": "Yosys read_slang unavailable in this ORFS setup"
+  }
 }
