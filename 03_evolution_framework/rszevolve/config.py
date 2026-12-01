@@ -172,6 +172,8 @@ class Knobs:
     smoke_tcl_tests: list[str] = field(default_factory=lambda: [
         "repair_setup1", "repair_setup2", "repair_setup3", "repair_setup4", "repair_setup5",
         "repair_hold1", "repair_hold2", "repair_hold3", "repair_design1", "repair_design2",
+        # hierarchical netlists: module pins appear on nets (champion 23 crashed on these, found on held-out ASAP7)
+        "repair_setup4_hier", "repair_setup9_hier", "split_load_hier", "repair_setup_split_load_hier_only",
     ])
     # graphify
     graphify_bin: str = "graphify"

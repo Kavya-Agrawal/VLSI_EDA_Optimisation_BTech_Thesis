@@ -746,8 +746,10 @@ SetupLegacyPolicy::collectReclaimCandidates()
   const sta::MinMax* max_mm = resizer_.maxAnalysisMode();
   for (const auto& [load, weight] : loads) {
     sta::Instance* inst = network_->instance(load);
-    if (inst == nullptr || resizer_.dontTouch(inst) || resizer_.isFixed(inst)
-        || !resizer_.isLogicStdCell(inst)) {
+    // Hierarchical netlists (OPENROAD_HIERARCHICAL) expose module pins on nets; skip non-leaf instances
+    // before isLogicStdCell, which assumes a dbInst with a master.
+    if (inst == nullptr || !network_->isLeaf(inst) || resizer_.dontTouch(inst)
+        || resizer_.isFixed(inst) || !resizer_.isLogicStdCell(inst)) {
       continue;
     }
     sta::LibertyCell* cell = network_->libertyCell(inst);

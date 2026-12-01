@@ -104,3 +104,10 @@ Load-isolation moves must print per-committed-net driver master, fanout before/a
 ## proposed by planner, iteration 24
 
 Every measured post-recovery phase, including any trailing run_greedy re-run, must guard all endpoints with pre-move slack below +50 ps (positive outputs included) against new violations, and must print guard rejections by rule.
+
+## Safety [fixed] — hierarchical netlists (added after champion 23 crashed on held-out ASAP7 ibex)
+- Designs may keep module hierarchy (OPENROAD_HIERARCHICAL). Iterating a net's connected pins can return
+  hierarchical module pins whose instance is not a leaf cell. Before calling isLogicStdCell / staToDb / getMaster
+  or replacing a cell, check `network_->isLeaf(inst)` (and that libertyCell(inst) != nullptr).
+- The gates now run hierarchical rsz regression tests (repair_setup4_hier, repair_setup9_hier, split_load_hier,
+  repair_setup_split_load_hier_only); a crash there rejects the candidate.

@@ -1,6 +1,6 @@
-diff -ruN /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/HYPOTHESIS.md /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md
---- /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/HYPOTHESIS.md	1970-01-01 05:30:00
-+++ /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/HYPOTHESIS.md	2026-11-30 03:47:54
+diff -ruN 01_openroad_original/rsz_snapshot/HYPOTHESIS.md 02_openroad_evolved/champion/rsz/HYPOTHESIS.md
+--- 01_openroad_original/rsz_snapshot/HYPOTHESIS.md	1970-01-01 05:30:00
++++ 02_openroad_evolved/champion/rsz/HYPOTHESIS.md	2026-11-30 03:47:54
 @@ -0,0 +1,41 @@
 +# Critical-sink load shielding as a third ILS move
 +
@@ -43,9 +43,9 @@ diff -ruN /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimis
 +## Files changed
 +- src/policy/SetupLegacyPolicy.cc: `shieldTolerantLoads`, call site after reclaim, RSZ_EVOLVE counters.
 +- src/policy/SetupLegacyPolicy.hh: `ShieldStats` and method declaration.
-diff -ruN /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.cc /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc
---- /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.cc	2026-11-17 20:42:10
-+++ /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc	2026-11-30 03:47:47
+diff -ruN 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.cc 02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc
+--- 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.cc	2026-11-17 20:42:10
++++ 02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc	2026-12-01 19:17:53
 @@ -5,6 +5,15 @@
  
  #include <algorithm>
@@ -97,7 +97,7 @@ diff -ruN /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimis
    committer_.printTrackerPhaseSummary(
        phaseSummaryTitle(), phaseEndpointProfilerTitle(), true);
  
-@@ -428,6 +449,759 @@
+@@ -428,6 +449,761 @@
  
    printProgress(main_state.opto_iteration, true, main_state.phase_marker);
    reportPhaseComplete(phaseName(), main_state.phase_marker);
@@ -398,8 +398,10 @@ diff -ruN /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimis
 +  const sta::MinMax* max_mm = resizer_.maxAnalysisMode();
 +  for (const auto& [load, weight] : loads) {
 +    sta::Instance* inst = network_->instance(load);
-+    if (inst == nullptr || resizer_.dontTouch(inst) || resizer_.isFixed(inst)
-+        || !resizer_.isLogicStdCell(inst)) {
++    // Hierarchical netlists (OPENROAD_HIERARCHICAL) expose module pins on nets; skip non-leaf instances
++    // before isLogicStdCell, which assumes a dbInst with a master.
++    if (inst == nullptr || !network_->isLeaf(inst) || resizer_.dontTouch(inst)
++        || resizer_.isFixed(inst) || !resizer_.isLogicStdCell(inst)) {
 +      continue;
 +    }
 +    sta::LibertyCell* cell = network_->libertyCell(inst);
@@ -857,9 +859,9 @@ diff -ruN /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimis
  }
  
  bool SetupLegacyPolicy::pathImproved(const sta::Slack end_slack,
-diff -ruN /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.hh /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh
---- /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.hh	2026-11-17 20:42:10
-+++ /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh	2026-11-30 03:47:14
+diff -ruN 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.hh 02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh
+--- 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.hh	2026-11-17 20:42:10
++++ 02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh	2026-11-30 03:47:14
 @@ -3,11 +3,15 @@
  
  #pragma once
@@ -930,18 +932,18 @@ diff -ruN /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimis
    bool pathImproved(sta::Slack end_slack,
                      sta::Slack worst_slack,
                      sta::Slack prev_end_slack,
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/Nangate45 is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/Nangate45 is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/asap7 is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/asap7 is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/asap7_augmented is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/asap7_augmented is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/extract_utils.py is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/extract_utils.py is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/helpers.tcl is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/helpers.tcl is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/ihp-sg13g2 is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/ihp-sg13g2 is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/manpage.py is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/manpage.py is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/md_roff_compat.py is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/md_roff_compat.py is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/pad.lef is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/pad.lef is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/pad.lib is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/pad.lib is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/rsz_man_tcl_check.py is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/rsz_man_tcl_check.py is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/save_defok is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/save_defok is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/save_ok is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/save_ok is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/sky130hd is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/sky130hd is a unknown type
-File /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/01_openroad_original/rsz_snapshot/test/sky130hs is a unknown type while file /Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/champion/rsz/test/sky130hs is a unknown type
+File 01_openroad_original/rsz_snapshot/test/Nangate45 is a unknown type while file 02_openroad_evolved/champion/rsz/test/Nangate45 is a unknown type
+File 01_openroad_original/rsz_snapshot/test/asap7 is a unknown type while file 02_openroad_evolved/champion/rsz/test/asap7 is a unknown type
+File 01_openroad_original/rsz_snapshot/test/asap7_augmented is a unknown type while file 02_openroad_evolved/champion/rsz/test/asap7_augmented is a unknown type
+File 01_openroad_original/rsz_snapshot/test/extract_utils.py is a unknown type while file 02_openroad_evolved/champion/rsz/test/extract_utils.py is a unknown type
+File 01_openroad_original/rsz_snapshot/test/helpers.tcl is a unknown type while file 02_openroad_evolved/champion/rsz/test/helpers.tcl is a unknown type
+File 01_openroad_original/rsz_snapshot/test/ihp-sg13g2 is a unknown type while file 02_openroad_evolved/champion/rsz/test/ihp-sg13g2 is a unknown type
+File 01_openroad_original/rsz_snapshot/test/manpage.py is a unknown type while file 02_openroad_evolved/champion/rsz/test/manpage.py is a unknown type
+File 01_openroad_original/rsz_snapshot/test/md_roff_compat.py is a unknown type while file 02_openroad_evolved/champion/rsz/test/md_roff_compat.py is a unknown type
+File 01_openroad_original/rsz_snapshot/test/pad.lef is a unknown type while file 02_openroad_evolved/champion/rsz/test/pad.lef is a unknown type
+File 01_openroad_original/rsz_snapshot/test/pad.lib is a unknown type while file 02_openroad_evolved/champion/rsz/test/pad.lib is a unknown type
+File 01_openroad_original/rsz_snapshot/test/rsz_man_tcl_check.py is a unknown type while file 02_openroad_evolved/champion/rsz/test/rsz_man_tcl_check.py is a unknown type
+File 01_openroad_original/rsz_snapshot/test/save_defok is a unknown type while file 02_openroad_evolved/champion/rsz/test/save_defok is a unknown type
+File 01_openroad_original/rsz_snapshot/test/save_ok is a unknown type while file 02_openroad_evolved/champion/rsz/test/save_ok is a unknown type
+File 01_openroad_original/rsz_snapshot/test/sky130hd is a unknown type while file 02_openroad_evolved/champion/rsz/test/sky130hd is a unknown type
+File 01_openroad_original/rsz_snapshot/test/sky130hs is a unknown type while file 02_openroad_evolved/champion/rsz/test/sky130hs is a unknown type
