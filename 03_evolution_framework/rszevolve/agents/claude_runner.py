@@ -106,7 +106,7 @@ def _model_for(call: AgentCall, provider: str) -> str:
     if provider == "claude":
         return call.model
     if provider == "codex":
-        return os.environ.get("CODEX_AGENT_MODEL", "gpt-6.1-sol")
+        return os.environ.get("CODEX_AGENT_MODEL", "gpt-6-luna")
     return os.environ.get("ANTIGRAVITY_AGENT_MODEL", "gemini-3.8-flash-high")
 
 

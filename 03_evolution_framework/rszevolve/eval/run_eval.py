@@ -44,14 +44,22 @@ class Design:
     def sdc(self, variant: str) -> Path:
         return self.dir / self.meta["sdc"][variant]
 
+    def _resolve(self, p: str) -> str:
+        """design.json may hold absolute platform paths from another machine (checkpoints made on the Mac, run on a
+        server): when such a path does not exist here, rebase it onto this machine's ORFS flow/platforms."""
+        q = Path(p) if Path(p).is_absolute() else self.dir / p
+        if q.exists() or "/flow/platforms/" not in str(q):
+            return str(q)
+        local = PATHS.orfs_src / "flow" / "platforms" / str(q).split("/flow/platforms/", 1)[1]
+        return str(local) if local.exists() else str(q)
+
     @property
     def libs(self) -> list[str]:
-        return [str(Path(p) if Path(p).is_absolute() else self.dir / p) for p in self.meta["libs"]]
+        return [self._resolve(p) for p in self.meta["libs"]]
 
     @property
     def set_rc(self) -> str:
-        p = self.meta["set_rc"]
-        return str(Path(p) if Path(p).is_absolute() else self.dir / p)
+        return self._resolve(self.meta["set_rc"])
 
     def period(self, variant: str) -> float:
         return float(self.meta["clock_period_ns"][variant])
