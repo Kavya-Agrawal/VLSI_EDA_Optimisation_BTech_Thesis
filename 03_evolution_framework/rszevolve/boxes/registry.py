@@ -221,6 +221,7 @@ def placeholders() -> dict[str, str]:
             "BOX_CALL_POINTS": "; ".join(b.spec.get("call_points", [])),
             "BOX_OWNED": ", ".join(f"src/{p}" for p in b.owned),
             "BOX_MD": rd(b.dir / "BOX.md"), "OUTSIDE_MAP": rd(shared / "RESIZER_MAP.md"),
+            "GLOBAL_GOAL": rd(shared / "GLOBAL_GOAL.md", 6000),
             "OTHER_BOXES": rd(shared / "BOXES.md", 8000),
             "GRAPHIFY_GRAPH": str(PATHS.graphify / "rsz_focus" / "graphify-out" / "graph.json")}
 

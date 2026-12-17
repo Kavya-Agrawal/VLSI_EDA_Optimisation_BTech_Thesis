@@ -3,6 +3,12 @@ Resizer (`src/rsz`). The Resizer is split into isolated algorithm boxes; each bo
 other box runs the original OpenROAD code. You do not write C++. You write one hypothesis per iteration that a
 coding sub-agent implements inside this box's files only.
 
+## Two goals
+**Local (this box):** {{BOX_GOAL}}
+
+**Global (all boxes together):**
+{{GLOBAL_GOAL}}
+
 ## Your box
 - **Goal:** {{BOX_GOAL}}
 - **Objective (how candidates are scored):** {{BOX_OBJECTIVE}}

@@ -179,11 +179,11 @@ def cmd_box(args: argparse.Namespace) -> int:
     box = get_box(args.box)
     knobs = box.harness_knobs(_knobs(args))
     if act == "checkpoints":
-        from .eval.checkpoints import make_cts_tier
-        if knobs.checkpoint != "cts":
+        from .eval.checkpoints import STAGES, make_stage_tier
+        if knobs.checkpoint not in STAGES:
             raise SystemExit(f"{box.id} uses the '{knobs.checkpoint}' checkpoint: use `rszevolve checkpoints`")
         keys = args.only or list(dict.fromkeys(designs_for_tier("A") + designs_for_tier("VAL") + designs_for_tier("TEST")))
-        done, failed = make_cts_tier(keys, knobs, force=args.force, jobs=args.jobs)
+        done, failed = make_stage_tier(keys, knobs.checkpoint, knobs, force=args.force, jobs=args.jobs)
         return 1 if failed and not done else 0
     with use_box(box):
         if act == "baseline":

@@ -234,3 +234,37 @@ def test_hold_box_cross_library_split():
         assert config.designs_for_tier("BOXVAL") == (box.spec.get("val_designs") or val)
         assert box.harness_knobs().val_tier == "BOXVAL"
     assert "BOXVAL" not in config.TIER_OVERRIDES
+
+
+def _dagg(wns_final, drv_post=0, pre_area=100.0, post_area=110.0, final_area=120.0):
+    return {"ok": True, "period_ns": 1.0, "endpoints": 100, "deterministic": True,
+            "pre": {"area_um2": pre_area, "drv": 50},
+            "post": {"wns_setup": {"mean": -0.3}, "tns_setup": {"mean": -9.0}, "wns_hold": {"mean": 0.01},
+                     "drv": drv_post, "area_um2": {"mean": post_area}, "placement_violations": 0},
+            "final": {"wns_setup": {"mean": wns_final}, "tns_setup": {"mean": -5.0}, "wns_hold": {"mean": 0.01},
+                      "drv": 0, "area_um2": {"mean": final_area}, "placement_violations": 0}}
+
+
+def test_judge_drv_objective_and_gates():
+    from rszevolve.eval.score import judge_drv, judge_for
+    k = Knobs(); k.score_fn = "drv"
+    assert judge_for(k) is judge_drv
+    ref = {"d": _dagg(-0.10)}
+    v = judge_drv({"d": _dagg(-0.09, post_area=105.0)}, ref, k)          # better final timing, half the DRV area
+    assert v.accepted and v.per_design["d"]["drv_area_rel"] == pytest.approx(-0.5)
+    v = judge_drv({"d": _dagg(-0.05, drv_post=4)}, ref, k)               # leaves DRVs -> rejected by the gate
+    assert not v.accepted and any("DRV" in r for r in v.reasons)
+
+
+def test_every_active_box_has_its_own_harness_and_texts():
+    reg = load_registry()
+    active = [b for b in reg.values() if b.status == "active"]
+    assert {b.id for b in active} >= {"B02_TARGETS", "B04_DRV", "B05_REBUFFER"}
+    harness = {b.id: (b.knobs.get("checkpoint"), b.knobs.get("repair_cmd", "repair_timing"), b.knobs.get("score_fn"))
+               for b in active}
+    assert harness["B04_DRV"] == ("gp", "repair_design", "drv")
+    assert harness["B05_REBUFFER"][2] == "setup" and reg["B05_REBUFFER"].knobs["setup_w_area"] > 0
+    from rszevolve.boxes.init import _seeds
+    for b in active:
+        assert _seeds(b.id).get("contract") and _seeds(b.id).get("rulebase"), b.id
+        assert b.train_pool() and b.val_pool()

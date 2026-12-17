@@ -176,51 +176,70 @@ def make_checkpoint(design_key: str, knobs: Knobs, *, force: bool = False, calib
     return read_json(meta_path)
 
 
-def make_cts_checkpoint(design_key: str, knobs: Knobs, *, force: bool = False) -> dict[str, Any]:
-    """Post-CTS, pre-repair checkpoint for boxes that work after clock-tree synthesis (HOLD).
+# Box checkpoints: ORFS stage outputs taken right before the Resizer call a box evolves. All stages run in one work
+# dir per design (orfs_runs_cts), so a later stage reuses the earlier ones (3_3_place_gp is an intermediate of 4_1_cts).
+STAGES: dict[str, dict[str, Any]] = {
+    # after clock-tree synthesis, before the CTS-stage repair_timing (setup then hold)
+    "cts": {"result": "4_1_cts.odb", "extra": {"SKIP_CTS_REPAIR_TIMING": "1"},
+            "doc": "4_1_cts (SKIP_CTS_REPAIR_TIMING=1): clock tree built, no repair_timing yet"},
+    # after (timing-driven) global placement, before resize.tcl's repair_design
+    "gp": {"result": "3_3_place_gp.odb", "extra": {"SKIP_CTS_REPAIR_TIMING": "1"},
+           "doc": "3_3_place_gp: global placement done, before repair_design (not yet legalized)"},
+}
 
-    ORFS runs to 4_1_cts with SKIP_CTS_REPAIR_TIMING=1: clock tree built and legalized, propagated clocks,
-    but no repair_timing yet, i.e. exactly the input the CTS-stage `repair_timing` (setup, then hold) sees in the real
-    flow. Stored as cts.odb next to placed.odb; design.json gets "odb_cts". The placed checkpoint and its
-    calibrated stressed.sdc must already exist (same SDC variants are reused)."""
+
+def make_stage_checkpoint(design_key: str, stage: str, knobs: Knobs, *, force: bool = False) -> dict[str, Any]:
+    """Store the ORFS output of `stage` as <stage>.odb next to the design's other checkpoints; design.json gets
+    "odb_<stage>". Uses the design's existing design.json / calibrated SDCs (same SDC variants everywhere)."""
+    spec = STAGES[stage]
     pdk, name = design_key.split("/")
     ddir = PATHS.designs / pdk / name
     meta_path = ddir / "design.json"
     meta = read_json(meta_path)
     if not meta:
         raise FileNotFoundError(f"{meta_path} missing: run the placed checkpoint first (make checkpoints)")
-    if (ddir / "cts.odb").exists() and meta.get("odb_cts") and not force:
-        log(f"{design_key}: cts checkpoint exists (use --force to regenerate)")
+    if (ddir / f"{stage}.odb").exists() and meta.get(f"odb_{stage}") and not force:
+        log(f"{design_key}: {stage} checkpoint exists (use --force to regenerate)")
         return meta
     nick = orfs_var(design_key, "DESIGN_NICKNAME") or name
-    target = PATHS.workdir / "orfs_runs_cts" / f"{pdk}__{name}" / "results" / pdk / nick / "base" / "4_1_cts.odb"
-    work, cfg, res = orfs_make(design_key, str(target), extra={"SKIP_CTS_REPAIR_TIMING": "1"},
-                               timeout=knobs.build_timeout_s, work_tag="orfs_runs_cts")
-    if not res.ok or not target.exists():
-        raise RuntimeError(f"ORFS cts failed for {design_key}; see {work} (rc={res.returncode})")
-    shutil.copy2(target, ddir / "cts.odb")
+    target = PATHS.workdir / "orfs_runs_cts" / f"{pdk}__{name}" / "results" / pdk / nick / "base" / spec["result"]
+    if not target.exists() or force:
+        work, cfg, res = orfs_make(design_key, str(target), extra=spec["extra"], timeout=knobs.build_timeout_s,
+                                   work_tag="orfs_runs_cts")
+        if not res.ok or not target.exists():
+            raise RuntimeError(f"ORFS {stage} failed for {design_key}; see {work} (rc={res.returncode})")
+    shutil.copy2(target, ddir / f"{stage}.odb")
     meta = read_json(meta_path)          # re-read: other processes may have updated it meanwhile
-    meta["odb_cts"] = "cts.odb"
-    meta.setdefault("provenance", {})["cts"] = {"stage": "4_1_cts (SKIP_CTS_REPAIR_TIMING=1)", "orfs_results": str(target.parent),
+    meta[f"odb_{stage}"] = f"{stage}.odb"
+    meta.setdefault("provenance", {})[stage] = {"stage": spec["doc"], "orfs_results": str(target.parent),
                                                 "openroad": str(PATHS.openroad_stock), "generated": now_iso()}
     write_json(meta_path, meta)
-    log(f"{design_key}: cts checkpoint written ({(ddir/'cts.odb').stat().st_size/1e6:.1f} MB)")
+    log(f"{design_key}: {stage} checkpoint written ({(ddir / f'{stage}.odb').stat().st_size/1e6:.1f} MB)")
     return meta
 
 
-def make_cts_tier(keys: list[str], knobs: Knobs, *, force: bool = False, jobs: int = 1) -> tuple[list[str], list[tuple[str, str]]]:
+def make_cts_checkpoint(design_key: str, knobs: Knobs, *, force: bool = False) -> dict[str, Any]:
+    return make_stage_checkpoint(design_key, "cts", knobs, force=force)
+
+
+def make_stage_tier(keys: list[str], stage: str, knobs: Knobs, *, force: bool = False,
+                    jobs: int = 1) -> tuple[list[str], list[tuple[str, str]]]:
     from concurrent.futures import ThreadPoolExecutor
     done, failed = [], []
     def one(k: str):
         try:
-            make_cts_checkpoint(k, knobs, force=force); return k, None
+            make_stage_checkpoint(k, stage, knobs, force=force); return k, None
         except Exception as e:   # keep going; report at the end
-            log(f"{k}: cts checkpoint FAILED: {e}"); return k, str(e)
+            log(f"{k}: {stage} checkpoint FAILED: {e}"); return k, str(e)
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
         for k, err in ex.map(one, keys):
             (failed.append((k, err)) if err else done.append(k))
-    log(f"cts checkpoints done: {done}; failed: {failed}")
+    log(f"{stage} checkpoints done: {done}; failed: {failed}")
     return done, failed
+
+
+def make_cts_tier(keys: list[str], knobs: Knobs, *, force: bool = False, jobs: int = 1):
+    return make_stage_tier(keys, "cts", knobs, force=force, jobs=jobs)
 
 
 def calibrate_stress(design_key: str, knobs: Knobs) -> dict[str, Any]:

@@ -78,6 +78,8 @@ STAT_RES = {
     "hold_endpoints_found": r"RSZ-0046\] Found (\d+) endpoints with hold violations",
     "hold_buffers_inserted": r"RSZ-0032\] Inserted (\d+) hold buffers",
     "hold_resized": r"RSZ-0132\] Resized (\d+) instances",
+    "drv_buffers_inserted": r"RSZ-0048\] Inserted (\d+) buffers in \d+ nets",
+    "drv_long_wires": r"RSZ-0047\] Found (\d+) long wires",
 }
 
 
@@ -126,6 +128,8 @@ def env_for(design: Design, variant: str, out_dir: Path, knobs: Knobs, *, skip_r
         "EVO_WRITE_LEC": "1" if knobs.lec_enabled else "0",
         "EVO_PRE_REPAIR_ARGS": knobs.pre_repair_args,
         "EVO_PROPAGATED_CLOCK": "1" if knobs.propagated_clock else "0",
+        "EVO_REPAIR_CMD": knobs.repair_cmd,
+        "EVO_FINAL_REPAIR_ARGS": knobs.final_repair_args,
     }
 
 
@@ -151,6 +155,10 @@ class EvalRun:
     @property
     def mid(self) -> dict[str, Any]:
         return self.metrics.get("mid", {})
+
+    @property
+    def final(self) -> dict[str, Any]:
+        return self.metrics.get("final", {})
 
 
 def run_one(binary: Path, design: Design, variant: str, out_dir: Path, knobs: Knobs, *, replicate: int = 0,
@@ -227,7 +235,8 @@ def aggregate(runs: list[EvalRun]) -> dict[str, dict[str, Any]]:
             "period_ns": float(good[0].metrics.get("clock_period_ns", 0)),
             "endpoints": int(good[0].metrics.get("endpoints", 0)),
             "pre": {"wns_setup": good[0].pre.get("wns_setup"), "tns_setup": good[0].pre.get("tns_setup"),
-                    "setup_violations": good[0].pre.get("setup_violations"),
+                    "setup_violations": good[0].pre.get("setup_violations"), "area_um2": good[0].pre.get("area_um2"),
+                    "drv": sum(float(good[0].pre.get(k, 0) or 0) for k in ("drv_slew", "drv_cap", "drv_fanout")),
                     "wns_hold": good[0].pre.get("wns_hold"), "hold_violations": good[0].pre.get("hold_violations")},
             "post": {
                 "wns_setup": wns, "tns_setup": tns,
@@ -242,6 +251,13 @@ def aggregate(runs: list[EvalRun]) -> dict[str, dict[str, Any]]:
                      "wns_hold": stat("wns_hold", "mid"), "tns_hold": stat("tns_hold", "mid"),
                      "hold_violations": stat("hold_violations", "mid"), "area_um2": stat("area_um2", "mid"),
                      "buffers": stat("buffers", "mid")} if all(r.metrics.get("mid") for r in good) else None),
+            # only present when the harness runs a stock repair after the measured one (EVO_FINAL_REPAIR_ARGS: DRV box)
+            "final": ({"wns_setup": stat("wns_setup", "final"), "tns_setup": stat("tns_setup", "final"),
+                       "wns_hold": stat("wns_hold", "final"), "area_um2": stat("area_um2", "final"),
+                       "buffers": stat("buffers", "final"),
+                       "drv": stat("drv_slew", "final")["mean"] + stat("drv_cap", "final")["mean"] + stat("drv_fanout", "final")["mean"],
+                       "placement_violations": max(float(r.metrics.get("final_placement_violations", 0) or 0) for r in good)}
+                      if all(r.metrics.get("final") for r in good) else None),
             "repair_ms": stat("repair_ms", "metrics") if all("repair_ms" in r.metrics for r in good) else None,
             "deterministic": (wns["max"] - wns["min"] < 1e-6) and (tns["max"] - tns["min"] < 1e-6),
             "evolve_counters": good[0].metrics.get("evolve_counters", {}),

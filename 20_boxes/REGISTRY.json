@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-17T13:21:16Z",
+  "generated": "2026-12-17T13:35:11Z",
   "boxes": {
     "B01_SETUP": {
       "name": "Setup repair (policies + moves)",
@@ -176,7 +176,7 @@
     },
     "B04_DRV": {
       "name": "Repair design (DRV)",
-      "status": "not_started",
+      "status": "active",
       "layout": "box",
       "owned": [
         "RepairDesign.*",
@@ -192,7 +192,7 @@
     },
     "B05_REBUFFER": {
       "name": "Rebuffer (buffer-tree DP)",
-      "status": "not_started",
+      "status": "active",
       "layout": "box",
       "owned": [
         "Rebuffer.*",

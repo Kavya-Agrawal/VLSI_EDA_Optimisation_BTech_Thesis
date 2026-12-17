@@ -17,6 +17,9 @@
 #   EVO_SKIP_REPAIR  1 to only measure (used for pre-repair baselines / calibration)
 #   EVO_PROPAGATED_CLOCK  1 to set_propagated_clock [all_clocks] (post-CTS checkpoints; HOLD box)
 #   EVO_PRE_REPAIR_ARGS   optional repair_timing call run BEFORE the measured one; its result is reported as "mid"
+#   EVO_REPAIR_CMD        the measured command (default repair_timing; DRV box: repair_design)
+#   EVO_FINAL_REPAIR_ARGS optional stock repair_timing call AFTER the measured one (+ legalization); reported as
+#                         "final" (DRV box: how good the repaired netlist is for the timing repair that follows)
 #                         (HOLD box: "-setup ..." here, "-hold ..." in EVO_REPAIR_ARGS, so each step is measurable)
 #
 # Run:  openroad -exit -no_splash -metrics $EVO_OUT_DIR/or_metrics.json eval_repair_timing.tcl
@@ -47,6 +50,8 @@ set dont_use [evo_env EVO_DONT_USE]
 if { $dont_use ne "" } { set_dont_use $dont_use }
 if { [evo_env EVO_PROPAGATED_CLOCK 0] } { set_propagated_clock [all_clocks] }
 set pre_repair_args [evo_env EVO_PRE_REPAIR_ARGS ""]
+set repair_cmd [evo_env EVO_REPAIR_CMD "repair_timing"]
+set final_repair_args [evo_env EVO_FINAL_REPAIR_ARGS ""]
 
 source [file join [file dirname [info script]] path_report.tcl]
 
@@ -141,8 +146,8 @@ if { !$skip_repair && $pre_repair_args ne "" } {
 set t0 [clock milliseconds]
 set repair_log ""
 if { !$skip_repair } {
-  puts "EVO_REPAIR_CMD repair_timing $repair_args"
-  repair_timing {*}$repair_args
+  puts "EVO_REPAIR_CMD $repair_cmd $repair_args"
+  $repair_cmd {*}$repair_args
   # legalize whatever the resizer moved / inserted, then re-estimate (as ORFS does)
   detailed_placement
   set viol [check_placement]
@@ -161,6 +166,21 @@ report_checks -path_delay max -group_count 5 -fields {slew cap input net fanout}
 report_check_types -max_slew -max_capacitance -max_fanout -violators > "$out_dir/report_drv_post.txt"
 if { [evo_env EVO_WRITE_ODB 0] } { write_db "$out_dir/post.odb" }
 
+# ---------------------------------------------------------------- optional final stock repair
+set final_repair_ms 0
+if { !$skip_repair && $final_repair_args ne "" } {
+  set t_fin [clock milliseconds]
+  puts "EVO_FINAL_REPAIR_CMD repair_timing $final_repair_args"
+  repair_timing {*}$final_repair_args
+  detailed_placement
+  set fviol [check_placement]
+  if { $fviol eq "" } { set fviol 0 }
+  puts "EVO_FINAL_PLACEMENT_VIOLATIONS $fviol"
+  estimate_parasitics -placement
+  set final_repair_ms [expr {[clock milliseconds] - $t_fin}]
+  set final [evo_metrics final]
+}
+
 # ---------------------------------------------------------------- metrics.json
 set f [open "$out_dir/metrics.json" w]
 puts $f "\{"
@@ -170,6 +190,12 @@ puts $f "  \"repair_args\": \"[string map {\\ \\\\ \" \\\"} $repair_args]\","
 puts $f "  \"repair_ms\": $repair_ms,"
 puts $f "  \"placement_violations\": [expr {[info exists viol] && $viol ne "" ? $viol : -1}],"
 puts $f "  \"pre\": [evo_dict_to_json $pre],"
+if { [info exists final] } {
+  puts $f "  \"final_repair_args\": \"[string map {\\ \\\\ \" \\\"} $final_repair_args]\","
+  puts $f "  \"final_repair_ms\": $final_repair_ms,"
+  puts $f "  \"final_placement_violations\": $fviol,"
+  puts $f "  \"final\": [evo_dict_to_json $final],"
+}
 if { [info exists mid] } {
   puts $f "  \"pre_repair_args\": \"[string map {\\ \\\\ \" \\\"} $pre_repair_args]\","
   puts $f "  \"pre_repair_ms\": $pre_repair_ms,"

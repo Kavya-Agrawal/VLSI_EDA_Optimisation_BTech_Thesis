@@ -95,7 +95,102 @@ Promising directions (none tried yet):
   are not undone by the next-worst path.
 """
 
+DRV_CONTRACT = """# Evaluation contract — B04_DRV
+
+How every candidate is measured (original OpenROAD everywhere except `src/RepairDesign.*`, `src/PreChecks.*`):
+
+1. Load the **global-placement checkpoint** (`gp.odb`: ORFS 3_3_place_gp, timing-driven global placement done,
+   cells not yet legalized, before resize.tcl's `repair_design`), stressed SDC, platform RC;
+   `estimate_parasitics -placement`.                                                                      -> **pre**
+2. `repair_design -verbose` (YOUR algorithm); `detailed_placement`, `check_placement`, re-estimate.        -> **post**
+3. `repair_timing -setup -repair_tns 100 -verbose` (stock setup repair, i.e. what your netlist is handed to);
+   `detailed_placement`, re-estimate.                                                                      -> **final**
+
+**Training:** nangate45 + asap7. **Hidden validation:** sky130hd (PASS/FAIL only). **Final test:** held-out designs.
+
+**Hard gates:** max slew / cap / fanout violations after step 2 (and after step 3) not more than the reference;
+legal placement; deterministic; logically equivalent (LEC); setup WNS after step 3 not worse than the reference by
+more than 0.5% of the period on any design; hold not broken; total area growth <= 10%; build + rsz unit tests +
+repair_design/slew/fanout/cap/wire smoke tests pass; RSZ_EVOLVE counters.
+
+**Score:** mean over training designs of `0.7 * dWNS/period + 0.3 * dTNS/(period*endpoints)` after step 3
+`- 0.02 * (relative change of the area repair_design added)`; must beat the box champion by >= 0.002.
+A DRV fix that is legal but makes the following timing repair harder loses; so does one that wastes buffers.
+"""
+
+DRV_RULEBASE = """# Rulebase — B04_DRV (self-evolving)
+
+## Safety [fixed]
+- Edit only `src/RepairDesign.cc/.hh` and `src/PreChecks.cc/.hh`. Other edits are reverted automatically.
+- Every max slew / max capacitance / max fanout violation the stock algorithm fixes must still be fixed (gate).
+- Only buffer insertion/removal and driver resizing: the netlist function must stay identical.
+- Deterministic; placement legalizable; clock nets keep their special handling (no resizing clock-tree gates).
+
+## Method
+- The lever: WHERE repeaters go, WHICH buffer/driver sizes are chosen, and how slew/cap targets are budgeted along a
+  net, so the electrically legal netlist is also the best starting point for timing repair.
+- Prefer decisions driven by measured slack/criticality of the net's sinks over purely electrical rules.
+"""
+
+DRV_DIRECTIONS = """# Directions — B04_DRV
+
+- **Timing-aware repeater placement**: when splitting long wires / high-fanout nets, isolate critical sinks on the
+  short branch and put non-critical sinks behind buffers (load isolation by slack).
+- **Driver sizing before buffering**: upsize a weak driver when that fixes slew/cap with less area than a buffer
+  chain, using the delay-per-area of the available cells.
+- **Slew-target budgeting**: give critical nets tighter slew targets and relax non-critical ones instead of one
+  global margin.
+- **Fewer buffers on non-critical nets**: the score charges the area repair_design adds.
+"""
+
+REBUFFER_CONTRACT = """# Evaluation contract — B05_REBUFFER
+
+How every candidate is measured (original OpenROAD everywhere except `src/Rebuffer.*`, `src/BufferedNet.*`):
+
+1. Load the **post-CTS, pre-repair** checkpoint (`cts.odb`), stressed SDC, platform RC; `set_propagated_clock
+   [all_clocks]`; `estimate_parasitics -placement`.                                                        -> **pre**
+2. `repair_timing -setup -repair_tns 100 -verbose`: stock setup repair whose BUFFER move is
+   `BufferCandidate -> Rebuffer::rebufferPin` (YOUR algorithm builds those buffer trees);
+   `detailed_placement`, `check_placement`, re-estimate.                                                   -> **post**
+
+Your code is also used by timing-driven placement (`fullyRebuffer`) and by repair_design's buffered-net repair in
+the full flow; those paths must keep working (smoke tests), but the score comes from setup repair.
+
+**Training:** nangate45 + asap7. **Hidden validation:** sky130hd (PASS/FAIL only). **Final test:** held-out designs.
+
+**Hard gates:** as every setup box (no failures, determinism, hold, DRV, legality, LEC, area <= +10%, per-design WNS
+regression <= 0.5% of period) + rebuffer/buffer_ports/repair_design smoke tests.
+
+**Score:** `0.7 * dWNS/period + 0.3 * dTNS/(period*endpoints) - 0.02 * (relative change of total area)` after step 2,
+mean over training designs; must beat the box champion by >= 0.002. Better trees = more slack per buffer.
+"""
+
+REBUFFER_RULEBASE = """# Rulebase — B05_REBUFFER (self-evolving)
+
+## Safety [fixed]
+- Edit only `src/Rebuffer.cc/.hh` and `src/BufferedNet.cc/.hh`. Other edits are reverted automatically.
+- Buffer trees must preserve the net's function and respect max slew/cap/fanout; journal/rollback must still undo
+  every inserted buffer.
+- Deterministic (stable tie-breaks in the DP / beam, no wall clock); bounded effort (deterministic work limits).
+
+## Method
+- The lever: the buffering DP (candidate generation, pruning, cost model), buffer cell choice, driver sizing with the
+  tree, area recovery, and when a rebuffer result is accepted.
+"""
+
+REBUFFER_DIRECTIONS = """# Directions — B05_REBUFFER
+
+- **Slew-aware pruning**: keep DP options whose slack is slightly worse but slew much better (helps downstream).
+- **Buffer library subsetting**: characterize delay-per-area and prune dominated buffer sizes per technology at
+  run time (never hard-code cell names).
+- **Sink criticality clustering**: build the tree topology around critical sinks first (timing-driven Steiner
+  topology) instead of the geometric tree.
+- **Area recovery**: stronger area recovery on trees whose slack exceeds what the endpoint needs.
+"""
+
 SEEDS: dict[str, dict[str, str]] = {
+    "B04_DRV": {"contract": DRV_CONTRACT, "rulebase": DRV_RULEBASE, "directions": DRV_DIRECTIONS},
+    "B05_REBUFFER": {"contract": REBUFFER_CONTRACT, "rulebase": REBUFFER_RULEBASE, "directions": REBUFFER_DIRECTIONS},
     "B02_TARGETS": {"dossier": TARGETS_DOSSIER, "contract": TARGETS_CONTRACT,
                     "rulebase": TARGETS_RULEBASE, "directions": TARGETS_DIRECTIONS},
 }

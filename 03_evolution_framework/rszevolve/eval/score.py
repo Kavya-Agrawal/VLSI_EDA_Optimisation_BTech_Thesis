@@ -25,15 +25,18 @@ class Verdict:
         return {"accepted": self.accepted, "score": round(self.score, 6), "reasons": self.reasons, "per_design": self.per_design}
 
 
-def design_score(cand: dict[str, Any], ref: dict[str, Any], wns_weight: float = 0.7) -> dict[str, Any]:
+def design_score(cand: dict[str, Any], ref: dict[str, Any], wns_weight: float = 0.7, area_weight: float = 0.0) -> dict[str, Any]:
     period = float(cand.get("period_ns") or ref.get("period_ns") or 1.0)
     eps = max(1, int(cand.get("endpoints") or ref.get("endpoints") or 1))
     cw, rw = cand["post"]["wns_setup"]["mean"], ref["post"]["wns_setup"]["mean"]
     ct, rt = cand["post"]["tns_setup"]["mean"], ref["post"]["tns_setup"]["mean"]
     d_wns = (cw - rw) / period
     d_tns = (ct - rt) / (period * eps)
+    ca, ra = cand["post"]["area_um2"]["mean"], ref["post"]["area_um2"]["mean"]
+    rel_area = (ca - ra) / ra if ra > 0 else 0.0
     return {
-        "score": wns_weight * d_wns + (1.0 - wns_weight) * d_tns, "d_wns_frac_period": d_wns,
+        "score": wns_weight * d_wns + (1.0 - wns_weight) * d_tns - area_weight * max(-1.0, min(1.0, rel_area)),
+        "d_wns_frac_period": d_wns, "area_rel": rel_area,
         "wns_cand": cw, "wns_ref": rw, "tns_cand": ct, "tns_ref": rt,
         "d_wns_ns": cw - rw, "d_tns_ns": ct - rt,
         "d_wns_pct_period": 100.0 * d_wns, "d_tns_pct": (100.0 * (ct - rt) / abs(rt)) if rt else 0.0,
@@ -57,7 +60,7 @@ def judge(cand_agg: dict[str, dict[str, Any]], ref_agg: dict[str, dict[str, Any]
             continue
         if not ref.get("ok"):
             continue
-        ds = design_score(cand, ref, knobs.wns_weight)
+        ds = design_score(cand, ref, knobs.wns_weight, knobs.setup_w_area)
         per[key] = ds
         scores.append(ds["score"])
         if require_gain and ds["d_wns_frac_period"] < -knobs.max_wns_regression_frac:
@@ -172,9 +175,79 @@ def judge_hold(cand_agg: dict[str, dict[str, Any]], ref_agg: dict[str, dict[str,
     return Verdict(not reasons, total, reasons, per)
 
 
+def drv_design_score(cand: dict[str, Any], ref: dict[str, Any], knobs: Knobs) -> dict[str, Any]:
+    """DRV box objective. repair_design runs as "post"; a stock setup repair follows as "final".
+      gate : DRV after repair_design (and after the final repair) not more than the reference
+      score: 0.7 dWNS_final/period + 0.3 dTNS_final/(period*endpoints) - w_area x rel. change of repair_design's area
+    i.e. legal netlists whose buffering leaves the following timing repair better off, with fewer buffers."""
+    period = float(cand.get("period_ns") or ref.get("period_ns") or 1.0)
+    eps = max(1, int(cand.get("endpoints") or ref.get("endpoints") or 1))
+    cf, rf = cand.get("final") or cand["post"], ref.get("final") or ref["post"]
+    cw, rw = _mean(cf, "wns_setup"), _mean(rf, "wns_setup")
+    ct, rt = _mean(cf, "tns_setup"), _mean(rf, "tns_setup")
+    c_added = _mean(cand["post"], "area_um2") - float((cand.get("pre") or {}).get("area_um2") or _mean(cand["post"], "area_um2"))
+    r_added = _mean(ref["post"], "area_um2") - float((ref.get("pre") or {}).get("area_um2") or _mean(ref["post"], "area_um2"))
+    d_wns, d_tns = (cw - rw) / period, (ct - rt) / (period * eps)
+    rel_area = (c_added - r_added) / r_added if r_added > 1e-9 else 0.0
+    score = knobs.wns_weight * d_wns + (1 - knobs.wns_weight) * d_tns - knobs.drv_w_area * max(-1.0, min(1.0, rel_area))
+    return {"score": score, "d_wns_frac_period": d_wns, "wns_cand": cw, "wns_ref": rw, "tns_cand": ct, "tns_ref": rt,
+            "d_wns_ns": cw - rw, "d_tns_ns": ct - rt, "d_wns_pct_period": 100.0 * d_wns,
+            "d_tns_pct": (100.0 * (ct - rt) / abs(rt)) if rt else 0.0,
+            "drv_post_cand": cand["post"].get("drv", 0), "drv_post_ref": ref["post"].get("drv", 0),
+            "drv_final_cand": cf.get("drv", 0), "drv_final_ref": rf.get("drv", 0),
+            "drv_area_cand": c_added, "drv_area_ref": r_added, "drv_area_rel": rel_area,
+            "drv_buffers_cand": (cand.get("repair_stats") or {}).get("drv_buffers_inserted"),
+            "drv_buffers_ref": (ref.get("repair_stats") or {}).get("drv_buffers_inserted"),
+            "hold_cand": _mean(cf, "wns_hold"), "hold_ref": _mean(rf, "wns_hold"),
+            "area_cand": _mean(cf, "area_um2"), "area_ref": _mean(rf, "area_um2"),
+            "placement_violations": max(float(cand["post"].get("placement_violations", 0) or 0), float(cf.get("placement_violations", 0) or 0)),
+            "deterministic": cand.get("deterministic", True)}
+
+
+def judge_drv(cand_agg: dict[str, dict[str, Any]], ref_agg: dict[str, dict[str, Any]], knobs: Knobs, *,
+              require_gain: bool = True) -> Verdict:
+    reasons: list[str] = []
+    per: dict[str, dict[str, Any]] = {}
+    scores: list[float] = []
+    for key, ref in ref_agg.items():
+        cand = cand_agg.get(key)
+        if not cand or not cand.get("ok"):
+            reasons.append(f"{key}: candidate evaluation failed ({(cand or {}).get('error', 'missing')})")
+            continue
+        if not ref.get("ok"):
+            continue
+        ds = drv_design_score(cand, ref, knobs)
+        per[key] = ds
+        scores.append(ds["score"])
+        if ds["drv_post_cand"] > ds["drv_post_ref"] + knobs.drv_tolerance:
+            reasons.append(f"{key}: DRV violations after repair_design {ds['drv_post_ref']:.0f} -> {ds['drv_post_cand']:.0f}")
+        if ds["drv_final_cand"] > ds["drv_final_ref"] + knobs.drv_tolerance:
+            reasons.append(f"{key}: DRV violations after the following timing repair {ds['drv_final_ref']:.0f} -> {ds['drv_final_cand']:.0f}")
+        if require_gain and ds["d_wns_frac_period"] < -knobs.max_wns_regression_frac:
+            reasons.append(f"{key}: setup WNS after the following timing repair worse by {-100*ds['d_wns_frac_period']:.2f}% of the period")
+        if not ds["deterministic"]:
+            reasons.append(f"{key}: non-deterministic results across replicates")
+        if ds["hold_cand"] < min(ds["hold_ref"], 0.0) - knobs.hold_wns_tolerance_ns:
+            reasons.append(f"{key}: hold WNS regressed {ds['hold_ref']:+.4f} -> {ds['hold_cand']:+.4f}")
+        if ds["placement_violations"] > 0:
+            reasons.append(f"{key}: placement has {ds['placement_violations']:.0f} violations after legalization")
+        if ds["area_ref"] > 0 and (ds["area_cand"] - ds["area_ref"]) / ds["area_ref"] * 100.0 > knobs.area_tolerance_pct:
+            reasons.append(f"{key}: area grew {100.0*(ds['area_cand']-ds['area_ref'])/ds['area_ref']:.1f}% (> {knobs.area_tolerance_pct}%)")
+    if not scores:
+        return Verdict(False, 0.0, reasons or ["no design could be compared"], per)
+    total = sum(scores) / len(scores)
+    if require_gain and per:
+        wk = min(per, key=lambda k: per[k]["score"])
+        if per[wk]["score"] < -knobs.max_design_regression:
+            reasons.append(f"{wk}: regresses {per[wk]['score']:+.5f} vs reference (limit -{knobs.max_design_regression})")
+    if require_gain and total < knobs.min_score_gain:
+        reasons.append(f"score {total:+.5f} below required gain {knobs.min_score_gain:+.5f}")
+    return Verdict(not reasons, total, reasons, per)
+
+
 def judge_for(knobs: Knobs):
     """The judge matching the active harness (knobs.score_fn)."""
-    return {"setup": judge, "hold": judge_hold}[knobs.score_fn]
+    return {"setup": judge, "hold": judge_hold, "drv": judge_drv}[knobs.score_fn]
 
 
 def summarize(v: Verdict) -> str:
@@ -182,6 +255,9 @@ def summarize(v: Verdict) -> str:
     for key, ds in v.per_design.items():
         extra = (f"  hold-buf area {ds['hold_area_ref']:.1f} -> {ds['hold_area_cand']:.1f} um2"
                  f"  hold viol {ds['hold_viol_ref']:.0f} -> {ds['hold_viol_cand']:.0f}") if "hold_area_ref" in ds else ""
+        if "drv_area_ref" in ds:
+            extra = (f"  DRV-buffer area {ds['drv_area_ref']:.1f} -> {ds['drv_area_cand']:.1f} um2"
+                     f"  DRV {ds['drv_post_ref']:.0f} -> {ds['drv_post_cand']:.0f}")
         lines.append(f"  {key:18s} WNS {ds['wns_ref']:+.4f} -> {ds['wns_cand']:+.4f} ns  "
                      f"TNS {ds['tns_ref']:+.3f} -> {ds['tns_cand']:+.3f} ns{extra}  score {ds['score']:+.5f}")
     for r in v.reasons:

@@ -33,6 +33,36 @@ TARGETS_KNOBS: dict[str, Any] = {
     "val_tier": "BOXVAL",
 }
 
+# B04 repair_design: global-placement checkpoint -> repair_design (measured, "post") -> legalize -> stock setup
+# repair ("final"): DRV must be fixed; the score is the timing the following repair can reach, minus buffer area.
+DRV_KNOBS: dict[str, Any] = {
+    "checkpoint": "gp",
+    "propagated_clock": False,
+    "pre_repair_args": "",
+    "repair_cmd": "repair_design",
+    "repair_timing_args": "-verbose",
+    "final_repair_args": "-setup -repair_tns 100 -verbose",
+    "score_fn": "drv",
+    "val_tier": "BOXVAL",
+    "smoke_tcl_tests": ["repair_design1", "repair_design2", "repair_design3", "repair_design4", "repair_design5",
+                        "repair_design6", "repair_slew1", "repair_slew2", "repair_slew3", "repair_fanout1",
+                        "repair_fanout2", "repair_cap1", "repair_wire1", "repair_wire2", "repair_setup1"],
+}
+
+# B05 rebuffer: Rebuffer::rebufferPin is setup repair's BUFFER move, so B05 uses the CTS-stage setup repair harness
+# (like B02) and also rewards buffer trees that buy the slack with less area.
+REBUFFER_KNOBS: dict[str, Any] = {
+    "checkpoint": "cts",
+    "propagated_clock": True,
+    "pre_repair_args": "",
+    "repair_timing_args": "-setup -repair_tns 100 -verbose",
+    "score_fn": "setup",
+    "setup_w_area": 0.02,
+    "val_tier": "BOXVAL",
+    "smoke_tcl_tests": ["rebuffer1", "rebuffer1_hier", "rebuffer_size_driver", "repair_setup1", "repair_setup2",
+                        "repair_setup3", "buffer_ports1", "repair_design1", "repair_wire1"],
+}
+
 BOXES: list[dict[str, Any]] = [
     {
         "id": "B01_SETUP", "name": "Setup repair (policies + moves)", "cluster": "setup_strategy",
@@ -85,26 +115,30 @@ BOXES: list[dict[str, Any]] = [
         "knobs": HOLD_KNOBS,
     },
     {
-        "id": "B04_DRV", "name": "Repair design (DRV)", "cluster": "drv", "status": "not_started", "layout": "box",
+        "id": "B04_DRV", "name": "Repair design (DRV)", "cluster": "drv", "status": "active", "layout": "box",
+        "train_pdks": ["nangate45", "asap7"], "val_pdks": ["sky130hd"],
         "owned": ["RepairDesign.*", "PreChecks.*"], "owned_exclude": [],
         "entry": "repair_design  ->  Resizer::repairDesign  ->  RepairDesign::repairDesign",
         "call_points": ["after global placement (resize step)", "after global route", "inside timing-driven placement (undone)"],
         "inputs": "placed netlist with max slew / cap / fanout / wire-length violations",
         "outputs": "electrically legal netlist (repeaters inserted, drivers resized)",
         "goal": "Make the design electrically legal with buffers that also help (or at least do not hurt) timing.",
-        "objective": "DRV must reach 0; score on timing after repair_design + downstream repair, buffer area",
-        "knobs": {},
+        "objective": "gate: DRV after repair_design not more than the reference; score = 0.7 dWNS/period + 0.3 "
+                     "dTNS/(period*endpoints) after the stock setup repair that follows - 0.02 x relative change of "
+                     "the area repair_design adds (score.judge_drv)",
+        "knobs": DRV_KNOBS,
     },
     {
-        "id": "B05_REBUFFER", "name": "Rebuffer (buffer-tree DP)", "cluster": "buffering", "status": "not_started",
-        "layout": "box", "owned": ["Rebuffer.*", "BufferedNet.*"], "owned_exclude": [],
+        "id": "B05_REBUFFER", "name": "Rebuffer (buffer-tree DP)", "cluster": "buffering", "status": "active",
+        "layout": "box", "train_pdks": ["nangate45", "asap7"], "val_pdks": ["sky130hd"], "owned": ["Rebuffer.*", "BufferedNet.*"], "owned_exclude": [],
         "entry": "Rebuffer::fullyRebuffer / rebufferNet (used by repair_design, timing-driven placement, BUFFER move)",
         "call_points": ["inside timing-driven placement", "inside setup repair (buffer move)"],
         "inputs": "one net: driver, sinks and their required times, Steiner tree",
         "outputs": "the best buffer tree for that net (positions, buffer cells, driver size)",
         "goal": "Build buffer trees that maximise driver slack with least area.",
-        "objective": "setup score of the composed flow with only B05 at 1",
-        "knobs": {},
+        "objective": "setup score 0.7 dWNS/period + 0.3 dTNS/(period*endpoints) after the CTS-stage setup repair "
+                     "(its BUFFER move = Rebuffer::rebufferPin) - 0.02 x relative change of total area (score.judge)",
+        "knobs": REBUFFER_KNOBS,
     },
     {
         "id": "B06_GLOBAL_SIZING", "name": "Global sizing (Lagrangian relaxation)", "cluster": "global_sizing",

@@ -2,8 +2,15 @@
   "id": "B04_DRV",
   "name": "Repair design (DRV)",
   "cluster": "drv",
-  "status": "not_started",
+  "status": "active",
   "layout": "box",
+  "train_pdks": [
+    "nangate45",
+    "asap7"
+  ],
+  "val_pdks": [
+    "sky130hd"
+  ],
   "owned": [
     "RepairDesign.*",
     "PreChecks.*"
@@ -18,6 +25,32 @@
   "inputs": "placed netlist with max slew / cap / fanout / wire-length violations",
   "outputs": "electrically legal netlist (repeaters inserted, drivers resized)",
   "goal": "Make the design electrically legal with buffers that also help (or at least do not hurt) timing.",
-  "objective": "DRV must reach 0; score on timing after repair_design + downstream repair, buffer area",
-  "knobs": {}
+  "objective": "gate: DRV after repair_design not more than the reference; score = 0.7 dWNS/period + 0.3 dTNS/(period*endpoints) after the stock setup repair that follows - 0.02 x relative change of the area repair_design adds (score.judge_drv)",
+  "knobs": {
+    "checkpoint": "gp",
+    "propagated_clock": false,
+    "pre_repair_args": "",
+    "repair_cmd": "repair_design",
+    "repair_timing_args": "-verbose",
+    "final_repair_args": "-setup -repair_tns 100 -verbose",
+    "score_fn": "drv",
+    "val_tier": "BOXVAL",
+    "smoke_tcl_tests": [
+      "repair_design1",
+      "repair_design2",
+      "repair_design3",
+      "repair_design4",
+      "repair_design5",
+      "repair_design6",
+      "repair_slew1",
+      "repair_slew2",
+      "repair_slew3",
+      "repair_fanout1",
+      "repair_fanout2",
+      "repair_cap1",
+      "repair_wire1",
+      "repair_wire2",
+      "repair_setup1"
+    ]
+  }
 }

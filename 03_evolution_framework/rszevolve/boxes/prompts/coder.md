@@ -6,7 +6,9 @@ original OpenROAD code. Only this tree is built.
 they cannot help you. You cannot add new source files (the Bazel BUILD lists sources explicitly); put new code
 inside the files you own. Read-only context: {{READONLY}} and anything outside this tree.
 
-Box goal: {{BOX_GOAL}}
+Box goal (local): {{BOX_GOAL}}
+
+{{GLOBAL_GOAL}}
 Scoring: {{BOX_OBJECTIVE}}
 Runs at: {{BOX_CALL_POINTS}}. Input: {{BOX_INPUTS}}. Output: {{BOX_OUTPUTS}}
 

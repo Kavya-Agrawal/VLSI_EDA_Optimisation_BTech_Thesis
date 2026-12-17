@@ -159,8 +159,12 @@ class Knobs:
     eval_script: str = "eval_repair_timing.tcl"   # under rszevolve/eval/tcl
     checkpoint: str = "placed"                    # which design.json checkpoint: "placed" (3_5_place_dp) | "cts" (4_1_cts, pre-repair)
     pre_repair_args: str = ""                     # optional repair_timing call before the measured one (its result = "mid")
+    repair_cmd: str = "repair_timing"             # the measured command (DRV box: repair_design)
+    final_repair_args: str = ""                   # optional stock repair_timing after the measured one (result = "final")
     propagated_clock: bool = False                # set_propagated_clock [all_clocks] after loading (post-CTS checkpoints)
-    score_fn: str = "setup"                       # "setup" (score.judge) | "hold" (score.judge_hold)
+    score_fn: str = "setup"                       # "setup" (score.judge) | "hold" (score.judge_hold) | "drv" (score.judge_drv)
+    setup_w_area: float = 0.0                     # setup score: - w x relative change of total area (0 = legacy score)
+    drv_w_area: float = 0.02                      # drv score: - w x relative change of the area repair_design adds
     # hold objective (score_fn == "hold"): keep hold fixed, minimise setup damage and hold-buffer area
     hold_w_wns: float = 0.5
     hold_w_tns: float = 0.3

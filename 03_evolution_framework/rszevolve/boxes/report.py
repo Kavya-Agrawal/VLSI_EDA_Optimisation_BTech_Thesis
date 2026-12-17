@@ -90,6 +90,30 @@ def run_box_baseline(box: Box, knobs: Knobs, *, replicates: int = 2, variants: t
         save_box(box)
         if len(train) < 3:
             log(f"{box.id}: only {len(train)} training design(s) have hold violations; consider a -hold_margin stress")
+    elif knobs.score_fn == "drv":   # training designs = those where repair_design has work (DRVs or buffers)
+        rows = ["| design | period | DRV pre -> post | DRV buffers | area added um2 | setup WNS final | setup TNS final | "
+                "repair_design ms | deterministic |", "|---|---|---|---|---|---|---|---|---|"]
+        def work(a: dict[str, Any]) -> bool:
+            return bool(a.get("ok")) and (float((a.get("pre") or {}).get("drv") or 0) > 0
+                                          or ((a.get("repair_stats") or {}).get("drv_buffers_inserted") or 0) > 0)
+        for k, a in sorted(agg.items()):
+            if not a.get("ok"):
+                rows.append(f"| {k} | FAILED: {a.get('error', '')[:80]} | | | | | | | |"); continue
+            pre, post, fin = a.get("pre") or {}, a["post"], a.get("final") or {}
+            added = (_m(post, "area_um2") or 0) - float(pre.get("area_um2") or _m(post, "area_um2") or 0)
+            rows.append(f"| {k} | {a['period_ns']:.4g} | {float(pre.get('drv') or 0):.0f} -> {float(post.get('drv') or 0):.0f} | "
+                        f"{(a.get('repair_stats') or {}).get('drv_buffers_inserted', 0)} | {added:.1f} | "
+                        f"{_f(_m(fin, 'wns_setup'), '+.4f')} | {_f(_m(fin, 'tns_setup'), '+.3f')} | "
+                        f"{_f(_m(a, 'repair_ms'), '.0f')} | {'yes' if a.get('deterministic') else 'NO'} |")
+        train = [k for k in train_pool if work(agg.get(k) or {})]
+        val = [k for k in val_pool if (agg.get(k) or {}).get("ok")]
+        md += rows + ["", f"Training libraries: {', '.join(box.spec.get('train_pdks') or ['tier A'])}; "
+                      f"hidden validation libraries: {', '.join(box.spec.get('val_pdks') or ['tier VAL'])}",
+                      f"Training designs where repair_design has work ({len(train)}): {', '.join(train) or 'NONE'}",
+                      f"Hidden validation designs: {', '.join(val) or 'none'}", ""]
+        box.designs = train or None
+        box.spec["val_designs"] = val
+        save_box(box)
     else:   # setup-scored boxes: training designs = those where setup repair still has violations to work on
         rows = ["| design | period | endpoints | WNS pre -> post | TNS pre -> post | hold WNS post | area um2 | repair ms | deterministic |",
                 "|---|---|---|---|---|---|---|---|---|"]

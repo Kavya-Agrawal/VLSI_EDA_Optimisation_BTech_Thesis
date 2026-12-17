@@ -1,0 +1,109 @@
+# RepairDesign.cc — outline (generated from the original source, 2480 lines)
+
+## Includes
+- `#include "RepairDesign.hh"`
+- `#include <algorithm>`
+- `#include <cassert>`
+- `#include <cmath>`
+- `#include <cstddef>`
+- `#include <cstdint>`
+- `#include <deque>`
+- `#include <limits>`
+- `#include <map>`
+- `#include <memory>`
+- `#include <optional>`
+- `#include <set>`
+- `#include <string>`
+- `#include <utility>`
+- `#include <vector>`
+- `#include "BufferedNet.hh"`
+- `#include "PreChecks.hh"`
+- `#include "ResizerObserver.hh"`
+- `#include "db_sta/dbNetwork.hh"`
+- `#include "db_sta/dbSta.hh"`
+- `#include "est/EstimateParasitics.h"`
+- `#include "odb/db.h"`
+- `#include "odb/dbTypes.h"`
+- `#include "odb/geom.h"`
+- `#include "rsz/Resizer.hh"`
+- `#include "sta/ClkNetwork.hh"`
+- `#include "sta/Clock.hh"`
+- `#include "sta/ContainerHelpers.hh"`
+- `#include "sta/Delay.hh"`
+- `#include "sta/Fuzzy.hh"`
+- `#include "sta/Graph.hh"`
+- `#include "sta/GraphClass.hh"`
+- `#include "sta/GraphDelayCalc.hh"`
+- `#include "sta/Liberty.hh"`
+- `#include "sta/LibertyClass.hh"`
+- `#include "sta/MinMax.hh"`
+- `#include "sta/Mode.hh"`
+- `#include "sta/Network.hh"`
+- `#include "sta/NetworkClass.hh"`
+- `#include "sta/Path.hh"`
+- `#include "sta/PortDirection.hh"`
+- `#include "sta/RiseFallValues.hh"`
+- `#include "sta/Scene.hh"`
+- `#include "sta/Sdc.hh"`
+- `#include "sta/Search.hh"`
+- `#include "sta/SearchPred.hh"`
+- `#include "sta/StringUtil.hh"`
+- `#include "sta/TimingArc.hh"`
+- `#include "sta/TimingModel.hh"`
+- `#include "sta/TimingRole.hh"`
+- `#include "sta/Transition.hh"`
+- `#include "sta/Units.hh"`
+- `#include "utl/Logger.h"`
+- `#include "utl/mem_stats.h"`
+- `#include "utl/scope.h"`
+
+## Definitions
+- L70: `RepairDesign::RepairDesign(Resizer* resizer) : resizer_(resizer)`
+- L74: `RepairDesign::~RepairDesign() = default;`
+- L76: `void RepairDesign::init()`
+- L94: `bool RepairDesign::rerouteEnabled() const`
+- L102: `void RepairDesign::repairDesign(double max_wire_length,`
+- L131: `void RepairDesign::performEarlySizingRound(int& repaired_net_count)`
+- L249: `void RepairDesign::repairDesign(`
+- L413: `void RepairDesign::repairClkNets(double max_wire_length)`
+- L493: `void RepairDesign::repairNet(sta::Net* net,`
+- L547: `bool RepairDesign::getLargestSizeCin(const sta::Pin* drvr_pin, float& cin)`
+- L577: `bool RepairDesign::getCin(const sta::Pin* drvr_pin, float& cin)`
+- L610: `void RepairDesign::findBufferSizes()`
+- L651: `bool RepairDesign::performGainBuffering(sta::Net* net,`
+- L884: `void RepairDesign::checkDriverArcSlew(const sta::Scene* corner,`
+- L924: `bool RepairDesign::repairDriverSlew(const sta::Scene* corner,`
+- L994: `void RepairDesign::repairDriver(sta::Vertex* drvr,`
+- L1045: `void RepairDesign::repairNet(sta::Net* net,`
+- L1253: `bool RepairDesign::needRepairCap(const sta::Pin* drvr_pin,`
+- L1277: `bool RepairDesign::needRepairWire(const int max_length,`
+- L1288: `void RepairDesign::checkSlew(const sta::Pin* drvr_pin,`
+- L1324: `float RepairDesign::bufferInputMaxSlew(sta::LibertyCell* buffer,`
+- L1333: `double RepairDesign::findSlewLoadCap(sta::LibertyPort* drvr_port,`
+- L1368: `double RepairDesign::gateSlewDiff(sta::LibertyPort* drvr_port,`
+- L1384: `void RepairDesign::repairNet(const BufferedNetPtr& bnet,`
+- L1426: `void RepairDesign::repairNet(const BufferedNetPtr& bnet,`
+- L1452: `void RepairDesign::repairNetVia(const BufferedNetPtr& bnet,`
+- L1468: `void RepairDesign::repairNetWire(`
+- L1763: `float RepairDesign::maxSlewMargined(float max_slew)`
+- L1768: `void RepairDesign::repairNetJunc(`
+- L1941: `void RepairDesign::repairNetLoad(`
+- L1977: `LoadRegion::LoadRegion() = default;`
+- L1979: `LoadRegion::LoadRegion(sta::PinSeq& pins, odb::Rect& bbox)`
+- L1984: `LoadRegion RepairDesign::findLoadRegions(const sta::Net* net,`
+- L2002: `void RepairDesign::subdivideRegion(LoadRegion& region, int max_fanout)`
+- L2051: `void RepairDesign::makeRegionRepeaters(LoadRegion& region,`
+- L2127: `void RepairDesign::makeFanoutRepeater(sta::PinSeq& repeater_loads,`
+- L2176: `odb::Rect RepairDesign::findBbox(sta::PinSeq& pins)`
+- L2188: `sta::PinSeq RepairDesign::findLoads(const sta::Pin* drvr_pin)`
+- L2200: `odb::Point RepairDesign::findClosedPinLoc(const sta::Pin* drvr_pin,`
+- L2217: `bool RepairDesign::isRepeater(const sta::Pin* load_pin)`
+- L2226: `bool RepairDesign::makeRepeater(const char* reason,`
+- L2258: `bool RepairDesign::hasInputPort(const sta::Net* net)`
+- L2274: `bool RepairDesign::makeRepeater(`
+- L2346: `sta::LibertyCell* RepairDesign::findBufferUnderSlew(float max_slew,`
+- L2383: `double RepairDesign::dbuToMeters(int dist) const`
+- L2388: `int RepairDesign::metersToDbu(double dist) const`
+- L2393: `void RepairDesign::printProgress(int iteration,`
+- L2439: `void RepairDesign::reportViolationCounters(bool invalidate_driver_vertices,`
+- L2475: `void RepairDesign::setDebugGraphics(std::shared_ptr<ResizerObserver> graphics)`

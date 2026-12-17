@@ -1,0 +1,74 @@
+# BufferedNet.cc — outline (generated from the original source, 1183 lines)
+
+## Includes
+- `#include "BufferedNet.hh"`
+- `#include <algorithm>`
+- `#include <cassert>`
+- `#include <cmath>`
+- `#include <cstddef>`
+- `#include <map>`
+- `#include <memory>`
+- `#include <string>`
+- `#include <unordered_map>`
+- `#include <unordered_set>`
+- `#include <utility>`
+- `#include <vector>`
+- `#include "est/EstimateParasitics.h"`
+- `#include "est/SteinerTree.h"`
+- `#include "grt/GRoute.h"`
+- `#include "odb/db.h"`
+- `#include "odb/geom.h"`
+- `#include "rsz/Resizer.hh"`
+- `#include "sta/Delay.hh"`
+- `#include "sta/MinMax.hh"`
+- `#include "sta/Network.hh"`
+- `#include "sta/NetworkClass.hh"`
+- `#include "sta/Scene.hh"`
+- `#include "sta/Transition.hh"`
+- `#include "stt/SteinerTreeBuilder.h"`
+- `#include "spdlog/fmt/fmt.h"`
+- `#include "sta/Fuzzy.hh"`
+- `#include "sta/Liberty.hh"`
+- `#include "sta/Sdc.hh"`
+- `#include "sta/Units.hh"`
+- `#include "utl/Logger.h"`
+- `#include "db_sta/dbNetwork.hh"`
+- `#include "grt/GlobalRouter.h"`
+- `#include "grt/PinGridLocation.h"`
+- `#include "grt/RoutePt.h"`
+- `#include "sta/Hash.hh"`
+
+## Definitions
+- L69: `FixedDelay::FixedDelay() : value_fs_(0)`
+- L73: `FixedDelay::FixedDelay(sta::Delay float_value, Resizer* resizer)`
+- L90: `BufferedNet::BufferedNet(const BufferedNetType type,`
+- L134: `BufferedNet::BufferedNet(const BufferedNetType type,`
+- L159: `BufferedNet::BufferedNet(const BufferedNetType type,`
+- L187: `BufferedNet::BufferedNet(const BufferedNetType type,`
+- L214: `BufferedNet::BufferedNet(const BufferedNetType type,`
+- L242: `void BufferedNet::reportTree(const Resizer* resizer) const`
+- L247: `void BufferedNet::reportTree(const int level, const Resizer* resizer) const`
+- L265: `std::string BufferedNet::to_string(const Resizer* resizer) const`
+- L321: `int BufferedNet::length() const`
+- L326: `void BufferedNet::setCapacitance(float cap)`
+- L331: `void BufferedNet::setFanout(float fanout)`
+- L336: `void BufferedNet::setMaxLoadSlew(float max_slew)`
+- L341: `void BufferedNet::setSlackTransition(const sta::RiseFallBoth* transitions)`
+- L346: `void BufferedNet::setSlack(FixedDelay slack)`
+- L351: `void BufferedNet::setDelay(FixedDelay delay)`
+- L356: `void BufferedNet::setArrivalDelay(FixedDelay delay)`
+- L361: `int BufferedNet::bufferCount() const`
+- L377: `int BufferedNet::loadCount() const`
+- L393: `int BufferedNet::maxLoadWireLength() const`
+- L410: `void BufferedNet::wireRC(const sta::Scene* corner,`
+- L443: `double BufferedNet::viaResistance(`
+- L496: `BufferedNetPtr Resizer::makeBufferedNet(const sta::Pin* drvr_pin,`
+- L602: `BufferedNetPtr Resizer::makeBufferedNetSteiner(const sta::Pin* drvr_pin,`
+- L713: `BufferedNetPtr Resizer::makeBufferedNetSteinerOverBnets(`
+- L761: `BufferedNetPtr Resizer::stitchTrees(const BufferedNetPtr& outer_tree,`
+- L941: `class RoutePtHash`
+- L947: `class RoutePtEqual`
+- L956: `size_t RoutePtHash::operator()(const RoutePt& pt) const`
+- L965: `bool RoutePtEqual::operator()(const RoutePt& pt1, const RoutePt& pt2) const`
+- L1066: `BufferedNetPtr Resizer::makeBufferedNetGroute(const sta::Pin* drvr_pin,`
+- L1176: `bool BufferedNet::fitsEnvelope(Metrics target)`

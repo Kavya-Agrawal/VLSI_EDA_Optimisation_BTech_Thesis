@@ -1,0 +1,132 @@
+# Rebuffer.cc — outline (generated from the original source, 3796 lines)
+
+## Includes
+- `#include "Rebuffer.hh"`
+- `#include <algorithm>`
+- `#include <cassert>`
+- `#include <cmath>`
+- `#include <cstddef>`
+- `#include <functional>`
+- `#include <limits>`
+- `#include <memory>`
+- `#include <optional>`
+- `#include <set>`
+- `#include <string>`
+- `#include <tuple>`
+- `#include <unordered_set>`
+- `#include <utility>`
+- `#include <vector>`
+- `#include "BufferedNet.hh"`
+- `#include "RepairSetupProfiler.hh"`
+- `#include "boost/functional/hash.hpp"`
+- `#include "db_sta/dbNetwork.hh"`
+- `#include "db_sta/dbSta.hh"`
+- `#include "est/EstimateParasitics.h"`
+- `#include "odb/db.h"`
+- `#include "odb/dbTypes.h"`
+- `#include "odb/geom.h"`
+- `#include "rsz/Resizer.hh"`
+- `#include "sta/ArcDelayCalc.hh"`
+- `#include "sta/Delay.hh"`
+- `#include "sta/Fuzzy.hh"`
+- `#include "sta/Graph.hh"`
+- `#include "sta/GraphClass.hh"`
+- `#include "sta/GraphDelayCalc.hh"`
+- `#include "sta/Liberty.hh"`
+- `#include "sta/MinMax.hh"`
+- `#include "sta/Mode.hh"`
+- `#include "sta/NetworkClass.hh"`
+- `#include "sta/Path.hh"`
+- `#include "sta/PathExpanded.hh"`
+- `#include "sta/PortDirection.hh"`
+- `#include "sta/Search.hh"`
+- `#include "sta/StaState.hh"`
+- `#include "sta/TimingArc.hh"`
+- `#include "sta/TimingRole.hh"`
+- `#include "sta/Transition.hh"`
+- `#include "sta/Units.hh"`
+- `#include "utl/Logger.h"`
+- `#include "utl/timer.h"`
+
+## Definitions
+- L90: `Rebuffer::Rebuffer(Resizer* resizer) : resizer_(resizer)`
+- L94: `Rebuffer::~Rebuffer() = default;`
+- L96: `void Rebuffer::annotateLoadSlacks(BnetPtr& tree, sta::Vertex* root_vertex)`
+- L148: `BnetPtr Rebuffer::stripTreeBuffers(const BnetPtr& tree)`
+- L188: `BnetPtr Rebuffer::resteiner(const BnetPtr& tree)`
+- L224: `std::tuple<sta::Delay, sta::Delay, sta::Slew> Rebuffer::drvrPinTiming(`
+- L281: `std::optional<FixedDelay> Rebuffer::slackWithDriverCell(const BnetPtr& bnet,`
+- L371: `bool Rebuffer::upstreamSideLoadsOk(sta::LibertyCell* cell,`
+- L438: `BnetPtr Rebuffer::sizeDriverWithTree(const sta::Pin* drvr_pin,`
+- L485: `BnetPtr Rebuffer::chooseTreeAndDriver(const std::vector<BnetPtr>& trees,`
+- L560: `bool Rebuffer::loadSlewSatisfactory(sta::LibertyPort* driver,`
+- L569: `FixedDelay Rebuffer::slackAtDriverPin(const BufferedNetPtr& bnet)`
+- L576: `std::optional<FixedDelay> Rebuffer::evaluateOption(const BnetPtr& option,`
+- L659: `float Rebuffer::maxSlewMargined(float max_slew)`
+- L664: `float Rebuffer::maxCapMargined(float max_cap)`
+- L669: `bool Rebuffer::bufferSizeCanDriveLoad(const BufferSize& size,`
+- L688: `int Rebuffer::wireLengthLimitImpliedByLoadSlew(sta::LibertyCell* cell)`
+- L741: `int Rebuffer::wireLengthLimitImpliedByMaxCap(sta::LibertyCell* cell)`
+- L775: `BnetPtr Rebuffer::attemptTopologyRewrite(const BnetPtr& node,`
+- L893: `std::vector<Rebuffer::RankedOption> Rebuffer::bufferForTimingTopK(`
+- L1142: `void Rebuffer::warnTopPortDriver(const sta::Pin* drvr_pin)`
+- L1150: `void Rebuffer::warnBufferedNetFailed(const sta::Pin* drvr_pin)`
+- L1158: `void Rebuffer::errorAreaRecoveryFailed()`
+- L1163: `void Rebuffer::errorAreaRecoveryUnreproducible()`
+- L1172: `void Rebuffer::warnPathTraceFailed(const sta::Pin* load_pin)`
+- L1184: `void Rebuffer::warnNoDesignRuleSolution()`
+- L1197: `void Rebuffer::warnNoViableBuffering(const sta::Pin* drvr_pin, const int rounds)`
+- L1210: `bool Rebuffer::countWorkerWarning(const int id)`
+- L1220: `bool Rebuffer::timingOrder(const RankedOption& lhs, const RankedOption& rhs)`
+- L1237: `bool Rebuffer::areaOrder(const RankedOption& lhs, const RankedOption& rhs)`
+- L1265: `FixedDelay Rebuffer::slackLossFloor(const FixedDelay best_slack) const`
+- L1273: `std::vector<Rebuffer::RankedOption> Rebuffer::selectTimingOptions(`
+- L1356: `BnetPtr Rebuffer::bufferForTiming(const BnetPtr& tree,`
+- L1403: `void Rebuffer::insertAssuredOption(BnetSeq& opts,`
+- L1421: `FixedDelay Rebuffer::annotateArrivalDelays(const BufferedNetPtr& root,`
+- L1460: `BnetSeq Rebuffer::areaRecoveryOptions(const BufferedNetPtr& root,`
+- L1583: `std::vector<Rebuffer::RankedOption> Rebuffer::recoverAreaTopK(`
+- L1670: `BufferedNetPtr Rebuffer::recoverArea(const BufferedNetPtr& root,`
+- L1733: `void Rebuffer::annotateTiming(const BnetPtr& tree)`
+- L1803: `FixedDelay Rebuffer::bufferDelay(sta::LibertyCell* cell,`
+- L1824: `size_t Rebuffer::BufferDelayKeyHash::operator()(const BufferDelayKey& key) const`
+- L1835: `const std::array<sta::ArcDelay, sta::RiseFall::index_count>&`
+- L1836: `Rebuffer::gateDelaysForLoad(sta::LibertyPort* output,`
+- L1871: `BnetPtr Rebuffer::addWire(const BnetPtr& p,`
+- L1915: `bool Rebuffer::insertBufferOptions(`
+- L2117: `void Rebuffer::init(const bool find_max_wire_length)`
+- L2165: `void Rebuffer::initOnCorner(sta::Scene* corner)`
+- L2171: `void Rebuffer::initForPlanning(sta::Scene* corner, const bool worker)`
+- L2182: `float Rebuffer::findBufferLoadLimitImpliedByDriverSlew(sta::LibertyCell* cell)`
+- L2248: `sta::Delay Rebuffer::characterizationDelay(BufferSize& size, float load_cap)`
+- L2260: `void Rebuffer::findLongWireAsymptotics(int layer, Rebuffer::BufferSize& size)`
+- L2337: `void Rebuffer::characterizeBuffers()`
+- L2373: `BnetPtr Rebuffer::importBufferTree(const sta::Pin* drvr_pin,`
+- L2499: `std::vector<sta::Instance*> Rebuffer::collectImportedTreeBufferInstances(`
+- L2557: `BufferedNetPtr Rebuffer::cloneBufferedNetTree(const BufferedNetPtr& tree)`
+- L2616: `void Rebuffer::buildLoadPaths(const BufferedNetPtr& tree,`
+- L2679: `Rebuffer::TreeSignature Rebuffer::treeSignature(const BufferedNetPtr& tree)`
+- L2686: `void Rebuffer::appendTreeSignature(const BufferedNetPtr& tree,`
+- L2736: `bool BufferTreeLoadPath::hasBufferAfter(const size_t index) const`
+- L2747: `const BufferTreeLoadPath* RebufferTreePlan::loadPath(`
+- L2758: `const BufferTreeLoadPath* RebufferTreePlan::targetPath() const`
+- L2763: `RebufferTreePlan Rebuffer::makePlanFromTree(const BufferedNetPtr& tree,`
+- L2788: `int Rebuffer::exportBufferTree(const BufferedNetPtr& choice,`
+- L2948: `void Rebuffer::printProgress(int iteration,`
+- L2982: `int Rebuffer::fanout(sta::Vertex* vertex) const`
+- L2996: `void Rebuffer::setPin(sta::Pin* drvr_pin)`
+- L3027: `void Rebuffer::fullyRebuffer(sta::Pin* user_pin)`
+- L3367: `bool Rebuffer::hasTopLevelOutputPort(sta::Net* net)`
+- L3384: `void Rebuffer::keepAnchorTree(const std::vector<RankedOption>& ranked_options,`
+- L3416: `std::vector<Rebuffer::RankedOption> Rebuffer::uniqueTreeOptions(`
+- L3432: `std::vector<Rebuffer::RankedOption> Rebuffer::limitTimingOptions(`
+- L3458: `std::vector<Rebuffer::RankedOption> Rebuffer::limitAreaOptions(`
+- L3500: `FixedDelay Rebuffer::areaRecoveryTarget(const BnetPtr& tree)`
+- L3510: `bool Rebuffer::runTimingBeam(const BnetPtr& bnet,`
+- L3545: `void Rebuffer::runAreaRecoveryBeam(const int plan_limit,`
+- L3591: `std::vector<RebufferTreePlan> Rebuffer::plansFromBeam(`
+- L3611: `BufferedNetPtr Rebuffer::makeBufferedNet(const sta::Pin* drvr_pin)`
+- L3635: `std::vector<RebufferTreePlan> Rebuffer::makeRebufferTreePlans(`
+- L3697: `int Rebuffer::applyRebufferTreePlan(const RebufferTreePlan& plan,`
+- L3710: `int Rebuffer::rebufferPin(const sta::Pin* drvr_pin)`
+- L3787: `void Rebuffer::rebufferNet(const sta::Pin* drvr_pin)`

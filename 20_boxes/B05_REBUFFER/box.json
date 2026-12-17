@@ -2,8 +2,15 @@
   "id": "B05_REBUFFER",
   "name": "Rebuffer (buffer-tree DP)",
   "cluster": "buffering",
-  "status": "not_started",
+  "status": "active",
   "layout": "box",
+  "train_pdks": [
+    "nangate45",
+    "asap7"
+  ],
+  "val_pdks": [
+    "sky130hd"
+  ],
   "owned": [
     "Rebuffer.*",
     "BufferedNet.*"
@@ -17,6 +24,25 @@
   "inputs": "one net: driver, sinks and their required times, Steiner tree",
   "outputs": "the best buffer tree for that net (positions, buffer cells, driver size)",
   "goal": "Build buffer trees that maximise driver slack with least area.",
-  "objective": "setup score of the composed flow with only B05 at 1",
-  "knobs": {}
+  "objective": "setup score 0.7 dWNS/period + 0.3 dTNS/(period*endpoints) after the CTS-stage setup repair (its BUFFER move = Rebuffer::rebufferPin) - 0.02 x relative change of total area (score.judge)",
+  "knobs": {
+    "checkpoint": "cts",
+    "propagated_clock": true,
+    "pre_repair_args": "",
+    "repair_timing_args": "-setup -repair_tns 100 -verbose",
+    "score_fn": "setup",
+    "setup_w_area": 0.02,
+    "val_tier": "BOXVAL",
+    "smoke_tcl_tests": [
+      "rebuffer1",
+      "rebuffer1_hier",
+      "rebuffer_size_driver",
+      "repair_setup1",
+      "repair_setup2",
+      "repair_setup3",
+      "buffer_ports1",
+      "repair_design1",
+      "repair_wire1"
+    ]
+  }
 }
