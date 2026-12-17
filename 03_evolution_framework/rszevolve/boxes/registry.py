@@ -81,6 +81,31 @@ class Box:
         return sorted(rel for p in src.rglob("*") if p.is_file()
                       and self.owns(rel := str(p.relative_to(tree))))
 
+    # ------------------------------------------------------------------ design split (library-agnostic check)
+    def design_pool(self) -> list[str]:
+        """Designs the loop may use: tiers A + VAL. Tier TEST is never used in the loop (final held-out check)."""
+        out: list[str] = []
+        for t in ("A", "VAL"):
+            try:
+                out += [d for d in config.designs_for_tier(t) if d not in out]
+            except SystemExit:
+                pass
+        return out
+
+    def train_pool(self) -> list[str]:
+        """Training candidates: designs of `train_pdks` (cross-library split) or tier A."""
+        pdks = self.spec.get("train_pdks")
+        return [d for d in self.design_pool() if d.split("/")[0] in pdks] if pdks else config.designs_for_tier("A")
+
+    def val_pool(self) -> list[str]:
+        """Hidden validation: designs of `val_pdks` (libraries never seen in training) or tier VAL."""
+        pdks = self.spec.get("val_pdks")
+        return [d for d in self.design_pool() if d.split("/")[0] in pdks] if pdks else config.designs_for_tier("VAL")
+
+    def test_pool(self) -> list[str]:
+        """Final held-out test (never in the loop): tier TEST, which spans all libraries incl. the validation one."""
+        return config.designs_for_tier("TEST")
+
     def harness_knobs(self, base: Knobs | None = None) -> Knobs:
         k = base or Knobs.load()
         for key, val in self.knobs.items():
@@ -150,6 +175,7 @@ def use_box(box: Box) -> Iterator[Box]:
     """Scope PATHS (and the "BOX" tier) to `box` for the duration of the block; always restored afterwards."""
     saved = {name: getattr(PATHS, name) for name in REBOUND}
     saved_tier = config.TIER_OVERRIDES.get("BOX")
+    saved_val = config.TIER_OVERRIDES.get("BOXVAL")
     try:
         for name, value in box.paths().items():
             setattr(PATHS, name, value)
@@ -157,16 +183,18 @@ def use_box(box: Box) -> Iterator[Box]:
             config.TIER_OVERRIDES["BOX"] = list(box.designs)
         else:
             config.TIER_OVERRIDES.pop("BOX", None)
+        config.TIER_OVERRIDES["BOXVAL"] = list(box.spec.get("val_designs") or box.val_pool())
         _ACTIVE.append(box)
         yield box
     finally:
         _ACTIVE.pop()
         for name, value in saved.items():
             setattr(PATHS, name, value)
-        if saved_tier is None:
-            config.TIER_OVERRIDES.pop("BOX", None)
-        else:
-            config.TIER_OVERRIDES["BOX"] = saved_tier
+        for key, val in (("BOX", saved_tier), ("BOXVAL", saved_val)):
+            if val is None:
+                config.TIER_OVERRIDES.pop(key, None)
+            else:
+                config.TIER_OVERRIDES[key] = val
 
 
 # ---------------------------------------------------------------------- agent scoping helpers

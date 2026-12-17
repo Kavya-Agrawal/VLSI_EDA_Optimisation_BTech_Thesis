@@ -14,6 +14,8 @@ status: **active**  |  layout: `box`
 
 **Output.** the same netlist plus delay (hold) buffers / resized cells; hold slack >= 0
 
+**Library split (library-agnostic check).** train on nangate45, asap7; hidden validation on sky130hd (never seen in training, PASS/FAIL only).
+
 **Owned files (only these can change).** `src/RepairHold.*`
 
 **Folders.** `context/` (dossier `algorithms/<cluster>.md`, file cards, graph slice, contract), `knowledge/` (private lessons/ledger), `champion/` (current best: full `rsz/` tree + champion.json), `baseline/`, `candidates/`, `results/`, `agent_data/`.
@@ -27,7 +29,7 @@ status: **active**  |  layout: `box`
  "pre_repair_args": "-setup -repair_tns 100 -verbose",
  "repair_timing_args": "-hold -verbose",
  "score_fn": "hold",
- "val_tier": "VAL",
+ "val_tier": "BOXVAL",
  "bazel_unit_tests": [
   "//src/rsz/test:cpp_tests",
   "//src/rsz/test:TestResizer",

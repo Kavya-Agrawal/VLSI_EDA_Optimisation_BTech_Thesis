@@ -4,6 +4,13 @@
   "cluster": "hold",
   "status": "active",
   "layout": "box",
+  "train_pdks": [
+    "nangate45",
+    "asap7"
+  ],
+  "val_pdks": [
+    "sky130hd"
+  ],
   "owned": [
     "RepairHold.*"
   ],
@@ -23,7 +30,7 @@
     "pre_repair_args": "-setup -repair_tns 100 -verbose",
     "repair_timing_args": "-hold -verbose",
     "score_fn": "hold",
-    "val_tier": "VAL",
+    "val_tier": "BOXVAL",
     "bazel_unit_tests": [
       "//src/rsz/test:cpp_tests",
       "//src/rsz/test:TestResizer",

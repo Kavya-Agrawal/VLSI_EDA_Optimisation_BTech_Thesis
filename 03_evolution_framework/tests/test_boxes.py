@@ -221,3 +221,16 @@ def test_stubbed_box_iteration_writes_only_inside_the_box(tmp_path, monkeypatch)
         assert (PATHS.agent_data / "0001" / "leak_audit.json").exists()
         assert str(tmp_path) in entry["results_dir"]
     assert (legacy_ledger.read_text() if legacy_ledger.exists() else None) == legacy_before
+
+
+def test_hold_box_cross_library_split():
+    box = load_registry()["B03_HOLD"]
+    train, val = box.train_pool(), box.val_pool()
+    assert train and val and not set(train) & set(val)
+    assert {d.split("/")[0] for d in train} <= {"nangate45", "asap7"}
+    assert {d.split("/")[0] for d in val} == {"sky130hd"}
+    assert not (set(train) | set(val)) & set(box.test_pool())       # TEST tier never used in the loop
+    with use_box(box):
+        assert config.designs_for_tier("BOXVAL") == (box.spec.get("val_designs") or val)
+        assert box.harness_knobs().val_tier == "BOXVAL"
+    assert "BOXVAL" not in config.TIER_OVERRIDES

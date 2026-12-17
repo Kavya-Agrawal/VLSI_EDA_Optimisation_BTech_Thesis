@@ -69,6 +69,9 @@ def _box_md(b: Box) -> str:
              f"**Entry point.** `{s.get('entry', '')}`", "",
              "**Runs at (ORFS).** " + "; ".join(s.get("call_points", [])), "",
              f"**Input.** {s.get('inputs', '')}", "", f"**Output.** {s.get('outputs', '')}", "",
+             *([f"**Library split (library-agnostic check).** train on {', '.join(s['train_pdks'])}; hidden validation "
+                f"on {', '.join(s.get('val_pdks') or [])} (never seen in training, PASS/FAIL only).", ""]
+               if s.get("train_pdks") else []),
              "**Owned files (only these can change).** " + ", ".join(f"`src/{p}`" for p in b.owned)
              + (f" except " + ", ".join(f"`src/{p}`" for p in b.owned_exclude) if b.owned_exclude else ""), ""]
     if b.layout == "legacy":

@@ -62,25 +62,29 @@ def box_stats_markdown(knobs: Knobs, designs: list[str]) -> str:
                      for k, a in sorted(agg.items()) if a.get("ok"))
 
 
-def run_box_baseline(box: Box, knobs: Knobs, *, train_tier: str = "A", val_tier: str = "VAL", replicates: int = 2,
-                     variants: tuple[str, ...] = ("stressed",), only: list[str] | None = None) -> dict[str, Any]:
+def run_box_baseline(box: Box, knobs: Knobs, *, replicates: int = 2, variants: tuple[str, ...] = ("stressed",),
+                     only: list[str] | None = None) -> dict[str, Any]:
     """Stock OpenROAD on this box's harness (must be called inside use_box). Records the training designs that
-    actually exercise the algorithm (HOLD: hold violations present after setup repair) into box.json."""
+    actually exercise the algorithm (HOLD: hold violations present after setup repair) into box.json, and the hidden
+    validation designs (box.val_pool(): with `val_pdks`, libraries never used in training)."""
     from ..eval.baseline import load_baseline, run_baseline
-    keys = only or list(dict.fromkeys(designs_for_tier(train_tier) + (designs_for_tier(val_tier) if val_tier else [])))
-    run_baseline(train_tier, knobs, replicates=replicates, variants=variants, only=keys)
+    train_pool, val_pool = box.train_pool(), box.val_pool()
+    keys = only or list(dict.fromkeys(train_pool + val_pool))
+    run_baseline("A", knobs, replicates=replicates, variants=variants, only=keys)
     data = load_baseline()
     agg = data.get("variants", {}).get(knobs.sdc_variant, {})
     md = [f"# {box.id} baseline (stock OpenROAD on this box's harness)", "",
           f"updated {now_iso()}; checkpoint `{knobs.checkpoint}`, propagated clock {knobs.propagated_clock}; "
           f"pre-repair `{knobs.pre_repair_args or '-'}`; measured repair `{knobs.repair_timing_args}`; variant `{knobs.sdc_variant}`", ""]
     if knobs.score_fn == "hold":
-        train = [k for k in designs_for_tier(train_tier) if has_hold_work(agg.get(k, {}))]
-        dropped = [k for k in designs_for_tier(train_tier) if k not in train]
-        val = [k for k in (designs_for_tier(val_tier) if val_tier else []) if has_hold_work(agg.get(k, {}))]
-        md += hold_table(agg) + ["", f"Training designs with hold work ({len(train)}): {', '.join(train) or 'NONE'}",
+        train = [k for k in train_pool if has_hold_work(agg.get(k, {}))]
+        dropped = [k for k in train_pool if k not in train]
+        val = [k for k in val_pool if has_hold_work(agg.get(k, {}))] or [k for k in val_pool if (agg.get(k) or {}).get("ok")]
+        md += hold_table(agg) + ["", f"Training libraries: {', '.join(box.spec.get('train_pdks') or ['tier A'])}; "
+                                 f"hidden validation libraries: {', '.join(box.spec.get('val_pdks') or ['tier VAL'])}",
+                                 f"Training designs with hold work ({len(train)}): {', '.join(train) or 'NONE'}",
                                  f"Dropped (no hold violations after setup repair): {', '.join(dropped) or 'none'}",
-                                 f"Validation designs with hold work: {', '.join(val) or 'none'}", ""]
+                                 f"Hidden validation designs: {', '.join(val) or 'none'}", ""]
         box.designs = train or None
         box.spec["val_designs"] = val
         save_box(box)

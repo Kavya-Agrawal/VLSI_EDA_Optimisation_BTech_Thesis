@@ -15,7 +15,7 @@ HOLD_KNOBS: dict[str, Any] = {
     "pre_repair_args": "-setup -repair_tns 100 -verbose",
     "repair_timing_args": "-hold -verbose",
     "score_fn": "hold",
-    "val_tier": "VAL",
+    "val_tier": "BOXVAL",          # hidden validation = the box's val_pdks designs (another library)
     "bazel_unit_tests": ["//src/rsz/test:cpp_tests", "//src/rsz/test:TestResizer", "//src/rsz/test:TestPreChecks",
                          "//src/rsz/test:TestInsertBuffer", "//src/rsz/test:TestNestedJournal",
                          "//src/rsz/test:TestRepairHold", "//src/rsz/test:TestRepairHoldRollback"],
@@ -54,6 +54,8 @@ BOXES: list[dict[str, Any]] = [
     },
     {
         "id": "B03_HOLD", "name": "Hold repair", "cluster": "hold", "status": "active", "layout": "box",
+        # library-agnostic check: train on two libraries, validate (hidden, PASS/FAIL) on a third one
+        "train_pdks": ["nangate45", "asap7"], "val_pdks": ["sky130hd"],
         "owned": ["RepairHold.*"], "owned_exclude": [],
         "entry": "repair_timing -hold  ->  Resizer::repairHold  ->  RepairHold::repairHold",
         "call_points": ["CTS stage, right after setup repair in the same repair_timing call",
