@@ -62,7 +62,7 @@ below 0); no new DRV; legal placement; area growth <= 10%; no design's setup WNS
 0.5% of its period; logically equivalent (formal LEC); build + rsz unit tests + smoke tests pass; RSZ_EVOLVE counters.
 
 **Score:** mean over training designs of `0.7 * dWNS/period + 0.3 * dTNS/(period * endpoints)` after step 2 vs the
-box champion; must beat it by >= 0.002, and no design may regress by more than 0.0005.
+box champion; must beat it by >= 0.0003 (min_score_gain), and no design may regress by more than 0.0005.
 """
 
 TARGETS_RULEBASE = """# Rulebase — B02_TARGETS (self-evolving)
@@ -114,7 +114,7 @@ more than 0.5% of the period on any design; hold not broken; total area growth <
 repair_design/slew/fanout/cap/wire smoke tests pass; RSZ_EVOLVE counters.
 
 **Score:** mean over training designs of `0.7 * dWNS/period + 0.3 * dTNS/(period*endpoints)` after step 3
-`- 0.02 * (relative change of the area repair_design added)`; must beat the box champion by >= 0.002.
+`- 0.02 * (relative change of the area repair_design added)`; must beat the box champion by >= 0.0003 (min_score_gain).
 A DRV fix that is legal but makes the following timing repair harder loses; so does one that wastes buffers.
 """
 
@@ -162,7 +162,7 @@ the full flow; those paths must keep working (smoke tests), but the score comes 
 regression <= 0.5% of period) + rebuffer/buffer_ports/repair_design smoke tests.
 
 **Score:** `0.7 * dWNS/period + 0.3 * dTNS/(period*endpoints) - 0.02 * (relative change of total area)` after step 2,
-mean over training designs; must beat the box champion by >= 0.002. Better trees = more slack per buffer.
+mean over training designs; must beat the box champion by >= 0.0003 (min_score_gain). Better trees = more slack per buffer.
 """
 
 REBUFFER_RULEBASE = """# Rulebase — B05_REBUFFER (self-evolving)

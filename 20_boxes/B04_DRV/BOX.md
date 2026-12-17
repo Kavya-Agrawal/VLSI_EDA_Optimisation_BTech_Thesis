@@ -24,6 +24,7 @@ status: **active**  |  layout: `box`
 
 ```json
 {
+ "planner_max_turns": 40,
  "checkpoint": "gp",
  "propagated_clock": false,
  "pre_repair_args": "",

@@ -17,5 +17,5 @@ more than 0.5% of the period on any design; hold not broken; total area growth <
 repair_design/slew/fanout/cap/wire smoke tests pass; RSZ_EVOLVE counters.
 
 **Score:** mean over training designs of `0.7 * dWNS/period + 0.3 * dTNS/(period*endpoints)` after step 3
-`- 0.02 * (relative change of the area repair_design added)`; must beat the box champion by >= 0.002.
+`- 0.02 * (relative change of the area repair_design added)`; must beat the box champion by >= 0.0003 (min_score_gain).
 A DRV fix that is legal but makes the following timing repair harder loses; so does one that wastes buffers.

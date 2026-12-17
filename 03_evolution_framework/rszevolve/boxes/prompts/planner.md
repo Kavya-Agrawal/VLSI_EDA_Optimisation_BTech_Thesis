@@ -37,7 +37,8 @@ Training designs ({{TIER}}): {{DESIGNS}}. Spend so far: {{BUDGET}}.
 - Name files and functions from the dossier; say what the algorithm decides today, what it should decide instead,
   and what you expect to see in the per-design numbers.
 
-## Available material (cwd = this box's context folder; read them)
+## Available material (cwd = this box's context folder)
+Budget: read what you need (about 10 files at most), then write the plan; do not explore the whole tree.
 - `algorithms/<cluster>.md` (the algorithm dossier), `files/*.md` (file cards), `graph/*.md` (Graphify slice), `EVAL_CONTRACT.md`,
   `clusters.json`, `../BOX.md`
 - this box's `knowledge/` (rulebase, lessons, hypotheses_ledger, dead_ends, iterations/*.json, EXPERIENCE.md)

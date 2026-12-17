@@ -11,8 +11,8 @@ Generated from Graphify (`08_graphify/rsz_focus/graphify-out/graph.json`): 47 sy
 | 13 | 7 | 108 | - | AccumulateNetFlatLoadPins, PinConnections, Pin, MoveCandidate::faninSidePins(), MoveTracker::getVisitCount() |
 | 14 | 4 | 107 | - | Scene, DelayNoise::DelayNoise(), PreChecks::checkSlewLimit(), Rebuffer::initForPlanning(), Rebuffer::initOnCorner() |
 | 37 | 3 | 56 | - | TestEstimateParasitics, Net, SplitLoadCandidate::SplitLoadCandidate(), EstimateParasitics::net2Pins(), DelayEstimatorReporter::netDriver() |
-| 6 | 2 | 222 | - | EstimateParasitics, ParasiticAnalysisPt, dbNetwork, Logger, ServiceRegistry |
 | 340 | 2 | 4 | - | RepairDesign::findSlewLoadCap(), RepairDesign::gateSlewDiff(), LibertyPort, MinMax |
+| 6 | 2 | 222 | - | EstimateParasitics, ParasiticAnalysisPt, dbNetwork, Logger, ServiceRegistry |
 
 ## Outside symbols this cluster depends on most
 

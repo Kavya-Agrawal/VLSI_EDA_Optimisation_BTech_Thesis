@@ -26,6 +26,7 @@
   "goal": "Build buffer trees that maximise driver slack with least area.",
   "objective": "setup score 0.7 dWNS/period + 0.3 dTNS/(period*endpoints) after the CTS-stage setup repair (its BUFFER move = Rebuffer::rebufferPin) - 0.02 x relative change of total area (score.judge)",
   "knobs": {
+    "planner_max_turns": 40,
     "checkpoint": "cts",
     "propagated_clock": true,
     "pre_repair_args": "",

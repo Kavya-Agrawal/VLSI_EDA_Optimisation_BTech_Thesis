@@ -17,4 +17,4 @@ the full flow; those paths must keep working (smoke tests), but the score comes 
 regression <= 0.5% of period) + rebuffer/buffer_ports/repair_design smoke tests.
 
 **Score:** `0.7 * dWNS/period + 0.3 * dTNS/(period*endpoints) - 0.02 * (relative change of total area)` after step 2,
-mean over training designs; must beat the box champion by >= 0.002. Better trees = more slack per buffer.
+mean over training designs; must beat the box champion by >= 0.0003 (min_score_gain). Better trees = more slack per buffer.

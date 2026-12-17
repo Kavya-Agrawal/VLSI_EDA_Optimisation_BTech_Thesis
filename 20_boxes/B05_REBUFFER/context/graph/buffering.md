@@ -12,9 +12,9 @@ Generated from Graphify (`08_graphify/rsz_focus/graphify-out/graph.json`): 135 s
 | 193 | 8 | 15 | - | Resizer::makeBufferedNet(), Resizer::makeBufferedNetSteiner(), Resizer::makeBufferedNetSteinerOverBnets(), Resizer::stitchTrees(), makeBufferedNetFromTree() |
 | 13 | 7 | 108 | - | AccumulateNetFlatLoadPins, PinConnections, Pin, MoveCandidate::faninSidePins(), MoveTracker::getVisitCount() |
 | 14 | 2 | 107 | - | Scene, DelayNoise::DelayNoise(), PreChecks::checkSlewLimit(), Rebuffer::initForPlanning(), Rebuffer::initOnCorner() |
-| 37 | 1 | 56 | - | TestEstimateParasitics, Net, SplitLoadCandidate::SplitLoadCandidate(), EstimateParasitics::net2Pins(), DelayEstimatorReporter::netDriver() |
-| 29 | 1 | 69 | - | Port, DbInstanceChildIterator::DbInstanceChildIterator(), DbInstancePinIterator::DbInstancePinIterator(), DbNetworkPortMemberIterator::DbNetworkPortMemberIterator(), Sta::connectPin() |
 | 262 | 1 | 9 | - | SizeDownOutput, BufferedNet::fitsEnvelope(), Metrics, string, cap |
+| 29 | 1 | 69 | - | Port, DbInstanceChildIterator::DbInstanceChildIterator(), DbInstancePinIterator::DbInstancePinIterator(), DbNetworkPortMemberIterator::DbNetworkPortMemberIterator(), Sta::connectPin() |
+| 37 | 1 | 56 | - | TestEstimateParasitics, Net, SplitLoadCandidate::SplitLoadCandidate(), EstimateParasitics::net2Pins(), DelayEstimatorReporter::netDriver() |
 
 ## Outside symbols this cluster depends on most
 

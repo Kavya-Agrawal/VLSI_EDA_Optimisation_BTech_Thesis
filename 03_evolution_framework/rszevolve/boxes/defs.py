@@ -10,6 +10,7 @@ from typing import Any
 # The HOLD box's evaluation harness (knob overrides). The CTS-stage call of ORFS is `repair_timing` = setup then
 # hold on a post-CTS netlist with propagated clocks; we run the two halves separately so each is measurable.
 HOLD_KNOBS: dict[str, Any] = {
+    "planner_max_turns": 40,      # box planners read their own + shared material before planning
     "checkpoint": "cts",
     "propagated_clock": True,
     "pre_repair_args": "-setup -repair_tns 100 -verbose",
@@ -25,6 +26,7 @@ HOLD_KNOBS: dict[str, Any] = {
 
 # B02 target selection: the CTS-stage setup repair call on the same post-CTS checkpoints (real clock skew).
 TARGETS_KNOBS: dict[str, Any] = {
+    "planner_max_turns": 40,      # box planners read their own + shared material before planning
     "checkpoint": "cts",
     "propagated_clock": True,
     "pre_repair_args": "",
@@ -36,6 +38,7 @@ TARGETS_KNOBS: dict[str, Any] = {
 # B04 repair_design: global-placement checkpoint -> repair_design (measured, "post") -> legalize -> stock setup
 # repair ("final"): DRV must be fixed; the score is the timing the following repair can reach, minus buffer area.
 DRV_KNOBS: dict[str, Any] = {
+    "planner_max_turns": 40,      # box planners read their own + shared material before planning
     "checkpoint": "gp",
     "propagated_clock": False,
     "pre_repair_args": "",
@@ -52,6 +55,7 @@ DRV_KNOBS: dict[str, Any] = {
 # B05 rebuffer: Rebuffer::rebufferPin is setup repair's BUFFER move, so B05 uses the CTS-stage setup repair harness
 # (like B02) and also rewards buffer trees that buy the slack with less area.
 REBUFFER_KNOBS: dict[str, Any] = {
+    "planner_max_turns": 40,      # box planners read their own + shared material before planning
     "checkpoint": "cts",
     "propagated_clock": True,
     "pre_repair_args": "",

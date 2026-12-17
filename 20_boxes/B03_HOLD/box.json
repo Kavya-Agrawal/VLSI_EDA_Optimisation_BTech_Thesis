@@ -26,6 +26,7 @@
   "goal": "Fix every hold violation while hurting setup timing and area as little as possible.",
   "objective": "gate: hold violations / residual hold TNS no worse than reference; score = 0.5 dWNS_setup/period + 0.3 dTNS_setup/(period*endpoints) - 0.02 x relative change of hold-buffer area (score.judge_hold)",
   "knobs": {
+    "planner_max_turns": 40,
     "checkpoint": "cts",
     "propagated_clock": true,
     "pre_repair_args": "-setup -repair_tns 100 -verbose",

@@ -26,6 +26,7 @@ status: **parked**  |  layout: `box`
 
 ```json
 {
+ "planner_max_turns": 40,
  "checkpoint": "cts",
  "propagated_clock": true,
  "pre_repair_args": "-setup -repair_tns 100 -verbose",
