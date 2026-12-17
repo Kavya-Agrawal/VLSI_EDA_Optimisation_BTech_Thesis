@@ -110,13 +110,16 @@ def load_design(key: str) -> Design:
 
 def env_for(design: Design, variant: str, out_dir: Path, knobs: Knobs, *, skip_repair: bool = False,
             repair_args: str | None = None, sdc_override: Path | None = None) -> dict[str, str]:
+    args = repair_args or knobs.repair_timing_args
+    if knobs.hold_margin_period_frac > 0 and "-hold" in args.split() and "-hold_margin" not in args:
+        args += f" -hold_margin {knobs.hold_margin_period_frac * design.period(variant):.6g}"
     return {
         "EVO_LIBS": ";".join(design.libs),
         "EVO_ODB": str(design.odb_for(knobs.checkpoint)),
         "EVO_SDC": str(sdc_override or design.sdc(variant)),
         "EVO_SET_RC": design.set_rc,
         "EVO_OUT_DIR": str(out_dir),
-        "EVO_REPAIR_ARGS": repair_args or knobs.repair_timing_args,
+        "EVO_REPAIR_ARGS": args,
         "EVO_PATH_COUNT": str(knobs.path_count),
         "EVO_DONT_USE": design.meta.get("dont_use", ""),
         "EVO_SKIP_REPAIR": "1" if skip_repair else "0",

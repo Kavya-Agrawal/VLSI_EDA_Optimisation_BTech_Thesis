@@ -143,6 +143,10 @@ def judge_hold(cand_agg: dict[str, dict[str, Any]], ref_agg: dict[str, dict[str,
         scores.append(ds["score"])
         if ds["hold_viol_cand"] > ds["hold_viol_ref"] + knobs.hold_violation_tolerance:
             reasons.append(f"{key}: hold-violating endpoints {ds['hold_viol_ref']:.0f} -> {ds['hold_viol_cand']:.0f} after hold repair")
+        margin = knobs.hold_margin_period_frac * float(cand.get("period_ns") or 0.0)
+        if margin > 0 and ds["hold_cand"] < min(ds["hold_ref"], margin) - knobs.hold_tns_tolerance_ns:
+            reasons.append(f"{key}: hold WNS {ds['hold_cand']:+.4f} does not reach the hold margin target "
+                           f"{min(ds['hold_ref'], margin):+.4f} met by the reference")
         if ds["hold_tns_cand"] < min(ds["hold_tns_ref"], 0.0) - knobs.hold_tns_tolerance_ns:
             reasons.append(f"{key}: residual hold TNS {ds['hold_tns_ref']:+.4f} -> {ds['hold_tns_cand']:+.4f} ns")
         if require_gain and ds["d_wns_frac_period"] < -knobs.max_wns_regression_frac:

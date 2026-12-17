@@ -167,6 +167,8 @@ class Knobs:
     hold_w_area: float = 0.02                     # x relative change of hold-buffer area (10% less area = +0.002)
     hold_tns_tolerance_ns: float = 0.001          # residual hold TNS may not be worse than reference by more than this
     hold_violation_tolerance: int = 0             # residual hold-violating endpoints allowed above reference
+    hold_margin_period_frac: float = 0.0          # >0: add `-hold_margin frac*period` to a -hold repair (over-fix target,
+                                                  # like ORFS HOLD_SLACK_MARGIN; scales with each design's clock/units)
     eval_timeout_s: int = 1800
     build_timeout_s: int = 7200
     path_count: int = 20                       # worst paths reported per design

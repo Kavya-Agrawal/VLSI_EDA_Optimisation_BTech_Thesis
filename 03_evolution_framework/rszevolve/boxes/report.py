@@ -46,7 +46,8 @@ def hold_table(agg: dict[str, dict[str, Any]]) -> list[str]:
 
 def has_hold_work(a: dict[str, Any]) -> bool:
     """A design is informative for the HOLD box if hold violations exist when hold repair starts."""
-    return bool(a.get("ok")) and (_m(a.get("mid"), "hold_violations") or 0) > 0
+    return bool(a.get("ok")) and ((_m(a.get("mid"), "hold_violations") or 0) > 0
+                                  or ((a.get("repair_stats") or {}).get("hold_buffers_inserted") or 0) > 0)
 
 
 def box_stats_markdown(knobs: Knobs, designs: list[str]) -> str:
