@@ -91,7 +91,8 @@ def run_lec_for_runs(runs, knobs: Knobs, out: Path) -> dict[str, dict[str, Any]]
         d = load_design(r.design)
         return r.design, check(r.out_dir / "pre.v", r.out_dir / "post.v", d.libs, out / r.design.replace("/", "__"),
                                timeout=knobs.lec_timeout_s).as_dict()
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    import os
+    with ThreadPoolExecutor(max_workers=max(1, int(os.environ.get("LEC_JOBS", "4")))) as ex:
         res = dict(ex.map(one, todo))
     write_json(out / "lec_summary.json", res)
     for r in todo:  # netlists are large and fully reproducible; keep only the verdicts
