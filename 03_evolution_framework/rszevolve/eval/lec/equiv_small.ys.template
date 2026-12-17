@@ -1,0 +1,18 @@
+read_liberty -ignore_miss_func /Users/kavyaagrawal/pv_rsz_evolve_work/orfs/flow/platforms/nangate45/lib/NangateOpenCellLibrary_typical.lib
+read_verilog pre.v
+rename gcd gold
+read_verilog post.v
+rename gcd gate
+hierarchy -check
+flatten gold gate
+# keep only port names and register outputs as match points (internal nets may be legally rewired)
+select -set keep_gold gold/t:$_*FF*_ gold/t:$_*DFF*_ %u %co:+[Q] gold/i:* %u gold/o:* %u
+select -set keep_gate gate/t:$_*FF*_ gate/t:$_*DFF*_ %u %co:+[Q] gate/i:* %u gate/o:* %u
+select -count @keep_gold
+rename -hide gold/w:* @keep_gold %d
+rename -hide gate/w:* @keep_gate %d
+equiv_make gold gate equiv
+hierarchy -top equiv
+equiv_simple -seq 2
+equiv_induct -seq 2
+equiv_status -assert

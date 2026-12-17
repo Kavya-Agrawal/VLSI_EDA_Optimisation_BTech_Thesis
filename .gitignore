@@ -31,3 +31,11 @@ work/
 !05_baseline_results/**/*.log
 !06_evolved_results/**/*.log
 tmp/
+
+# post-route flow logs are large; metrics.json and reports are kept
+16_postroute/**/make.log
+13_paper_study/runs/
+
+# regenerable artifacts (LEC miters, virtualenvs)
+**/lec/**/*.il
+**/.venv/

@@ -17,7 +17,7 @@ from .build import BuildResult, build_candidate
 from .gates import GateResult, run_gates
 from .paths import attribute, diff_against, render_markdown
 from .run_eval import aggregate, run_suite
-from .score import Verdict, judge, summarize
+from .score import Verdict, judge_for, summarize
 
 
 @dataclass
@@ -34,6 +34,73 @@ class CandidateEval:
     @property
     def accepted(self) -> bool:
         return self.vs_champion.accepted
+
+
+# Hidden validation runs go to PATHS.val_hidden (15_validation_hidden, or the active box's private copy):
+# never readable by agents (not under their add_dirs).
+
+
+def _hidden_validation(binary: Path, val_keys: list[str], variant: str, knobs: Knobs, tag: str, replicates: int) -> tuple[bool, str]:
+    """Generalisation gate: a candidate that wins on training must not be worse than the champion on validation
+    designs. Agents only ever see PASS/FAIL, never per-design numbers, so they cannot fit to validation."""
+    base = {k: v for k, v in (load_baseline().get("variants", {}).get(variant, {})).items() if k in val_keys and v.get("ok")}
+    champ = {k: v for k, v in (champion_aggregate(variant) or {}).items() if k in val_keys} or base
+    out = PATHS.val_hidden / tag
+    runs = run_suite(binary, val_keys, variant, out / "runs", knobs, replicates=replicates)
+    agg = aggregate(runs)
+    lec = run_lec_for_runs(runs, knobs, out / "lec") if knobs.lec_enabled else {}
+    v = judge_for(knobs)(agg, champ, knobs, require_gain=False)
+    worst = min((d["score"] for d in v.per_design.values()), default=0.0)
+    bad_lec = [k for k, r in lec.items() if r["status"] == "not_equivalent"]
+    guard = [r for r in v.reasons if "failed" in r or "DRV" in r or "hold" in r or "placement" in r]
+    ok = (not bad_lec and not guard and v.score >= -knobs.val_tolerance and worst >= -knobs.max_design_regression)
+    write_json(out / "validation.json", {"ok": ok, "score": v.score, "worst": worst, "per_design": v.per_design,
+                                         "reasons": v.reasons, "lec": lec, "when": now_iso()})
+    msg = ("hidden validation PASS: not worse than the champion on unseen validation designs" if ok else
+           "hidden validation FAIL: the gain does not carry over to unseen validation designs (generalisation); "
+           "make the mechanism scale-free / library-agnostic rather than tuned to the training designs")
+    log(f"candidate {tag}: {msg} (score {v.score:+.5f}, worst design {worst:+.5f})")
+    return ok, msg
+
+
+NONDETERMINISM = __import__("re").compile(
+    r"steady_clock|system_clock|high_resolution_clock|\bclock\(\)|\btime\(\s*(nullptr|NULL|0)\s*\)|gettimeofday|"
+    r"std::random_device|\brand\(\)|srand\(|std::chrono::seconds|std::chrono::milliseconds")
+
+
+def determinism_violations(rsz_dir: Path) -> list[str]:
+    """Lines ADDED by the candidate (vs the original rsz) that use wall-clock time or unseeded randomness.
+    Such code makes results depend on machine load (champion 33 had an 80 s deadline that silently discarded
+    its work on busy machines). Logging-only timing must be marked with the comment `// timing-log-only`."""
+    import subprocess
+    diff = subprocess.run(["diff", "-ruN", str(PATHS.rsz_snapshot), str(rsz_dir)], capture_output=True, text=True).stdout
+    hits = []
+    for line in diff.splitlines():
+        if line.startswith("+") and not line.startswith("+++") and NONDETERMINISM.search(line) and "timing-log-only" not in line:
+            hits.append(line[1:].strip()[:120])
+    return hits
+
+
+def run_lec_for_runs(runs, knobs: Knobs, out: Path) -> dict[str, dict[str, Any]]:
+    """Formal equivalence (pre vs post repair netlist) for each successful run, in parallel."""
+    from concurrent.futures import ThreadPoolExecutor
+    from .lec import check
+    from .run_eval import load_design
+    todo = [r for r in runs if r.ok and (r.out_dir / "pre.v").exists() and (r.out_dir / "post.v").exists()]
+    def one(r):
+        d = load_design(r.design)
+        return r.design, check(r.out_dir / "pre.v", r.out_dir / "post.v", d.libs, out / r.design.replace("/", "__"),
+                               timeout=knobs.lec_timeout_s).as_dict()
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        res = dict(ex.map(one, todo))
+    write_json(out / "lec_summary.json", res)
+    for r in todo:  # netlists are large and fully reproducible; keep only the verdicts
+        for f in ("pre.v", "post.v"):
+            try:
+                (r.out_dir / f).unlink()
+            except FileNotFoundError:
+                pass
+    return res
 
 
 def champion_aggregate(variant: str) -> dict[str, Any] | None:
@@ -56,7 +123,7 @@ def evaluate_rsz_tree(rsz_dir: Path, knobs: Knobs, *, tier: str = "A", replicate
 
 def evaluate(rsz_dir: Path, knobs: Knobs, *, tier: str = "A", replicates: int = 2, tag: str = "manual",
              skip_build: bool = False, skip_gates: bool = False, design_keys: list[str] | None = None,
-             results_root: Path | None = None) -> CandidateEval:
+             results_root: Path | None = None, val_keys: list[str] | None = None) -> CandidateEval:
     rsz_dir = Path(rsz_dir).resolve()
     out = (results_root or PATHS.results) / tag
     out.mkdir(parents=True, exist_ok=True)
@@ -67,6 +134,14 @@ def evaluate(rsz_dir: Path, knobs: Knobs, *, tier: str = "A", replicates: int = 
     if not base:
         raise SystemExit(f"no baseline for variant {variant!r} and tier {tier}; run `make baseline`")
 
+    nd = determinism_violations(rsz_dir)
+    if nd:
+        v = Verdict(False, 0.0, ["non-deterministic code (wall-clock time or unseeded randomness in decisions): " + nd[0]
+                                 + ("" if len(nd) == 1 else f" (+{len(nd)-1} more)") + "; use deterministic work budgets"])
+        write_json(out / "verdict_vs_champion.json", v.as_dict())
+        write_text(out / "summary.md", f"# {tag}\n\nREJECTED: non-deterministic code\n\n" + "\n".join(f"- `{h}`" for h in nd[:20]) + "\n")
+        log(f"candidate {tag}: REJECT non-deterministic code ({len(nd)} lines)")
+        return CandidateEval(tag, out, None, None, {}, v, v, {})
     build: BuildResult | None = None
     if not skip_build:
         build = build_candidate(rsz_dir, knobs, tag=tag)
@@ -93,15 +168,30 @@ def evaluate(rsz_dir: Path, knobs: Knobs, *, tier: str = "A", replicates: int = 
     agg = aggregate(runs)
     write_json(out / "aggregate.json", {variant: agg, "tier": tier, "replicates": replicates, "when": now_iso(), "rsz_dir": str(rsz_dir)})
 
-    vs_base = judge(agg, base, knobs, require_gain=False)
-    champ = champion_aggregate(variant) or base
-    vs_champ = judge(agg, champ, knobs, require_gain=True)
+    lec_summary = run_lec_for_runs(runs, knobs, out / "lec") if knobs.lec_enabled else {}
+    vs_base = judge_for(knobs)(agg, base, knobs, require_gain=False)
+    champ = {k: v for k, v in (champion_aggregate(variant) or {}).items() if k in keys} or base   # training designs only
+    vs_champ = judge_for(knobs)(agg, champ, knobs, require_gain=True)
+    for key, lr in lec_summary.items():
+        if lr["status"] == "not_equivalent":
+            msg = f"{key}: NOT logically equivalent to the input netlist ({lr['detail']})"
+            vs_champ.reasons.append(msg); vs_champ.accepted = False; vs_base.reasons.append(msg)
+        elif lr["status"] != "equivalent":
+            msg = f"{key}: LEC {lr['status']} ({lr['detail']})"
+            if knobs.lec_reject_unknown:
+                vs_champ.reasons.append(msg); vs_champ.accepted = False
+            vs_base.reasons.append("warning: " + msg)
     # Was the new logic exercised at all? (coder is required to print RSZ_EVOLVE <name> fired=<n>)
     counters = {k: a.get("evolve_counters", {}) for k, a in agg.items() if a.get("ok")}
     total_fired = sum(sum(c.values()) for c in counters.values())
     # Counters named *_applied count netlist changes actually committed by the new logic. If the coder
     # provided any, they decide applicability (evaluation counts alone do not prove the mechanism acted).
-    applied = {k: {n: v for n, v in c.items() if n.endswith("_applied")} for k, c in counters.items()}
+    # Counters inherited from the champion's code are not evidence that the NEW mechanism acted: only count
+    # *_applied counters whose names the champion does not already print.
+    champ_names: set[str] = set()
+    for a in (champion_aggregate(variant) or {}).values():
+        champ_names.update((a or {}).get("evolve_counters", {}).keys())
+    applied = {k: {n: v for n, v in c.items() if n.endswith("_applied") and n not in champ_names} for k, c in counters.items()}
     has_applied = any(applied.values())  or any(n.endswith("_applied") for c in counters.values() for n in c)
     if has_applied:
         total_fired = sum(sum(c.values()) for c in applied.values())
@@ -120,12 +210,19 @@ def evaluate(rsz_dir: Path, knobs: Knobs, *, tier: str = "A", replicates: int = 
     write_json(out / "evolve_counters.json", {"per_design": counters, "total_fired": total_fired, "applied_only": has_applied,
                                                "repair_stats": {k: a.get("repair_stats", {}) for k, a in agg.items()},
                                                "baseline_repair_stats": {k: (b.get("repair_stats") or {}) for k, b in base.items()}})
+    if vs_champ.accepted and val_keys:
+        ok, msg = _hidden_validation(binary, val_keys, variant, knobs, tag, replicates)
+        if not ok:
+            vs_champ.reasons.append(msg); vs_champ.accepted = False
+        vs_base.reasons.append(("warning: " if not ok else "") + msg)
     write_json(out / "verdict_vs_baseline.json", vs_base.as_dict())
     write_json(out / "verdict_vs_champion.json", vs_champ.as_dict())
 
     attribution: dict[str, Any] = {}
     md = [f"# Candidate `{tag}`", "", f"tier {tier}, variant `{variant}`, replicates {replicates}, evaluated {now_iso()}", "",
           "## Verdict vs champion", "", "```", summarize(vs_champ), "```", "", "## Verdict vs baseline (stock OpenROAD)", "", "```", summarize(vs_base), "```", "",
+          "## Formal logical equivalence (pre vs post repair, Yosys + ABC dprove)", "",
+          *[f"- {k}: **{v['status']}** ({v['detail']}, {v['seconds']:.0f}s)" for k, v in lec_summary.items()], "",
           "## Did the new logic run? (RSZ_EVOLVE counters per design)", "",
           *[f"- {k}: {c or 'no counter lines'}  | moves {agg[k].get('repair_stats', {})} vs baseline {(base.get(k) or {}).get('repair_stats', {})}" for k, c in counters.items()], "",
           "## Worst paths after repair (candidate)", ""]

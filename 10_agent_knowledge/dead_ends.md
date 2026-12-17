@@ -73,3 +73,19 @@ Do not replace champion greedy recovery with a fixed top-eight beam that regener
 ## iteration 23 (buffering)
 
 Single-buffer centroid insertion with a fixed relative-slack margin fails to activate on ultra-high fanout control nets whose sinks share identical arrival times.
+
+## iteration 32 (setup_strategy)
+
+Four-arm racing with per-cover full STA and activity-scaled budgets is not runtime-safe without a shared deadline.
+
+## iteration 33 (setup_strategy)
+
+Do not expand cover enumeration under a policy that discards the entire portfolio whenever its search deadline expires.
+
+## iteration 34 (sizing)
+
+Repeating whole-cone sizing sweeps without rejection diagnostics produced no committed moves and no champion-relative gain.
+
+## iteration 35 (setup_strategy)
+
+Alternatives-first full-pipeline racing with only between-arm watchdog checks timed out on JPEG and produced no timing gain on half the completed designs.

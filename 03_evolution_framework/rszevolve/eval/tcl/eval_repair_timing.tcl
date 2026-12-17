@@ -15,6 +15,9 @@
 #   EVO_DONT_USE     optional dont_use cell list
 #   EVO_WRITE_ODB    1 to also write post-repair ODB (default 0)
 #   EVO_SKIP_REPAIR  1 to only measure (used for pre-repair baselines / calibration)
+#   EVO_PROPAGATED_CLOCK  1 to set_propagated_clock [all_clocks] (post-CTS checkpoints; HOLD box)
+#   EVO_PRE_REPAIR_ARGS   optional repair_timing call run BEFORE the measured one; its result is reported as "mid"
+#                         (HOLD box: "-setup ..." here, "-hold ..." in EVO_REPAIR_ARGS, so each step is measurable)
 #
 # Run:  openroad -exit -no_splash -metrics $EVO_OUT_DIR/or_metrics.json eval_repair_timing.tcl
 
@@ -42,6 +45,8 @@ read_sdc [evo_env EVO_SDC]
 source [evo_env EVO_SET_RC]
 set dont_use [evo_env EVO_DONT_USE]
 if { $dont_use ne "" } { set_dont_use $dont_use }
+if { [evo_env EVO_PROPAGATED_CLOCK 0] } { set_propagated_clock [all_clocks] }
+set pre_repair_args [evo_env EVO_PRE_REPAIR_ARGS ""]
 
 source [file join [file dirname [info script]] path_report.tcl]
 
@@ -69,6 +74,15 @@ proc evo_metrics { tag } {
   set slew [sta::max_slew_violation_count]
   set cap  [sta::max_capacitance_violation_count]
   set fo   [sta::max_fanout_violation_count]
+  # power (W): default activities; reported for overhead only (not optimised)
+  set p_tot -1; set p_leak -1
+  catch {
+    array set evo_pk {}
+    set evo_scene [sta::parse_scene evo_pk]
+    lassign [lrange [sta::design_power $evo_scene] 0 3] p_int p_sw p_leak p_tot
+  }
+  dict set d power_total $p_tot
+  dict set d power_leakage $p_leak
   dict set d drv_slew $slew
   dict set d drv_cap $cap
   dict set d drv_fanout $fo
@@ -97,6 +111,33 @@ set pre [evo_metrics pre]
 evo_write_paths "$out_dir/paths_pre.json" $path_count
 
 # ---------------------------------------------------------------- repair
+# Physical-only masters (tap/well-tap/endcap/fill/antenna: no signal outputs) carry no logic and are often absent
+# from Liberty; leave them out of the netlists used for formal equivalence.
+proc evo_physical_only_masters {} {
+  set names {}
+  foreach lib [[ord::get_db] getLibs] {
+    foreach m [$lib getMasters] {
+      set has_out 0
+      foreach mt [$m getMTerms] {
+        if { [$mt getSigType] eq "SIGNAL" && [$mt getIoType] eq "OUTPUT" } { set has_out 1; break }
+      }
+      if { !$has_out } { lappend names [$m getName] }
+    }
+  }
+  return $names
+}
+if { [evo_env EVO_WRITE_LEC 0] } {
+  set ::evo_phys [evo_physical_only_masters]
+  write_verilog -remove_cells $::evo_phys "$out_dir/pre.v"
+}
+set pre_repair_ms 0
+if { !$skip_repair && $pre_repair_args ne "" } {
+  set t_pre [clock milliseconds]
+  puts "EVO_PRE_REPAIR_CMD repair_timing $pre_repair_args"
+  repair_timing {*}$pre_repair_args
+  set pre_repair_ms [expr {[clock milliseconds] - $t_pre}]
+  set mid [evo_metrics mid]
+}
 set t0 [clock milliseconds]
 set repair_log ""
 if { !$skip_repair } {
@@ -110,6 +151,8 @@ if { !$skip_repair } {
   estimate_parasitics -placement
 }
 set repair_ms [expr {[clock milliseconds] - $t0}]
+
+if { [evo_env EVO_WRITE_LEC 0] } { write_verilog -remove_cells $::evo_phys "$out_dir/post.v" }
 
 # ---------------------------------------------------------------- post-repair
 set post [evo_metrics post]
@@ -127,6 +170,11 @@ puts $f "  \"repair_args\": \"[string map {\\ \\\\ \" \\\"} $repair_args]\","
 puts $f "  \"repair_ms\": $repair_ms,"
 puts $f "  \"placement_violations\": [expr {[info exists viol] && $viol ne "" ? $viol : -1}],"
 puts $f "  \"pre\": [evo_dict_to_json $pre],"
+if { [info exists mid] } {
+  puts $f "  \"pre_repair_args\": \"[string map {\\ \\\\ \" \\\"} $pre_repair_args]\","
+  puts $f "  \"pre_repair_ms\": $pre_repair_ms,"
+  puts $f "  \"mid\": [evo_dict_to_json $mid],"
+}
 puts $f "  \"post\": [evo_dict_to_json $post]"
 puts $f "\}"
 close $f

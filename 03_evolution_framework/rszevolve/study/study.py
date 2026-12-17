@@ -105,6 +105,10 @@ def run(knobs: Knobs, champion: int, configs: list[str] | None = None, variants:
     from ..eval.run_eval import load_design, run_one
     s = suite()
     cfgs = {k: v for k, v in s["configs"].items() if not configs or k in configs}
+    # Fairness guard: if any champion config is requested, run ALL champion configs, so every stock setting
+    # (e.g. a design's ORFS flags) has a champion counterpart with the same flags.
+    if any(v["binary"] == "champion" for v in cfgs.values()):
+        cfgs.update({k: v for k, v in s["configs"].items() if v["binary"] == "champion"})
     work = []
     for d in s["designs"]:
         if only and d["key"] not in only:
@@ -123,9 +127,20 @@ def run(knobs: Knobs, champion: int, configs: list[str] | None = None, variants:
                 args = des.meta.get("orfs_repair_args", "-setup -repair_tns 100") if c["args"] == "@orfs" else c["args"]
                 work.append((des, variant, cname, c, out, args))
     log(f"study-run: {len(work)} runs to do (champion {champion}, {jobs} parallel)")
+    import dataclasses
+    k_plain = dataclasses.replace(knobs, lec_enabled=False)
+    k_lec = dataclasses.replace(knobs, lec_enabled=True)
     def one(w):
         des, variant, cname, c, out, args = w
-        return run_one(_binary(c["binary"], champion), des, variant, out, knobs, repair_args=args, timeout=3600)
+        kk = k_lec if c["binary"] == "champion" else k_plain   # every evolved result gets a formal proof
+        r = run_one(_binary(c["binary"], champion), des, variant, out, kk, repair_args=args, timeout=3600)
+        if r.ok and kk.lec_enabled:
+            from ..eval.lec import check
+            v = check(out / "pre.v", out / "post.v", des.libs, out / "lec", timeout=kk.lec_timeout_s)
+            write_json(out / "lec.json", v.as_dict())
+            for f in ("pre.v", "post.v"):
+                (out / f).unlink(missing_ok=True)
+        return r
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
         list(ex.map(one, work))
 
@@ -146,7 +161,8 @@ def _load(cname: str, c: dict[str, Any], champion: int, key: str, variant: str) 
     return {"wns": float(p["wns_setup"]), "tns": float(p["tns_setup"]), "viol": int(p.get("setup_violations", 0)),
             "area": float(p["area_um2"]), "hold": float(p["wns_hold"]), "drv": int(p.get("drv_slew", 0)) + int(p.get("drv_cap", 0)) + int(p.get("drv_fanout", 0)),
             "pre_wns": float(pre["wns_setup"]), "pre_tns": float(pre["tns_setup"]), "period": float(m.get("clock_period_ns", 0)),
-            "runtime_s": float(m.get("repair_ms", 0)) / 1000.0, "args": r.get("repair_args", "")}
+            "runtime_s": float(m.get("repair_ms", 0)) / 1000.0, "args": r.get("repair_args", ""),
+            "power": float(p.get("power_total", -1)), "buffers": int(p.get("buffers", 0))}
 
 
 def _pct_better(new: float, ref: float) -> float | None:
@@ -190,6 +206,10 @@ def report(champion: int) -> Path:
             best_name = max(stock, key=lambda c: (stock[c]["wns"], stock[c]["tns"]))
             best = stock[best_name]
             base = res.get("stock_default") or best
+            missing = [c for c, v in cfgs.items() if v["binary"] == "champion" and not res.get(c)]
+            if missing:
+                log(f"study-report: {d['key']}/{variant} lacks champion configs {missing}; row skipped (unfair otherwise)")
+                continue
             ch = res["champion"]
             ch_best_name = max((c for c in ("champion", "champion_orfs", "champion_legacy_pe") if res.get(c)), key=lambda c: (res[c]["wns"], res[c]["tns"]))
             chb = res[ch_best_name]
@@ -205,6 +225,10 @@ def report(champion: int) -> Path:
                 "stock_recovered_tns": _recovered(base["tns"], base["pre_tns"]), "champ_recovered_tns": _recovered(ch["tns"], ch["pre_tns"]),
                 "area_delta_pct": 100.0 * (ch["area"] - base["area"]) / base["area"] if base["area"] else 0.0,
                 "hold_ok": ch["hold"] >= min(base["hold"], 0.0) - 0.005, "drv_delta": ch["drv"] - base["drv"],
+                "fep_stock": base["viol"], "fep_best": best["viol"], "fep_champ": chb["viol"],
+                "fep_vs_best_pct": (100.0 * (best["viol"] - chb["viol"]) / best["viol"]) if best["viol"] else None,
+                "power_delta_pct": (100.0 * (chb["power"] - best["power"]) / best["power"]) if best["power"] > 0 and chb["power"] > 0 else None,
+                "buffers_delta": chb["buffers"] - best["buffers"],
                 "stock_runtime_s": base["runtime_s"], "champ_runtime_s": ch["runtime_s"],
             })
     if not rows:
@@ -216,19 +240,27 @@ def report(champion: int) -> Path:
         return "closed" if x is None else f"{x:+.{nd}f}%"
 
     def summary(sel: list[dict[str, Any]], label: str) -> list[str]:
+        """Median and win/tie/loss (|delta| > 0.5% counts) - robust to tiny-TNS outliers, nothing dropped."""
         if not sel:
             return []
-        g = lambda k: _gmean_ratio([r[k] for r in sel])
-        wins_w = sum(1 for r in sel if (r["wns_vs_best"] or 0) > 0); loss_w = sum(1 for r in sel if (r["wns_vs_best"] or 0) < 0)
-        return [f"| {label} | {len(sel)} | {fmt(g('wns_vs_default'))} | {fmt(g('tns_vs_default'))} | {fmt(g('wns_vs_best'))} | "
-                f"{fmt(g('tns_vs_best'))} | {wins_w}/{loss_w} | {sum(r['area_delta_pct'] for r in sel)/len(sel):+.2f}% |"]
+        import statistics as st
+        def med(k: str) -> str:
+            v = [r[k] for r in sel if r[k] is not None]
+            return f"{st.median(v):+.1f}%" if v else "closed"
+        def wtl(k: str) -> str:
+            v = [r[k] for r in sel if r[k] is not None]
+            w = sum(1 for x in v if x > 0.5); l = sum(1 for x in v if x < -0.5)
+            return f"{w}/{len(v) - w - l}/{l}"
+        return [f"| {label} | {len(sel)} | {med('wns_vs_default')} ({wtl('wns_vs_default')}) | {med('tns_vs_default')} ({wtl('tns_vs_default')}) | "
+                f"{med('wns_vs_best')} ({wtl('wns_vs_best')}) | {med('tns_vs_best')} ({wtl('tns_vs_best')}) | {med('fep_vs_best_pct')} | "
+                f"{st.median(r['area_delta_pct'] for r in sel):+.2f}% | {med('power_delta_pct')} |"]
     lines = [f"# Paper study: evolved resizer (champion iteration {champion}) vs stock OpenROAD", "",
              f"Generated {now_iso()}. Improvements are positive when the evolved resizer is better. "
-             "Aggregates are geometric means of |ref|/|new| ratios (scale-free across PDKs). "
+             "Aggregates are medians with win/tie/loss counts (a change counts if |delta| > 0.5%); no design is dropped. "
              "`vs best stock` compares the better of {champion, champion+ORFS args} against the best of "
              "{default, ORFS args, PARALLEL_EVAL/high} per design and variant (oracle baseline).", "",
-             "## Summary", "", "| group | runs | WNS vs default | TNS vs default | WNS vs best stock | TNS vs best stock | WNS wins/losses vs best | area |",
-             "|---|---|---|---|---|---|---|---|"]
+             "## Summary (median, W/T/L)", "", "| group | runs | WNS vs default | TNS vs default | WNS vs best stock | TNS vs best stock | fewer violating endpoints vs best | area | power vs best |",
+             "|---|---|---|---|---|---|---|---|---|"]
     for variant in s["variants"]:
         for role in ("train", "test"):
             lines += summary([r for r in rows if r["variant"] == variant and r["role"] == role], f"{role}, {variant} SDC")

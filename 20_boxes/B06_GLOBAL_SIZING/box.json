@@ -1,0 +1,21 @@
+{
+  "id": "B06_GLOBAL_SIZING",
+  "name": "Global sizing (Lagrangian relaxation)",
+  "cluster": "global_sizing",
+  "status": "not_started",
+  "layout": "box",
+  "owned": [
+    "policy/GlobalSizingPolicy.*",
+    "LRSubproblem.*"
+  ],
+  "owned_exclude": [],
+  "entry": "repair_timing -phases GLOBAL_SIZING  ->  GlobalSizingPolicy",
+  "call_points": [
+    "optional phase of setup repair (off by default)"
+  ],
+  "inputs": "whole netlist + timing graph",
+  "outputs": "a new size for every gate, chosen jointly",
+  "goal": "Size all gates at once instead of one by one.",
+  "objective": "setup score with -phases including GLOBAL_SIZING",
+  "knobs": {}
+}

@@ -1,0 +1,166 @@
+{
+  "iteration": 33,
+  "tag": "0033_setup_strategy",
+  "status": "accepted",
+  "cluster": "setup_strategy",
+  "title": "Deadline-bounded UCB bandit portfolio over structural operators with compound (cover + compensating resize) journal acceptance as a post-PARALLEL_EVAL polish pass",
+  "hypothesis": "Iteration 32 showed Boolean covers keep ibex gains (+14 ps WNS, DRV 0) but wasted budget on unproductive arms (gcd 0/864, aes 53/3069) and timed out on jpeg, while iteration 31's aes win (+12.5 ps) was lost because each cover had to be monotone on its own. Replace the equal-budget exhaustive race with online UCB1 allocation of pulls across operators (reimplementation, k-cut cover, compound cover+<=3 neighbour resizes, stock sizing), rewarded by measured lexicographic (WNS, TNS) gain per STA-second, under one shared wall-time deadline with reserved validation time. Acceptance is per compound journal (DRV, then WNS floor, then TNS, plus per-endpoint guards below +50 ps), with tabu/dedup of failed covers and a final outer-checkpoint arbitration. This should keep the ibex gain, recover aes WNS through compensating resizes, and let jpeg finish.",
+  "planned_files": [
+    "src/Optimizer.cc",
+    "src/Optimizer.hh",
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh",
+    "src/move/MoveGenerator.cc",
+    "src/move/MoveGenerator.hh"
+  ],
+  "evidence_iterations": [
+    24,
+    28,
+    30,
+    31,
+    32
+  ],
+  "files_changed": [
+    "src/Optimizer.cc",
+    "src/MoveCommitter.cc",
+    "src/MoveCommitter.hh",
+    "src/move/MoveGenerator.cc",
+    "src/move/MoveGenerator.hh",
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 1689,
+    "lines_deleted": 35
+  },
+  "accepted": true,
+  "score_vs_champion": 0.0016552883002454314,
+  "score_vs_baseline": 0.005323140089291704,
+  "reasons": [],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 3.775991971656358e-06,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.02019920399227329,
+      "wns_ref": -0.02019920399227329,
+      "tns_cand": -0.3003236633275228,
+      "tns_ref": -0.3006635026049719,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.00033983927744907216,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.11302977398476315,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 844.8159949381306,
+      "area_ref": 844.2839760647303,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.017476631747561033,
+      "wns_ref": -0.017476631747561033,
+      "tns_cand": -0.42396110044865226,
+      "tns_ref": -0.42396110044865226,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 21336.392208581856,
+      "area_ref": 21336.392208581856,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": 0.0066173772090100695,
+      "d_wns_frac_period": 0.009378356942344372,
+      "wns_cand": -0.01757372075381037,
+      "wns_ref": -0.036142867499652225,
+      "tns_cand": -1.4630845837868132,
+      "tns_ref": -3.392361598761169,
+      "d_wns_ns": 0.018569146745841855,
+      "d_tns_ns": 1.9292770149743557,
+      "d_wns_pct_period": 0.9378356942344371,
+      "d_tns_pct": 56.87120782403898,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 29295.909698134892,
+      "area_ref": 29271.438606315314,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.08737111281764731,
+      "wns_ref": -0.08737111281764731,
+      "tns_cand": -27.91478949227168,
+      "tns_ref": -27.91478949227168,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 91210.60173811202,
+      "area_ref": 91210.60173811202,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 33,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0033_setup_strategy",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0033_setup_strategy",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0033_setup_strategy/feedback.md",
+  "evaluator": {
+    "recommended_cluster": "setup_strategy",
+    "dominant_cause": "deep_logic",
+    "lesson": "Compound cover compensation retained two rescues on ibex, but unconditional rollback on search-deadline expiry discarded all locally accepted AES and JPEG portfolio edits.",
+    "dead_end": "Do not expand cover enumeration under a policy that discards the entire portfolio whenever its search deadline expires.",
+    "good_changes": [
+      "src/policy/SetupLegacyPolicy.cc: compound journals retained two ibex cover rescues with neighbour resizing",
+      "src/policy/SetupLegacyPolicy.cc: bounded portfolio search allowed JPEG to complete"
+    ],
+    "bad_changes": [
+      "src/policy/SetupLegacyPolicy.cc: deadline_reached unconditionally prevents final portfolio acceptance",
+      "src/policy/SetupLegacyPolicy.cc: query/work-based reward and UCB exploration left pull allocation nearly equal despite unequal productivity",
+      "src/policy/SetupLegacyPolicy.cc: first-size-only compensation with at most three neighbour trials retained no AES or JPEG compound moves"
+    ],
+    "files_to_revisit": [
+      "src/policy/SetupLegacyPolicy.cc",
+      "src/move/MoveGenerator.cc",
+      "src/move/SizeUpGenerator.cc",
+      "src/move/BufferGenerator.cc",
+      "src/move/CloneGenerator.cc"
+    ],
+    "files_to_avoid": [
+      "src/MoveCommitter.cc"
+    ]
+  },
+  "agents": {
+    "planner": "claude",
+    "coder": "codex",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0033",
+  "seconds": 1509,
+  "when": "2026-12-02T19:20:46Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}

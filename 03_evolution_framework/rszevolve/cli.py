@@ -90,6 +90,46 @@ def cmd_rebase_champion(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_lec(args: argparse.Namespace) -> int:
+    """Formally verify a champion (or stock) binary on a set of designs: repair, write netlists, prove equivalence."""
+    import dataclasses
+    from .eval.candidate import run_lec_for_runs
+    from .eval.run_eval import run_suite
+    from .util import write_json, write_text, now_iso
+    k = _knobs(args); k = dataclasses.replace(k, lec_enabled=True)
+    binary = PATHS.openroad_stock if args.champion == 0 else PATHS.build / "bin" / f"openroad_champion_{args.champion:04d}"
+    if not binary.exists():
+        print(f"{binary} missing (run make test-champion)"); return 1
+    if args.suite:
+        from .study.study import suite
+        keys = [d["key"] for d in suite()["designs"]]
+    else:
+        keys = designs_for_tier(args.tier)
+    out = PATHS.root / "14_lec_results" / (f"champion_{args.champion:04d}" if args.champion else "stock")
+    runs = run_suite(binary, keys, k.sdc_variant, out / "runs", k, replicates=1)
+    res = run_lec_for_runs(runs, k, out / "lec")
+    lines = [f"# Formal equivalence: {'champion ' + str(args.champion) if args.champion else 'stock'} ({now_iso()})", "",
+             "Pre-repair vs post-repair netlist, Yosys (Liberty functions) + ABC dprove.", "",
+             "| design | status | detail | seconds | registers/AIG |", "|---|---|---|---|---|"]
+    for key in keys:
+        v = res.get(key)
+        lines.append(f"| {key} | {v['status'] if v else 'not run'} | {v['detail'] if v else ''} | {v['seconds']:.0f} | {v['stats'].split(':',1)[-1].strip() if v else ''} |" if v else f"| {key} | not run | | | |")
+    write_text(out / "SUMMARY.md", "\n".join(lines) + "\n")
+    print("\n".join(lines))
+    return 0 if all(v["status"] != "not_equivalent" for v in res.values()) else 1
+
+
+def cmd_postroute(args: argparse.Namespace) -> int:
+    from . import postroute
+    designs = args.designs or designs_for_tier(args.tier)
+    variants = args.variant.split(",")
+    if args.report_only:
+        for v in variants:
+            postroute.report(args.champion, v, designs)
+        return 0
+    return postroute.main(args.champion, designs, variant=variants, jobs=args.jobs, timeout=args.timeout, threads=args.threads)
+
+
 def cmd_report(args: argparse.Namespace) -> int:
     from .report.summary import print_report
     print_report()
@@ -106,6 +146,60 @@ def cmd_status(args: argparse.Namespace) -> int:
     from .report.summary import print_status
     print_status()
     return 0
+
+
+def cmd_box(args: argparse.Namespace) -> int:
+    """Isolated algorithm boxes: one evolution loop per Resizer algorithm (see rszevolve/boxes)."""
+    from .boxes.registry import check_ownership, get_box, load_registry, use_box
+    act = args.action
+    if act == "init":
+        from .boxes.init import init_boxes
+        init_boxes(force=args.force); return 0
+    if act in ("list", "status"):
+        from .util import read_json
+        reg = load_registry()
+        bad = check_ownership(list(reg.values()), PATHS.rsz_snapshot)
+        for b in reg.values():
+            champ = read_json(b.dir / "champion" / "champion.json", {}) or {}
+            lin = read_json(b.dir / "champion" / "lineage.json", {}) or {}
+            n_it = len(lin.get("iterations", []))
+            print(f"{b.id:18s} {b.status:12s} {b.layout:7s} owns {len(b.owned_files(PATHS.rsz_snapshot)):3d} files  "
+                  f"champion {b.champion_label or ('iter ' + str(champ.get('iteration', 0)) if champ else '-'):28s} "
+                  f"iterations {n_it if b.layout != 'legacy' else '(legacy loop)'}  designs {b.designs or '-'}")
+        print("ownership:", "OK (disjoint)" if not bad else f"CONFLICTS {bad}")
+        return 0
+    if act == "compose":
+        from .boxes.compose import binary_for, compose, parse_switches
+        sw = parse_switches(args.switches)
+        if args.build:
+            print(binary_for(sw, _knobs(args), rebuild=args.force))
+        else:
+            print(compose(sw))
+        return 0
+    box = get_box(args.box)
+    knobs = box.harness_knobs(_knobs(args))
+    if act == "checkpoints":
+        from .eval.checkpoints import make_cts_tier
+        if knobs.checkpoint != "cts":
+            raise SystemExit(f"{box.id} uses the '{knobs.checkpoint}' checkpoint: use `rszevolve checkpoints`")
+        keys = args.only or list(dict.fromkeys(designs_for_tier("A") + designs_for_tier("VAL") + designs_for_tier("TEST")))
+        done, failed = make_cts_tier(keys, knobs, force=args.force, jobs=args.jobs)
+        return 1 if failed and not done else 0
+    with use_box(box):
+        if act == "baseline":
+            from .boxes.report import run_box_baseline
+            run_box_baseline(box, knobs, replicates=args.replicates, only=args.only); return 0
+        if act == "evolve":
+            from .orchestrator import evolve
+            tier = args.tier or ("BOX" if box.designs else "A")
+            return evolve(iterations=args.iterations, budget_usd=args.budget_usd, max_tokens=args.max_tokens, tier=tier,
+                          replicates=args.replicates, resume=args.resume, knobs=knobs, cluster=box.cluster)
+        if act == "evaluate":
+            from .eval.candidate import evaluate_rsz_tree
+            tier = args.tier or ("BOX" if box.designs else "A")
+            v = evaluate_rsz_tree(Path(args.rsz).resolve(), knobs, tier=tier, replicates=args.replicates, tag=args.tag)
+            return 0 if v.accepted else 1
+    raise SystemExit(f"unknown box action {act}")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -147,6 +241,29 @@ def main(argv: list[str] | None = None) -> int:
 
     s = sub.add_parser("rebase-champion", help="re-measure champion under current eval knobs (apples-to-apples)")
     s.add_argument("--tier", default="A"); s.set_defaults(fn=cmd_rebase_champion)
+
+    s = sub.add_parser("lec", help="formally verify a champion binary (pre vs post repair equivalence)")
+    s.add_argument("--champion", type=int, default=0); s.add_argument("--tier", default="A"); s.add_argument("--suite", action="store_true")
+    s.set_defaults(fn=cmd_lec)
+
+    s = sub.add_parser("postroute", help="full ORFS flow (to detailed route) with stock vs champion; sign-off QoR")
+    s.add_argument("--champion", type=int, required=True); s.add_argument("--designs", nargs="*")
+    s.add_argument("--tier", default="TEST"); s.add_argument("--variant", default="nominal", help="nominal, stressed, or nominal,stressed")
+    s.add_argument("--jobs", type=int, default=2); s.add_argument("--timeout", type=int, default=6 * 3600)
+    s.add_argument("--threads", type=int, default=None, help="NUM_CORES per flow (default cores/jobs)")
+    s.add_argument("--report-only", action="store_true"); s.set_defaults(fn=cmd_postroute)
+
+    s = sub.add_parser("box", help="isolated per-algorithm evolution boxes (20_boxes/)")
+    s.add_argument("action", choices=["list", "status", "init", "checkpoints", "baseline", "compose", "evolve", "evaluate"])
+    s.add_argument("box", nargs="?", default=None, help="box id, e.g. B03_HOLD or HOLD")
+    s.add_argument("--switches", default=None, help="compose: 'B01_SETUP=1,HOLD=1' or a name from SWITCHES.json")
+    s.add_argument("--build", action="store_true", help="compose: also build (cached) build/bin/openroad_cfg_<hash>")
+    s.add_argument("--force", action="store_true"); s.add_argument("--only", nargs="*"); s.add_argument("--jobs", type=int, default=4)
+    s.add_argument("--replicates", type=int, default=2); s.add_argument("--iterations", type=int, default=1)
+    s.add_argument("--budget-usd", type=float, default=0.0); s.add_argument("--max-tokens", type=int, default=0)
+    s.add_argument("--tier", default=None, help="default: the box's training designs (after `box baseline`)")
+    s.add_argument("--resume", action="store_true"); s.add_argument("--rsz", default=None); s.add_argument("--tag", default="manual")
+    s.set_defaults(fn=cmd_box)
 
     for name, fn in (("report", cmd_report), ("viz", cmd_viz), ("status", cmd_status)):
         s = sub.add_parser(name); s.set_defaults(fn=fn)

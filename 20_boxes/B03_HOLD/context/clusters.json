@@ -1,0 +1,51 @@
+{
+  "generated": "2026-12-17T12:12:27Z",
+  "box": "B03_HOLD",
+  "clusters": {
+    "hold": {
+      "question": "Fix every hold violation while hurting setup timing and area as little as possible.",
+      "editable": [
+        "RepairHold.cc",
+        "RepairHold.hh"
+      ],
+      "readonly_context": [
+        "BufferedNet.cc",
+        "ClkNetwork.cc",
+        "Delay.cc",
+        "EstimateParasitics.h",
+        "Graph.cc",
+        "GraphDelayCalc.cc",
+        "MakeWireParasitics.h",
+        "Opendp.h",
+        "Path.cc",
+        "PathExpanded.cc",
+        "PathGroupFilter.cc",
+        "Search.cc",
+        "SearchPred.cc",
+        "TestRepairHold.cc"
+      ],
+      "tests": [
+        "repair_hold1.tcl",
+        "repair_hold10.tcl",
+        "repair_hold11.tcl",
+        "repair_hold12.tcl",
+        "repair_hold13.tcl",
+        "repair_hold14.tcl",
+        "repair_hold15.tcl",
+        "repair_hold1_hier.tcl",
+        "repair_hold2.tcl",
+        "repair_hold3.tcl",
+        "repair_hold4.tcl",
+        "repair_hold5.tcl",
+        "repair_hold6.tcl",
+        "repair_hold7.tcl",
+        "repair_hold8.tcl",
+        "repair_hold9.tcl",
+        "repair_hold9_verbose.tcl",
+        "repair_hold_clock_as_data.tcl",
+        "repair_hold_clock_as_data_clk_tree.tcl",
+        "repair_hold_multi_output_load.tcl"
+      ]
+    }
+  }
+}

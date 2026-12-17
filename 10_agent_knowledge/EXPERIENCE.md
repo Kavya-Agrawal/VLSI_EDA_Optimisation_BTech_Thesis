@@ -4,7 +4,7 @@ This is a derived, agent-friendly index. The durable source records are `iterati
 remains in `02_openroad_evolved`, `06_evolved_results`, and `11_agent_data`. Regenerating this file never deletes
 an iteration record.
 
-Recorded iterations: **27** · valid algorithm experiments: **25**
+Recorded iterations: **35** · valid algorithm experiments: **33**
 
 ## Iteration 1: crashed · unassigned
 - **Evidence status:** infrastructure/no-code record; do not infer heuristic quality
@@ -468,3 +468,138 @@ Recorded iterations: **27** · valid algorithm experiments: **25**
 - **nangate45/aes: score -0.00906; WNS -0.0222->-0.0316 ns (d -0.0094); TNS -0.942->-1.356 ns (d -0.413)**
 - **nangate45/ibex: score +0.00000; WNS -0.0552->-0.0552 ns (d +0.0000); TNS -24.601->-24.601 ns (d +0.000)**
 - **nangate45/jpeg: score +0.00000; WNS -0.0853->-0.0853 ns (d +0.0000); TNS -30.156->-30.156 ns (d +0.000)**
+
+## Iteration 28: rejected · setup_strategy
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Perturbation-kick Iterated Local Search: replay archived near-miss moves as multi-move kicks on the worst-path cone, re-run champion recovery, accept only lexicographically better (WNS,TNS) states wit
+- **Score:** vs champion -0.00174; vs baseline +0.00192
+- **Files planned:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh
+- **Files changed:** src/policy/SetupLegacyPolicy.cc, HYPOTHESIS.md
+- **Patch scope:** 1 files, +297/-30 lines
+- **Verdict reasons:** nangate45/aes: WNS worse than reference by 0.51% of the period (limit 0.50%); nangate45/ibex: DRV violations 0 -> 1; nangate45/jpeg: WNS worse than reference by 0.93% of the period (limit 0.50%); nangate45/jpeg: regresses -0.00658 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise; score -0.00174 below required gain +0.00030
+- **nangate45/gcd: score +0.00000; WNS -0.0202->-0.0202 ns (d +0.0000); TNS -0.301->-0.301 ns (d +0.000)**
+- **nangate45/aes: score -0.00368; WNS -0.0175->-0.0213 ns (d -0.0038); TNS -0.424->-0.649 ns (d -0.225)**
+- **nangate45/ibex: score +0.00327; WNS -0.0361->-0.0269 ns (d +0.0093); TNS -3.392->-3.397 ns (d -0.005)**
+- **nangate45/jpeg: score -0.00658; WNS -0.0874->-0.0967 ns (d -0.0093); TNS -27.915->-29.597 ns (d -1.682)**
+
+## Iteration 29: rejected · setup_strategy
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Multi-start pipeline portfolio: restart rounds (kick + champion recovery + bounded PARALLEL_EVAL) accepted only on final post-PE full-STA (WNS, DRV, TNS)
+- **Score:** vs champion +0.00000; vs baseline +0.00367
+- **Files planned:** src/Optimizer.cc, src/Optimizer.hh, src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh, src/policy/SetupParallelEvalPolicy.cc, src/policy/SetupParallelEvalPolicy.hh
+- **Files changed:** src/Optimizer.cc, src/Optimizer.hh, HYPOTHESIS.md
+- **Patch scope:** 1 files, +391/-39 lines
+- **Verdict reasons:** score +0.00000 below required gain +0.00030
+- **nangate45/gcd: score +0.00000; WNS -0.0202->-0.0202 ns (d +0.0000); TNS -0.301->-0.301 ns (d +0.000)**
+- **nangate45/aes: score +0.00000; WNS -0.0175->-0.0175 ns (d +0.0000); TNS -0.424->-0.424 ns (d +0.000)**
+- **nangate45/ibex: score +0.00000; WNS -0.0361->-0.0361 ns (d +0.0000); TNS -3.392->-3.392 ns (d +0.000)**
+- **nangate45/jpeg: score +0.00000; WNS -0.0874->-0.0874 ns (d +0.0000); TNS -27.915->-27.915 ns (d +0.000)**
+
+## Iteration 30: rejected · sizing
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Functional output re-implementation: replace critical outputs of single-size compound cells (HA_X1/FA_X1) with measured, resizable discrete gates as a final polish pass
+- **Score:** vs champion +0.00153; vs baseline +0.00520
+- **Files planned:** src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh
+- **Files changed:** src/move/SizeUpGenerator.hh, src/move/SizeUpGenerator.cc, src/move/SizeUpCandidate.hh, src/move/SizeUpCandidate.cc, HYPOTHESIS.md
+- **Patch scope:** 1 files, +648/-28 lines
+- **Verdict reasons:** nangate45/ibex: DRV violations 0 -> 2
+- **nangate45/gcd: score +0.00000; WNS -0.0202->-0.0202 ns (d +0.0000); TNS -0.301->-0.301 ns (d +0.000)**
+- **nangate45/aes: score +0.00000; WNS -0.0175->-0.0175 ns (d +0.0000); TNS -0.424->-0.424 ns (d +0.000)**
+- **nangate45/ibex: score +0.00482; WNS -0.0361->-0.0226 ns (d +0.0135); TNS -3.392->-2.144 ns (d +1.248)**
+- **nangate45/jpeg: score +0.00130; WNS -0.0874->-0.0855 ns (d +0.0019); TNS -27.915->-27.870 ns (d +0.045)**
+
+## Iteration 31: rejected · sizing
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Critical-cone local resynthesis: k-cut Boolean matching of non-upsizable stages into resizable covers, DRV-first lexicographic acceptance, final polish pass after PARALLEL_EVAL
+- **Score:** vs champion +0.00143; vs baseline +0.00510
+- **Files planned:** src/move/SizeUpGenerator.cc, src/move/SizeUpGenerator.hh, src/move/SizeUpCandidate.cc, src/move/SizeUpCandidate.hh, src/Optimizer.cc, src/Optimizer.hh
+- **Files changed:** src/move/SizeUpGenerator.cc, src/move/SizeUpGenerator.hh, src/move/SizeUpCandidate.cc, src/move/SizeUpCandidate.hh, HYPOTHESIS.md
+- **Patch scope:** 1 files, +1028/-30 lines
+- **Verdict reasons:** nangate45/ibex: WNS worse than reference by 0.98% of the period (limit 0.50%); nangate45/ibex: regresses -0.00691 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise
+- **nangate45/gcd: score -0.00130; WNS -0.0202->-0.0209 ns (d -0.0007); TNS -0.301->-0.306 ns (d -0.005)**
+- **nangate45/aes: score +0.01197; WNS -0.0175->-0.0050 ns (d +0.0125); TNS -0.424->-0.106 ns (d +0.318)**
+- **nangate45/ibex: score -0.00691; WNS -0.0361->-0.0556 ns (d -0.0195); TNS -3.392->-4.472 ns (d -1.080)**
+- **nangate45/jpeg: score +0.00196; WNS -0.0874->-0.0845 ns (d +0.0029); TNS -27.915->-28.920 ns (d -1.005)**
+
+## Iteration 32: rejected · setup_strategy
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Measured operator racing: race re-implementation, k-cut resynthesis and their compositions from one post-PARALLEL_EVAL checkpoint and keep the lexicographically best (DRV, WNS, TNS) final state
+- **Score:** vs champion +0.00169; vs baseline +0.00665
+- **Files planned:** src/Optimizer.cc, src/Optimizer.hh, src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh, src/move/SizeUpGenerator.cc, src/move/SizeUpGenerator.hh, src/move/SizeUpCandidate.cc, src/move/SizeUpCandidate.hh
+- **Files changed:** src/Optimizer.cc, src/move/MoveGenerator.cc, src/move/MoveGenerator.hh, src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh, HYPOTHESIS.md
+- **Patch scope:** 1 files, +1417/-31 lines
+- **Verdict reasons:** nangate45/jpeg: candidate evaluation failed (timeout)
+- **nangate45/gcd: score +0.00000; WNS -0.0202->-0.0202 ns (d +0.0000); TNS -0.301->-0.301 ns (d +0.000)**
+- **nangate45/aes: score +0.00001; WNS -0.0175->-0.0175 ns (d +0.0000); TNS -0.424->-0.396 ns (d +0.028)**
+- **nangate45/ibex: score +0.00506; WNS -0.0361->-0.0220 ns (d +0.0142); TNS -3.392->-1.668 ns (d +1.725)**
+- **Dominant cause:** deep_logic
+- **Lesson:** Guarded Boolean racing retained ibex's timing gain with zero DRVs, but did not retain AES's gain and failed overall because JPEG timed out.
+- **Dead end:** Four-arm racing with per-cover full STA and activity-scaled budgets is not runtime-safe without a shared deadline.
+- **Recommended next cluster:** setup_strategy
+- **Good changes:** src/Optimizer.cc: checkpointed selection committed B then A on ibex for +14.171 ps WNS and +1.724525 ns TNS with DRV=0, src/Optimizer.cc: optional recovery rollback preserved guarded covers when recovery failed acceptance, src/policy/SetupLegacyPolicy.cc: per-cover rollback retained safe subsets instead of coupling every edit to whole-arm acceptance
+- **Bad changes:** src/Optimizer.cc: four arms plus replay and repeated recovery lacked a total runtime bound; JPEG timed out, src/policy/SetupLegacyPolicy.cc: 864 GCD trials retained zero covers, src/move/MoveGenerator.cc: broad cover exploration produced only 53 provisional keeps from 3069 AES trials and no final WNS gain
+- **Files to revisit:** src/Optimizer.cc, src/policy/SetupLegacyPolicy.cc, src/move/MoveGenerator.cc, src/RepairSetupAnalysisReport.cc
+- **Files to avoid:** src/move/SizeUpGenerator.cc, src/move/SizeUpCandidate.cc
+
+## Iteration 33: accepted · setup_strategy
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Deadline-bounded UCB bandit portfolio over structural operators with compound (cover + compensating resize) journal acceptance as a post-PARALLEL_EVAL polish pass
+- **Score:** vs champion +0.00166; vs baseline +0.00532
+- **Files planned:** src/Optimizer.cc, src/Optimizer.hh, src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh, src/move/MoveGenerator.cc, src/move/MoveGenerator.hh
+- **Files changed:** src/Optimizer.cc, src/MoveCommitter.cc, src/MoveCommitter.hh, src/move/MoveGenerator.cc, src/move/MoveGenerator.hh, src/policy/SetupLegacyPolicy.cc, src/policy/SetupLegacyPolicy.hh, HYPOTHESIS.md
+- **Patch scope:** 1 files, +1689/-35 lines
+- **nangate45/gcd: score +0.00000; WNS -0.0202->-0.0202 ns (d +0.0000); TNS -0.301->-0.300 ns (d +0.000)**
+- **nangate45/aes: score +0.00000; WNS -0.0175->-0.0175 ns (d +0.0000); TNS -0.424->-0.424 ns (d +0.000)**
+- **nangate45/ibex: score +0.00662; WNS -0.0361->-0.0176 ns (d +0.0186); TNS -3.392->-1.463 ns (d +1.929)**
+- **nangate45/jpeg: score +0.00000; WNS -0.0874->-0.0874 ns (d +0.0000); TNS -27.915->-27.915 ns (d +0.000)**
+- **Dominant cause:** deep_logic
+- **Lesson:** Compound cover compensation retained two rescues on ibex, but unconditional rollback on search-deadline expiry discarded all locally accepted AES and JPEG portfolio edits.
+- **Dead end:** Do not expand cover enumeration under a policy that discards the entire portfolio whenever its search deadline expires.
+- **Recommended next cluster:** setup_strategy
+- **Good changes:** src/policy/SetupLegacyPolicy.cc: compound journals retained two ibex cover rescues with neighbour resizing, src/policy/SetupLegacyPolicy.cc: bounded portfolio search allowed JPEG to complete
+- **Bad changes:** src/policy/SetupLegacyPolicy.cc: deadline_reached unconditionally prevents final portfolio acceptance, src/policy/SetupLegacyPolicy.cc: query/work-based reward and UCB exploration left pull allocation nearly equal despite unequal productivity, src/policy/SetupLegacyPolicy.cc: first-size-only compensation with at most three neighbour trials retained no AES or JPEG compound moves
+- **Files to revisit:** src/policy/SetupLegacyPolicy.cc, src/move/MoveGenerator.cc, src/move/SizeUpGenerator.cc, src/move/BufferGenerator.cc, src/move/CloneGenerator.cc
+- **Files to avoid:** src/MoveCommitter.cc
+
+## Iteration 34: rejected · sizing
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** Zero-slack-algorithm delay budgeting with budget-driven joint sizing of the shared worst-endpoint cone as a final polish pass
+- **Score:** vs champion -0.00165; vs baseline +0.00367
+- **Files planned:** src/move/SizeUpGenerator.cc, src/move/SizeUpGenerator.hh, src/move/SizeUpCandidate.cc, src/move/SizeUpCandidate.hh
+- **Files changed:** src/move/SizeUpGenerator.cc
+- **Patch scope:** 1 files, +549/-136 lines
+- **Verdict reasons:** nangate45/ibex: WNS worse than reference by 0.94% of the period (limit 0.50%); nangate45/ibex: regresses -0.00662 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise; score -0.00165 below required gain +0.00030; new logic never fired on any design (all *_applied counters are 0: it evaluated options but never changed the netlist)
+- **nangate45/gcd: score +0.00000; WNS -0.0202->-0.0202 ns (d +0.0000); TNS -0.300->-0.300 ns (d +0.000)**
+- **nangate45/aes: score +0.00000; WNS -0.0175->-0.0175 ns (d +0.0000); TNS -0.424->-0.424 ns (d +0.000)**
+- **nangate45/ibex: score -0.00662; WNS -0.0176->-0.0361 ns (d -0.0186); TNS -1.463->-3.392 ns (d -1.929)**
+- **nangate45/jpeg: score +0.00000; WNS -0.0874->-0.0874 ns (d +0.0000); TNS -27.915->-27.915 ns (d +0.000)**
+- **Dominant cause:** deep_logic
+- **Lesson:** ZSA selected replacements but committed zero cells in all 12 sweeps, so its sizing hypothesis remains unvalidated and the independent Ibex regression must be isolated first.
+- **Dead end:** Repeating whole-cone sizing sweeps without rejection diagnostics produced no committed moves and no champion-relative gain.
+- **Recommended next cluster:** setup_strategy
+- **Bad changes:** src/rsz/src/move/SizeUpGenerator.cc: measured ZSA budgeting rejected all 12 compound sweeps and committed zero cells., Candidate integration lost 18.569 ps WNS and 1.929277 ns TNS on Ibex versus champion; the responsible mechanism is unproven.
+- **Files to revisit:** src/rsz/src/move/SizeUpGenerator.cc, src/rsz/src/move/SizeUpCandidate.cc, src/rsz/src/MoveCommitter.cc, src/rsz/src/policy/SetupLegacyPolicy.cc, src/rsz/src/move/SplitLoadGenerator.cc, src/rsz/src/move/CloneGenerator.cc, src/rsz/src/Rebuffer.cc
+- **Files to avoid:** src/rsz/src/policy/SetupCritVtSwapPolicy.cc, src/rsz/src/move/VtSwapGenerator.cc
+
+## Iteration 35: rejected · setup_strategy
+- **Evidence status:** valid algorithm experiment
+- **Hypothesis:** In-tool strategy racer: run complete alternative phase orders from one checkpoint, keep the lexicographically best (DRV, WNS, worst-decile slack, TNS), then apply champion polish once
+- **Score:** vs champion +0.00191; vs baseline +0.00475
+- **Files planned:** src/Optimizer.cc, src/Optimizer.hh, src/RepairSetupContext.hh
+- **Files changed:** src/Optimizer.cc, src/Optimizer.hh, src/MoveCommitter.cc, src/MoveCommitter.hh, HYPOTHESIS.md
+- **Patch scope:** 5 files, +559/-139 lines
+- **Verdict reasons:** nangate45/jpeg: candidate evaluation failed (timeout); nangate45/dynamic_node: candidate evaluation failed (missing); asap7/riscv32i: candidate evaluation failed (missing); sky130hd/riscv32i: candidate evaluation failed (missing)
+- **nangate45/gcd: score +0.00000; WNS -0.0202->-0.0202 ns (d +0.0000); TNS -0.300->-0.300 ns (d +0.000)**
+- **nangate45/aes: score +0.00000; WNS -0.0175->-0.0175 ns (d +0.0000); TNS -0.424->-0.424 ns (d +0.000)**
+- **nangate45/ibex: score +0.00522; WNS -0.0361->-0.0214 ns (d +0.0148); TNS -3.392->-3.266 ns (d +0.126)**
+- **asap7/gcd: score +0.00330; WNS -24.2763->-22.8560 ns (d +1.4203); TNS -61.267->-56.398 ns (d +4.869)**
+- **asap7/aes: score +0.00000; WNS -37.3773->-37.3773 ns (d +0.0000); TNS -3215.940->-3215.940 ns (d +0.000)**
+- **sky130hd/gcd: score +0.00294; WNS -0.1081->-0.0995 ns (d +0.0086); TNS -1.515->-1.398 ns (d +0.117)**
+- **Dominant cause:** slow_slew
+- **Lesson:** Measured PARALLEL_EVAL-first mixed ordering improved three of six completed designs, but selection needs a completed incumbent and an end-to-end deadline before transfer can be assessed reliably.
+- **Dead end:** Alternatives-first full-pipeline racing with only between-arm watchdog checks timed out on JPEG and produced no timing gain on half the completed designs.
+- **Recommended next cluster:** setup_strategy
+- **Good changes:** src/rsz/src/Optimizer.cc: measured PARALLEL_EVAL LEGACY CRIT_VT_SWAP selection improved Ibex, ASAP7 GCD, and Sky130HD GCD versus champion, src/rsz/src/MoveCommitter.cc and MoveCommitter.hh: checkpoint/replay reported zero restore mismatches on six completed designs
+- **Bad changes:** src/rsz/src/Optimizer.cc: alternatives execute before the incumbent, leaving JPEG without a completed fallback result, src/rsz/src/Optimizer.cc: watchdog does not bound active pipelines, incumbent execution, replay, polish, and reporting together, src/rsz/src/Optimizer.cc: three alternative measurements produced unchanged final timing on Nangate45 GCD, Nangate45 AES, and ASAP7 AES, src/rsz/src/Optimizer.cc: DRV-first ranking and period-scaled WNS ties do not provide strict WNS non-regression
+- **Files to revisit:** src/rsz/src/Optimizer.cc, src/rsz/src/Optimizer.hh, src/rsz/src/MoveCommitter.cc, src/rsz/src/MoveCommitter.hh, src/rsz/src/policy/SetupLegacyPolicy.cc, src/rsz/src/policy/SetupParallelEvalPolicy.cc
+- **Files to avoid:** src/rsz/src/SkewBudget.cc, src/rsz/src/SequentialTimingEstimator.cc, src/rsz/src/RepairHold.cc

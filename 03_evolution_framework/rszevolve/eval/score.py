@@ -85,11 +85,101 @@ def judge(cand_agg: dict[str, dict[str, Any]], ref_agg: dict[str, dict[str, Any]
     return Verdict(not reasons, total, reasons, per)
 
 
+def _mean(block: dict[str, Any], key: str, default: float = 0.0) -> float:
+    v = block.get(key, default)
+    return float(v.get("mean", default)) if isinstance(v, dict) else float(v if v is not None else default)
+
+
+def hold_design_score(cand: dict[str, Any], ref: dict[str, Any], knobs: Knobs) -> dict[str, Any]:
+    """HOLD box objective, measured after `repair_timing -setup` (mid) and `repair_timing -hold` (post).
+
+    Hold must stay fixed (gated separately); the score rewards what hold repair costs the design:
+      score = w_wns * dWNS_setup/period + w_tns * dTNS_setup/(period*endpoints) - w_area * rel. change of hold-buffer area
+    hold-buffer area = area(post) - area(mid), i.e. everything the hold step added."""
+    period = float(cand.get("period_ns") or ref.get("period_ns") or 1.0)
+    eps = max(1, int(cand.get("endpoints") or ref.get("endpoints") or 1))
+    cp, rp = cand["post"], ref["post"]
+    cm, rm = cand.get("mid") or {}, ref.get("mid") or {}
+    cw, rw = _mean(cp, "wns_setup"), _mean(rp, "wns_setup")
+    ct, rt = _mean(cp, "tns_setup"), _mean(rp, "tns_setup")
+    c_hold_area = _mean(cp, "area_um2") - (_mean(cm, "area_um2") if cm else _mean(cp, "area_um2"))
+    r_hold_area = _mean(rp, "area_um2") - (_mean(rm, "area_um2") if rm else _mean(rp, "area_um2"))
+    d_wns = (cw - rw) / period
+    d_tns = (ct - rt) / (period * eps)
+    rel_area = (c_hold_area - r_hold_area) / r_hold_area if r_hold_area > 1e-9 else 0.0
+    score = knobs.hold_w_wns * d_wns + knobs.hold_w_tns * d_tns - knobs.hold_w_area * max(-1.0, min(1.0, rel_area))
+    return {
+        "score": score, "d_wns_frac_period": d_wns, "wns_cand": cw, "wns_ref": rw, "tns_cand": ct, "tns_ref": rt,
+        "d_wns_ns": cw - rw, "d_tns_ns": ct - rt, "d_wns_pct_period": 100.0 * d_wns,
+        "d_tns_pct": (100.0 * (ct - rt) / abs(rt)) if rt else 0.0,
+        "hold_cand": _mean(cp, "wns_hold"), "hold_ref": _mean(rp, "wns_hold"),
+        "hold_tns_cand": _mean(cp, "tns_hold"), "hold_tns_ref": _mean(rp, "tns_hold"),
+        "hold_viol_cand": _mean(cp, "hold_violations"), "hold_viol_ref": _mean(rp, "hold_violations"),
+        "hold_area_cand": c_hold_area, "hold_area_ref": r_hold_area, "hold_area_rel": rel_area,
+        "hold_buffers_cand": (cand.get("repair_stats") or {}).get("hold_buffers_inserted"),
+        "hold_buffers_ref": (ref.get("repair_stats") or {}).get("hold_buffers_inserted"),
+        "drv_cand": cp.get("drv", 0), "drv_ref": rp.get("drv", 0),
+        "area_cand": _mean(cp, "area_um2"), "area_ref": _mean(rp, "area_um2"),
+        "placement_violations": cp.get("placement_violations", 0),
+        "deterministic": cand.get("deterministic", True),
+    }
+
+
+def judge_hold(cand_agg: dict[str, dict[str, Any]], ref_agg: dict[str, dict[str, Any]], knobs: Knobs, *,
+               require_gain: bool = True) -> Verdict:
+    """Same fail-closed structure as judge(), with the HOLD box objective and hold-specific guards."""
+    reasons: list[str] = []
+    per: dict[str, dict[str, Any]] = {}
+    scores: list[float] = []
+    for key, ref in ref_agg.items():
+        cand = cand_agg.get(key)
+        if not cand or not cand.get("ok"):
+            reasons.append(f"{key}: candidate evaluation failed ({(cand or {}).get('error', 'missing')})")
+            continue
+        if not ref.get("ok"):
+            continue
+        ds = hold_design_score(cand, ref, knobs)
+        per[key] = ds
+        scores.append(ds["score"])
+        if ds["hold_viol_cand"] > ds["hold_viol_ref"] + knobs.hold_violation_tolerance:
+            reasons.append(f"{key}: hold-violating endpoints {ds['hold_viol_ref']:.0f} -> {ds['hold_viol_cand']:.0f} after hold repair")
+        if ds["hold_tns_cand"] < min(ds["hold_tns_ref"], 0.0) - knobs.hold_tns_tolerance_ns:
+            reasons.append(f"{key}: residual hold TNS {ds['hold_tns_ref']:+.4f} -> {ds['hold_tns_cand']:+.4f} ns")
+        if require_gain and ds["d_wns_frac_period"] < -knobs.max_wns_regression_frac:
+            reasons.append(f"{key}: setup WNS after hold repair worse by {-100*ds['d_wns_frac_period']:.2f}% of the period "
+                           f"(limit {100*knobs.max_wns_regression_frac:.2f}%)")
+        if not ds["deterministic"]:
+            reasons.append(f"{key}: non-deterministic results across replicates")
+        if ds["drv_cand"] > ds["drv_ref"] + knobs.drv_tolerance:
+            reasons.append(f"{key}: DRV violations {ds['drv_ref']:.0f} -> {ds['drv_cand']:.0f}")
+        if ds["placement_violations"] > 0:
+            reasons.append(f"{key}: placement has {ds['placement_violations']:.0f} violations after legalization")
+        if ds["area_ref"] > 0 and (ds["area_cand"] - ds["area_ref"]) / ds["area_ref"] * 100.0 > knobs.area_tolerance_pct:
+            reasons.append(f"{key}: area grew {100.0*(ds['area_cand']-ds['area_ref'])/ds['area_ref']:.1f}% (> {knobs.area_tolerance_pct}%)")
+    if not scores:
+        return Verdict(False, 0.0, reasons or ["no design could be compared"], per)
+    total = sum(scores) / len(scores)
+    if require_gain and per:
+        wk = min(per, key=lambda k: per[k]["score"])
+        if per[wk]["score"] < -knobs.max_design_regression:
+            reasons.append(f"{wk}: regresses {per[wk]['score']:+.5f} vs reference (limit -{knobs.max_design_regression})")
+    if require_gain and total < knobs.min_score_gain:
+        reasons.append(f"score {total:+.5f} below required gain {knobs.min_score_gain:+.5f}")
+    return Verdict(not reasons, total, reasons, per)
+
+
+def judge_for(knobs: Knobs):
+    """The judge matching the active harness (knobs.score_fn)."""
+    return {"setup": judge, "hold": judge_hold}[knobs.score_fn]
+
+
 def summarize(v: Verdict) -> str:
     lines = [f"{'ACCEPT' if v.accepted else 'REJECT'}  score={v.score:+.5f}"]
     for key, ds in v.per_design.items():
+        extra = (f"  hold-buf area {ds['hold_area_ref']:.1f} -> {ds['hold_area_cand']:.1f} um2"
+                 f"  hold viol {ds['hold_viol_ref']:.0f} -> {ds['hold_viol_cand']:.0f}") if "hold_area_ref" in ds else ""
         lines.append(f"  {key:18s} WNS {ds['wns_ref']:+.4f} -> {ds['wns_cand']:+.4f} ns  "
-                     f"TNS {ds['tns_ref']:+.3f} -> {ds['tns_cand']:+.3f} ns  score {ds['score']:+.5f}")
+                     f"TNS {ds['tns_ref']:+.3f} -> {ds['tns_cand']:+.3f} ns{extra}  score {ds['score']:+.5f}")
     for r in v.reasons:
         lines.append(f"  ! {r}")
     return "\n".join(lines)

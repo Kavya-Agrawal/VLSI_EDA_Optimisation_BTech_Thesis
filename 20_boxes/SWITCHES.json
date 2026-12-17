@@ -1,0 +1,25 @@
+{
+  "note": "1 = box champion code, 0 = original OpenROAD; boxes not listed are 0",
+  "vectors": {
+    "all_stock": {},
+    "setup_only": {
+      "B01_SETUP": 1
+    },
+    "hold_only": {
+      "B03_HOLD": 1
+    },
+    "setup_hold": {
+      "B01_SETUP": 1,
+      "B03_HOLD": 1
+    },
+    "all_evolved": {
+      "B01_SETUP": 1,
+      "B02_TARGETS": 1,
+      "B03_HOLD": 1,
+      "B04_DRV": 1,
+      "B05_REBUFFER": 1,
+      "B06_GLOBAL_SIZING": 1,
+      "B07_POWER": 1
+    }
+  }
+}

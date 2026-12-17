@@ -1,0 +1,139 @@
+{
+  "iteration": 28,
+  "tag": "0028_setup_strategy",
+  "status": "rejected",
+  "cluster": "setup_strategy",
+  "title": "Perturbation-kick Iterated Local Search: replay archived near-miss moves as multi-move kicks on the worst-path cone, re-run champion recovery, accept only lexicographically better (WNS,TNS) states wit",
+  "hypothesis": "The champion's post-stock phase is a strictly monotonic descent, and jpeg WNS has been stuck at -0.0853 ns since iteration 13 because no single resize, buffer or swap on the FA_X1/HA_X1 chain passes the ratcheting acceptance test. Replace pure descent with Iterated Local Search: archive moves that run_greedy rejected for small (under 3 ps) WNS or TNS losses, apply 2-3 of them together as a deliberate kick on the worst-path cone, re-run the unchanged champion greedy recovery and slack reclamation, and keep the result only if full-STA (WNS, TNS) is lexicographically better than the best so far, otherwise restore the checkpoint exactly. Kicks escape local optima that the single-move ILS additions in iterations 21-27 could not, while the outer checkpoint plus a final STA check against the champion state make the phase unable to worsen WNS. The phase is bounded by 6 kicks, 3 kicks in a row without improvement, or 25% of stock repair time.",
+  "planned_files": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh"
+  ],
+  "evidence_iterations": [
+    19,
+    20,
+    22,
+    23,
+    24,
+    27
+  ],
+  "files_changed": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 297,
+    "lines_deleted": 30
+  },
+  "accepted": false,
+  "score_vs_champion": -0.0017442271125548943,
+  "score_vs_baseline": 0.0019236246764913797,
+  "reasons": [
+    "nangate45/aes: WNS worse than reference by 0.51% of the period (limit 0.50%)",
+    "nangate45/ibex: DRV violations 0 -> 1",
+    "nangate45/jpeg: WNS worse than reference by 0.93% of the period (limit 0.50%)",
+    "nangate45/jpeg: regresses -0.00658 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise",
+    "score -0.00174 below required gain +0.00030"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.02019920399227329,
+      "wns_ref": -0.02019920399227329,
+      "tns_cand": -0.3006635026049719,
+      "tns_ref": -0.3006635026049719,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 844.2839760647303,
+      "area_ref": 844.2839760647303,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": -0.0036751097886428487,
+      "d_wns_frac_period": -0.005145462641833455,
+      "wns_cand": -0.021273983177234123,
+      "wns_ref": -0.017476631747561033,
+      "tns_cand": -0.6489547971572517,
+      "tns_ref": -0.42396110044865226,
+      "d_wns_ns": -0.0037973514296730897,
+      "d_tns_ns": -0.22499369670859942,
+      "d_wns_pct_period": -0.5145462641833455,
+      "d_tns_pct": -53.06941992331425,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 21272.55172013065,
+      "area_ref": 21336.392208581856,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": 0.0032738199862577637,
+      "d_wns_frac_period": 0.004677066946924648,
+      "wns_cand": -0.02688227494474142,
+      "wns_ref": -0.036142867499652225,
+      "tns_cand": -3.3970216490165255,
+      "tns_ref": -3.392361598761169,
+      "d_wns_ns": 0.009260592554910803,
+      "d_tns_ns": -0.004660050255356651,
+      "d_wns_pct_period": 0.4677066946924648,
+      "d_tns_pct": -0.13736891306216945,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 1.0,
+      "drv_ref": 0.0,
+      "area_cand": 29346.98173362449,
+      "area_ref": 29271.438606315314,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": -0.006575618647834492,
+      "d_wns_frac_period": -0.009307443967875029,
+      "wns_cand": -0.09667855678552234,
+      "wns_ref": -0.08737111281764731,
+      "tns_cand": -29.597148680738595,
+      "tns_ref": -27.91478949227168,
+      "d_wns_ns": -0.009307443967875029,
+      "d_tns_ns": -1.682359188466915,
+      "d_wns_pct_period": -0.9307443967875029,
+      "d_tns_pct": -6.026766524364022,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 91445.21584403265,
+      "area_ref": 91210.60173811202,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 23,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0028_setup_strategy",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0028_setup_strategy",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0028_setup_strategy/feedback.md",
+  "evaluator": {},
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0028",
+  "seconds": 726,
+  "when": "2026-12-01T19:12:44Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}

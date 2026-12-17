@@ -1,0 +1,23 @@
+{
+  "id": "B04_DRV",
+  "name": "Repair design (DRV)",
+  "cluster": "drv",
+  "status": "not_started",
+  "layout": "box",
+  "owned": [
+    "RepairDesign.*",
+    "PreChecks.*"
+  ],
+  "owned_exclude": [],
+  "entry": "repair_design  ->  Resizer::repairDesign  ->  RepairDesign::repairDesign",
+  "call_points": [
+    "after global placement (resize step)",
+    "after global route",
+    "inside timing-driven placement (undone)"
+  ],
+  "inputs": "placed netlist with max slew / cap / fanout / wire-length violations",
+  "outputs": "electrically legal netlist (repeaters inserted, drivers resized)",
+  "goal": "Make the design electrically legal with buffers that also help (or at least do not hurt) timing.",
+  "objective": "DRV must reach 0; score on timing after repair_design + downstream repair, buffer area",
+  "knobs": {}
+}

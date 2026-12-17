@@ -4,7 +4,10 @@
     "nangate45/gcd",
     "nangate45/aes",
     "nangate45/ibex",
-    "nangate45/jpeg"
+    "nangate45/jpeg",
+    "asap7/gcd",
+    "asap7/aes",
+    "sky130hd/gcd"
   ],
   "B": [
     "asap7/ibex"
@@ -26,9 +29,41 @@
   ],
   "sdc_variant_default": "stressed",
   "TEST": [
+    "nangate45/tinyRocket",
+    "asap7/ibex",
+    "asap7/jpeg",
+    "asap7/ethmac",
+    "sky130hd/aes",
+    "sky130hd/jpeg"
+  ],
+  "_comment_test": "TEST is held out: never used by the evolution loop or shown to agents; only for measuring the champion's generalisation.",
+  "A_nangate_only": [
+    "nangate45/gcd",
+    "nangate45/aes",
+    "nangate45/ibex",
+    "nangate45/jpeg"
+  ],
+  "VAL": [
+    "nangate45/dynamic_node",
+    "asap7/riscv32i",
+    "sky130hd/riscv32i"
+  ],
+  "TEST_OLD": [
     "asap7/ibex",
     "nangate45/dynamic_node",
     "nangate45/tinyRocket"
   ],
-  "_comment_test": "TEST is held out: never used by the evolution loop or shown to agents; only for measuring the champion's generalisation."
+  "TRAINVAL": [
+    "nangate45/gcd",
+    "nangate45/aes",
+    "nangate45/ibex",
+    "nangate45/jpeg",
+    "asap7/gcd",
+    "asap7/aes",
+    "sky130hd/gcd",
+    "nangate45/dynamic_node",
+    "asap7/riscv32i",
+    "sky130hd/riscv32i"
+  ],
+  "_comment_splits": "From iteration 35: train=A (3 PDKs, agents see per-design feedback), VAL (hidden generalisation gate, agents see PASS/FAIL only), TEST (never used by the loop)."
 }

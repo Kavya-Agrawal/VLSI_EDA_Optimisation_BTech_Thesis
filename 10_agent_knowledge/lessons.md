@@ -76,3 +76,28 @@ Measured depth-2 recovery improved JPEG baseline TNS by 0.525 ns but lost champi
 ## iteration 23 (buffering)
 
 Centroid load shielding with real STA succeeds and commits on AES and Ibex, but ultra-high fanout nets with identical sink slacks require balanced tree decomposition, and unmonitored positive endpoints must be guarded against post-shield recovery regressions.
+
+## operator analysis after iterations 24-28 (path dependence)
+Five consecutive candidates added a new move *inside* the champion's ILS rounds. Every individual move used the
+champion's monotone acceptance (WNS >= ratchet floor, TNS gain), yet final results got worse, mostly on aes
+(-37 to -91 e-4) and jpeg. Cause: path dependence. An extra early "improvement" changes which targets later
+greedy rounds (and PARALLEL_EVAL, which now runs after LEGACY) see, and the trajectory ends worse.
+Lesson: to add a move without harming designs where the champion is already strong, run it as a final polish
+pass after the champion's recovery rounds complete (still with WNS-floor + TNS-gain acceptance), or decide
+whether to enter it from measured state at that point. Interleaving inside the rounds has failed 5/5 times.
+
+## iteration 32 (setup_strategy)
+
+Guarded Boolean racing retained ibex's timing gain with zero DRVs, but did not retain AES's gain and failed overall because JPEG timed out.
+
+## iteration 33 (setup_strategy)
+
+Compound cover compensation retained two rescues on ibex, but unconditional rollback on search-deadline expiry discarded all locally accepted AES and JPEG portfolio edits.
+
+## iteration 34 (sizing)
+
+ZSA selected replacements but committed zero cells in all 12 sweeps, so its sizing hypothesis remains unvalidated and the independent Ibex regression must be isolated first.
+
+## iteration 35 (setup_strategy)
+
+Measured PARALLEL_EVAL-first mixed ordering improved three of six completed designs, but selection needs a completed incumbent and an end-to-end deadline before transfer can be assessed reliably.

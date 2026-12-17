@@ -20,7 +20,13 @@ from ..config import PATHS
 from ..util import log, read_json, write_text
 
 GRAPH = PATHS.graphify / "rsz_focus" / "graphify-out" / "graph.json"
-OUT = PATHS.context / "graph"
+
+
+def _out():
+    """Resolved at call time so an active box (boxes.registry.use_box) gets its own graph slice."""
+    return PATHS.context / "graph"
+
+
 DEP_RELS = {"calls", "references", "inherits", "method"}
 
 
@@ -58,7 +64,7 @@ def build(top: int = 25) -> dict[str, str]:
         if n.get("community") is not None:
             comm_members[int(n["community"])].append(nid)
 
-    OUT.mkdir(parents=True, exist_ok=True)
+    _out().mkdir(parents=True, exist_ok=True)
     summaries: dict[str, str] = {}
     for cname, c in clusters.items():
         mine = {nid for nid in nodes if cluster_of(nid) == cname}
@@ -93,7 +99,7 @@ def build(top: int = 25) -> dict[str, str]:
         lines += ["", "## Outside code that depends on this cluster (affected by a change here)", "", "| symbol | file | edges |", "|---|---|---|"]
         for s_, cnt in callers.most_common(15):
             lines.append(f"| `{_short(nodes[s_]['label'])}` | {node_file.get(s_, '?')} | {cnt} |")
-        write_text(OUT / f"{cname}.md", "\n".join(lines) + "\n")
+        write_text(_out() / f"{cname}.md", "\n".join(lines) + "\n")
         top_deps = ", ".join(_short(nodes[t]["label"]).split("(")[0] for t, _ in deps.most_common(6))
         cross = collections.Counter()
         for cid, _ in comms.most_common(5):
@@ -103,14 +109,14 @@ def build(top: int = 25) -> dict[str, str]:
                     cross[oc] += 1
         summaries[cname] = (f"{len(mine)} symbols in {len(comms)} graph communities (main: {', '.join(str(k) for k, _ in comms.most_common(3))}); "
                             f"leans on {top_deps}; shares communities with {', '.join(f'{k}' for k, _ in cross.most_common(3)) or 'no other cluster'}")
-    write_text(OUT / "SUMMARY.md", "# Graph summary per cluster\n\n" + "\n".join(f"- **{k}**: {v}" for k, v in summaries.items()) + "\n")
-    log(f"graph-context: wrote {len(summaries)} cluster files to {OUT.relative_to(PATHS.root)}")
+    write_text(_out() / "SUMMARY.md", "# Graph summary per cluster\n\n" + "\n".join(f"- **{k}**: {v}" for k, v in summaries.items()) + "\n")
+    log(f"graph-context: wrote {len(summaries)} cluster files to {_out().relative_to(PATHS.root)}")
     return summaries
 
 
 def ensure() -> dict[str, str]:
     """Rebuild when graph or clusters are newer than the outputs; return per-cluster summaries."""
-    summ = OUT / "SUMMARY.md"
+    summ = _out() / "SUMMARY.md"
     srcs = [GRAPH, PATHS.context / "clusters.json"]
     if summ.exists() and all(not s.exists() or s.stat().st_mtime <= summ.stat().st_mtime for s in srcs):
         out = {}
@@ -124,5 +130,5 @@ def ensure() -> dict[str, str]:
 
 def cluster_markdown(cluster: str) -> str:
     ensure()
-    p = OUT / f"{cluster}.md"
+    p = _out() / f"{cluster}.md"
     return p.read_text() if p.exists() else "(no graph context for this cluster)"

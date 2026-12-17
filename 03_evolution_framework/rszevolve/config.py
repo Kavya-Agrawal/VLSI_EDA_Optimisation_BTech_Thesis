@@ -39,6 +39,8 @@ class Paths:
     context: Path = ROOT / "09_agent_context"
     knowledge: Path = ROOT / "10_agent_knowledge"
     agent_data: Path = ROOT / "11_agent_data"
+    val_hidden: Path = ROOT / "15_validation_hidden"   # hidden validation runs (never readable by agents)
+    boxes: Path = ROOT / "20_boxes"                    # isolated per-algorithm evolution boxes (rszevolve.boxes)
     tools: Path = ROOT / "tools"
     openroad_src: Path = field(default_factory=lambda: _env_path("OPENROAD_SRC", ROOT / "external" / "OpenROAD"))
     orfs_src: Path = field(default_factory=lambda: _env_path("ORFS_SRC", ROOT / "external" / "OpenROAD-flow-scripts"))
@@ -147,9 +149,24 @@ class Knobs:
     coder_max_turns: int = 80
     evaluator_max_turns: int = 20
     repair_attempts: int = 3
-    applicability_repairs: int = 1             # rounds to make a never-applied mechanism act (fix provider order)                   # compile-error fix rounds per candidate
+    applicability_repairs: int = 1
+    lec_enabled: bool = True                    # formal equivalence pre vs post repair for every candidate run
+    lec_timeout_s: int = 1800
+    lec_reject_unknown: bool = False            # True: also reject when LEC cannot decide (strict mode)             # rounds to make a never-applied mechanism act (fix provider order)                   # compile-error fix rounds per candidate
     # evaluation
     repair_timing_args: str = "-setup -repair_tns 100 -verbose"
+    # harness selection (a box overrides these; defaults = the original setup loop, unchanged)
+    eval_script: str = "eval_repair_timing.tcl"   # under rszevolve/eval/tcl
+    checkpoint: str = "placed"                    # which design.json checkpoint: "placed" (3_5_place_dp) | "cts" (4_1_cts, pre-repair)
+    pre_repair_args: str = ""                     # optional repair_timing call before the measured one (its result = "mid")
+    propagated_clock: bool = False                # set_propagated_clock [all_clocks] after loading (post-CTS checkpoints)
+    score_fn: str = "setup"                       # "setup" (score.judge) | "hold" (score.judge_hold)
+    # hold objective (score_fn == "hold"): keep hold fixed, minimise setup damage and hold-buffer area
+    hold_w_wns: float = 0.5
+    hold_w_tns: float = 0.3
+    hold_w_area: float = 0.02                     # x relative change of hold-buffer area (10% less area = +0.002)
+    hold_tns_tolerance_ns: float = 0.001          # residual hold TNS may not be worse than reference by more than this
+    hold_violation_tolerance: int = 0             # residual hold-violating endpoints allowed above reference
     eval_timeout_s: int = 1800
     build_timeout_s: int = 7200
     path_count: int = 20                       # worst paths reported per design
@@ -160,7 +177,9 @@ class Knobs:
     hold_wns_tolerance_ns: float = 0.005
     wns_weight: float = 0.7                    # score = w*dWNS/period + (1-w)*dTNS/(period*endpoints)
     max_wns_regression_frac: float = 0.005     # no design's WNS may get worse than champion by >0.5% of period
-    max_design_regression: float = 0.0005      # any single design may lose at most this score vs champion
+    max_design_regression: float = 0.0005
+    val_tier: str = "VAL"                       # hidden validation tier ("" disables the generalisation gate)
+    val_tolerance: float = 0.0                  # validation score vs champion must be >= -val_tolerance      # any single design may lose at most this score vs champion
     near_miss_min_gain: float = 0.0002         # per-design gain that earns a place in near_misses.md
     drv_tolerance: int = 0                     # extra DRV violations allowed vs champion
     area_tolerance_pct: float = 10.0           # candidate may grow area by at most this %
@@ -214,7 +233,12 @@ def load_tiers() -> dict[str, list[str]]:
     return {k: v for k, v in d.items() if isinstance(v, list)}
 
 
+TIER_OVERRIDES: dict[str, list[str]] = {}   # e.g. {"BOX": [...]} while a box is active (boxes.registry.use_box)
+
+
 def designs_for_tier(tier: str) -> list[str]:
+    if tier in TIER_OVERRIDES:
+        return list(TIER_OVERRIDES[tier])
     tiers = load_tiers()
     if tier == "all":
         seen: list[str] = []

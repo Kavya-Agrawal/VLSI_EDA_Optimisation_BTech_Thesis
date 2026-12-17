@@ -1,0 +1,22 @@
+{
+  "id": "B05_REBUFFER",
+  "name": "Rebuffer (buffer-tree DP)",
+  "cluster": "buffering",
+  "status": "not_started",
+  "layout": "box",
+  "owned": [
+    "Rebuffer.*",
+    "BufferedNet.*"
+  ],
+  "owned_exclude": [],
+  "entry": "Rebuffer::fullyRebuffer / rebufferNet (used by repair_design, timing-driven placement, BUFFER move)",
+  "call_points": [
+    "inside timing-driven placement",
+    "inside setup repair (buffer move)"
+  ],
+  "inputs": "one net: driver, sinks and their required times, Steiner tree",
+  "outputs": "the best buffer tree for that net (positions, buffer cells, driver size)",
+  "goal": "Build buffer trees that maximise driver slack with least area.",
+  "objective": "setup score of the composed flow with only B05 at 1",
+  "knobs": {}
+}

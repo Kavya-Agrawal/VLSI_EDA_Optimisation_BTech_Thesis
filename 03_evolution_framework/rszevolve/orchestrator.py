@@ -132,7 +132,8 @@ def run_iteration(iteration: int, tier: str, designs: list[str], knobs: Knobs, b
         write_json(out / "verdict_vs_champion.json", verdict.as_dict())
         write_text(out / "feedback.md", f"# Feedback for iteration {iteration}\n\nBuild failed after {attempt} repair attempts.\n\n```\n{build.diagnostics()[:6000]}\n```\n\nHypothesis:\n{h.hypothesis}\n")
         return _finish(iteration, tag, h, cr, None, verdict, log_dir, t0, "build_failed")
-    ce = evaluate(cr.rsz_dir, knobs, tier=tier, replicates=replicates, tag=tag, skip_build=True, design_keys=designs)
+    ce = evaluate(cr.rsz_dir, knobs, tier=tier, replicates=replicates, tag=tag, skip_build=True, design_keys=designs,
+                  val_keys=(designs_for_tier(knobs.val_tier) if knobs.val_tier else None))
     mark("evaluated", accepted=ce.accepted, score=ce.vs_champion.score)
     if any(r.startswith("new logic never fired") for r in ce.vs_champion.reasons) and knobs.applicability_repairs > 0:
         counters_txt = (ce.out_dir / "evolve_counters.json").read_text() if (ce.out_dir / "evolve_counters.json").exists() else ""
@@ -142,7 +143,8 @@ def run_iteration(iteration: int, tier: str, designs: list[str], knobs: Knobs, b
         build2 = build_candidate(cr2.rsz_dir, knobs, tag=f"{tag}_applic")
         if build2.ok:
             cr = cr2
-            ce = evaluate(cr.rsz_dir, knobs, tier=tier, replicates=replicates, tag=tag, skip_build=True, design_keys=designs)
+            ce = evaluate(cr.rsz_dir, knobs, tier=tier, replicates=replicates, tag=tag, skip_build=True, design_keys=designs,
+                  val_keys=(designs_for_tier(knobs.val_tier) if knobs.val_tier else None))
             mark("re_evaluated_after_applicability_fix", accepted=ce.accepted, score=ce.vs_champion.score)
         else:
             mark("applicability_fix_build_failed")
@@ -193,6 +195,22 @@ def _finish(iteration: int, tag: str, h, cr, ce, verdict: Verdict, log_dir: Path
     return entry
 
 
+def _box_audit(iteration: int) -> None:
+    """Inside a box: soft isolation audit of this iteration's agent transcripts (warning only, never rejects)."""
+    from .boxes.registry import current_box
+    box = current_box()
+    if box is None:
+        return
+    from .boxes.audit import audit_iteration
+    res = audit_iteration(box, PATHS.agent_data / f"{iteration:04d}")
+    if not res["clean"]:
+        owners = sorted({h["owner"] for h in res["hits"]})
+        log(f"isolation audit ({box.id}): iteration {iteration} referenced private material of {', '.join(owners)} (warning only)")
+        append_section("lessons.md", f"isolation note, iteration {iteration}",
+                       f"Agents referenced other boxes' private folders ({', '.join(owners)}); see agent_data/{iteration:04d}/leak_audit.json. "
+                       "Stay inside this box; use 20_boxes/_shared for the outside view.")
+
+
 def evolve(*, iterations: int, budget_usd: float, max_tokens: int, tier: str, replicates: int, resume: bool,
            knobs: Knobs, cluster: str | None = None) -> int:
     ensure_knowledge_files()
@@ -218,6 +236,7 @@ def evolve(*, iterations: int, budget_usd: float, max_tokens: int, tier: str, re
                     os.environ[f"AGENT_PROVIDERS_{role}"] = "codex,antigravity"
         try:
             run_iteration(i, tier, designs, knobs, budget, replicates=replicates, forced_cluster=cluster if done == 0 else None)
+            _box_audit(i)
         except KeyboardInterrupt:
             raise
         except AgentUnavailable as e:

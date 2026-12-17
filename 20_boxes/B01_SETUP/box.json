@@ -1,0 +1,34 @@
+{
+  "id": "B01_SETUP",
+  "name": "Setup repair (policies + moves)",
+  "cluster": "setup_strategy",
+  "status": "legacy",
+  "layout": "legacy",
+  "champion_tree": "02_openroad_evolved/champion_0035b/rsz",
+  "champion_label": "champion 35b (strategy racer + portfolio capped at 1024 timing queries)",
+  "owned": [
+    "Optimizer.*",
+    "OptimizerTypes.*",
+    "MoveCommitter.*",
+    "MoveTracker.*",
+    "OptimizationPolicyConfig.*",
+    "RepairSetup*",
+    "policy/*",
+    "move/*"
+  ],
+  "owned_exclude": [
+    "policy/GlobalSizingPolicy.*"
+  ],
+  "entry": "repair_timing -setup  ->  Resizer::repairSetup  ->  Optimizer::repairSetup  ->  policy/*",
+  "call_points": [
+    "floorplan (restricted: unbuffer,sizeup,swap,vt_swap)",
+    "CTS (then hold)",
+    "global route (then hold)",
+    "post-GRT on asap7 (vt_swap reroute only)"
+  ],
+  "inputs": "a placed (or clocked) netlist whose setup slack is negative",
+  "outputs": "the same netlist with resized / buffered / cloned / swapped cells and less negative setup slack",
+  "goal": "Make slow paths fast: maximise setup WNS (first) and TNS after repair.",
+  "objective": "setup score = 0.7 dWNS/period + 0.3 dTNS/(period*endpoints) (score.judge)",
+  "knobs": {}
+}

@@ -1,0 +1,66 @@
+# RepairHold.cc — outline (generated from the original source, 1016 lines)
+
+## Includes
+- `#include "RepairHold.hh"`
+- `#include <algorithm>`
+- `#include <limits>`
+- `#include <optional>`
+- `#include <string>`
+- `#include <unordered_map>`
+- `#include <vector>`
+- `#include "PathGroupFilter.hh"`
+- `#include "db_sta/dbNetwork.hh"`
+- `#include "db_sta/dbSta.hh"`
+- `#include "est/EstimateParasitics.h"`
+- `#include "odb/db.h"`
+- `#include "odb/dbObject.h"`
+- `#include "odb/geom.h"`
+- `#include "rsz/Resizer.hh"`
+- `#include "sta/ClkNetwork.hh"`
+- `#include "sta/ContainerHelpers.hh"`
+- `#include "sta/Delay.hh"`
+- `#include "sta/Fuzzy.hh"`
+- `#include "sta/Graph.hh"`
+- `#include "sta/GraphClass.hh"`
+- `#include "sta/GraphDelayCalc.hh"`
+- `#include "sta/Liberty.hh"`
+- `#include "sta/LibertyClass.hh"`
+- `#include "sta/MinMax.hh"`
+- `#include "sta/Mode.hh"`
+- `#include "sta/NetworkClass.hh"`
+- `#include "sta/Parasitics.hh"`
+- `#include "sta/Path.hh"`
+- `#include "sta/PathExpanded.hh"`
+- `#include "sta/PortDirection.hh"`
+- `#include "sta/Sdc.hh"`
+- `#include "sta/Search.hh"`
+- `#include "sta/SearchPred.hh"`
+- `#include "sta/TimingArc.hh"`
+- `#include "sta/Transition.hh"`
+- `#include "utl/Logger.h"`
+- `#include "utl/mem_stats.h"`
+
+## Definitions
+- L53: `RepairHold::RepairHold(Resizer* resizer) : resizer_(resizer)`
+- L57: `void RepairHold::init()`
+- L68: `bool RepairHold::repairHold(`
+- L127: `void RepairHold::repairHold(const sta::Pin* end_pin,`
+- L161: `sta::LibertyCell* RepairHold::reportHoldBuffer()`
+- L168: `sta::LibertyCell* RepairHold::findHoldBuffer()`
+- L237: `void RepairHold::filterHoldBuffers(sta::LibertyCellSeq& hold_buffers)`
+- L319: `bool RepairHold::addMatchingBuffers(const sta::LibertyCellSeq& buffer_list,`
+- L364: `float RepairHold::bufferHoldDelay(sta::LibertyCell* buffer)`
+- L373: `void RepairHold::bufferHoldDelays(sta::LibertyCell* buffer,`
+- L398: `bool RepairHold::repairHold(sta::VertexSeq& ends,`
+- L487: `sta::Slack RepairHold::holdSlack(sta::Vertex* end) const`
+- L498: `void RepairHold::findHoldViolations(sta::VertexSeq& ends,`
+- L535: `void RepairHold::repairHoldPass(sta::VertexSeq& hold_failures,`
+- L572: `class RepairHoldPredicate : public sta::SearchPred1`
+- L585: `bool RepairHold::isClockTreeDriver(const sta::Pin* drvr_pin)`
+- L600: `void RepairHold::findClockTreePins()`
+- L655: `void RepairHold::repairEndHold(sta::Vertex* end_vertex,`
+- L837: `void RepairHold::mergeInit(Slacks& slacks)`
+- L845: `void RepairHold::mergeInto(Slacks& from, Slacks& result)`
+- L857: `RepairHold::HoldMoveStats RepairHold::makeHoldDelay(`
+- L919: `bool RepairHold::checkMaxSlewCap(const sta::Pin* drvr_pin)`
+- L955: `void RepairHold::printProgress(int iteration, bool force, bool end) const`

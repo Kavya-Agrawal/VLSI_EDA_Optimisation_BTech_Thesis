@@ -1,0 +1,138 @@
+{
+  "iteration": 29,
+  "tag": "0029_setup_strategy",
+  "status": "rejected",
+  "cluster": "setup_strategy",
+  "title": "Multi-start pipeline portfolio: restart rounds (kick + champion recovery + bounded PARALLEL_EVAL) accepted only on final post-PE full-STA (WNS, DRV, TNS)",
+  "hypothesis": "Under the LEGACY+PARALLEL_EVAL pipeline the final WNS is decided after PE, which magnifies small changes in the LEGACY end state; iteration 28's kicks were checked before PE and so gained +9.3 ps on ibex while losing 9.3 ps on jpeg and 3.8 ps on aes. Replace greedy single-path acceptance with restart-and-select across the policy boundary: after the champion pipeline reaches state S0, run up to 2 time-bounded rounds of worst-cone kick, champion recovery and bounded PE re-run, each wrapped in one outer checkpoint and committed only if final full-STA WNS improves by at least 0.5 ps, DRV does not increase and TNS does not worsen by more than 1%, otherwise restored atomically. The final state is never worse than the champion on any design, and designs where a different PE path exists (ibex) keep that path.",
+  "planned_files": [
+    "src/Optimizer.cc",
+    "src/Optimizer.hh",
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh",
+    "src/policy/SetupParallelEvalPolicy.cc",
+    "src/policy/SetupParallelEvalPolicy.hh"
+  ],
+  "evidence_iterations": [
+    12,
+    13,
+    20,
+    28
+  ],
+  "files_changed": [
+    "src/Optimizer.cc",
+    "src/Optimizer.hh",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 391,
+    "lines_deleted": 39
+  },
+  "accepted": false,
+  "score_vs_champion": 0.0,
+  "score_vs_baseline": 0.0036678517890462734,
+  "reasons": [
+    "score +0.00000 below required gain +0.00030"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.02019920399227329,
+      "wns_ref": -0.02019920399227329,
+      "tns_cand": -0.3006635026049719,
+      "tns_ref": -0.3006635026049719,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 844.2839760647303,
+      "area_ref": 844.2839760647303,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.017476631747561033,
+      "wns_ref": -0.017476631747561033,
+      "tns_cand": -0.42396110044865226,
+      "tns_ref": -0.42396110044865226,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 21336.392208581856,
+      "area_ref": 21336.392208581856,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.036142867499652225,
+      "wns_ref": -0.036142867499652225,
+      "tns_cand": -3.392361598761169,
+      "tns_ref": -3.392361598761169,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 29271.438606315314,
+      "area_ref": 29271.438606315314,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.08737111281764731,
+      "wns_ref": -0.08737111281764731,
+      "tns_cand": -27.91478949227168,
+      "tns_ref": -27.91478949227168,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 91210.60173811202,
+      "area_ref": 91210.60173811202,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 23,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0029_setup_strategy",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0029_setup_strategy",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0029_setup_strategy/feedback.md",
+  "evaluator": {},
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0029",
+  "seconds": 858,
+  "when": "2026-12-01T19:27:01Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}

@@ -1,0 +1,161 @@
+{
+  "iteration": 34,
+  "tag": "0034_sizing",
+  "status": "rejected",
+  "cluster": "sizing",
+  "title": "Zero-slack-algorithm delay budgeting with budget-driven joint sizing of the shared worst-endpoint cone as a final polish pass",
+  "hypothesis": "Deep arithmetic cones (jpeg mult_res, ibex 44-stage paths) stall greedy one-cell upsizing because each stage yields only 1-3 ps and shifts load upstream. Replace it with a ZSA slack-budgeting procedure: extract the shared fan-in cone of endpoints within 3 ps of WNS, distribute the required improvement across stages by measured delay-per-area sensitivity using propagated slew, and choose for each stage the smallest master meeting its budget, charging added input capacitance to the upstream stage. Each sweep is applied as one journaled compound move with DRV>WNS>TNS lexicographic full-STA acceptance and a +50 ps endpoint guard, after the champion pipeline. On deadline it keeps the last accepted state instead of rolling back.",
+  "planned_files": [
+    "src/move/SizeUpGenerator.cc",
+    "src/move/SizeUpGenerator.hh",
+    "src/move/SizeUpCandidate.cc",
+    "src/move/SizeUpCandidate.hh"
+  ],
+  "evidence_iterations": [
+    14,
+    21,
+    30,
+    31,
+    33
+  ],
+  "files_changed": [
+    "src/move/SizeUpGenerator.cc"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 549,
+    "lines_deleted": 136
+  },
+  "accepted": false,
+  "score_vs_champion": -0.0016543443022525174,
+  "score_vs_baseline": 0.003668795787039187,
+  "reasons": [
+    "nangate45/ibex: WNS worse than reference by 0.94% of the period (limit 0.50%)",
+    "nangate45/ibex: regresses -0.00662 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise",
+    "score -0.00165 below required gain +0.00030",
+    "new logic never fired on any design (all *_applied counters are 0: it evaluated options but never changed the netlist)"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.02019920399227329,
+      "wns_ref": -0.02019920399227329,
+      "tns_cand": -0.3003236633275228,
+      "tns_ref": -0.3003236633275228,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 844.8159949381306,
+      "area_ref": 844.8159949381306,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.017476631747561033,
+      "wns_ref": -0.017476631747561033,
+      "tns_cand": -0.42396110044865226,
+      "tns_ref": -0.42396110044865226,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 21336.392208581856,
+      "area_ref": 21336.392208581856,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": -0.0066173772090100695,
+      "d_wns_frac_period": -0.009378356942344372,
+      "wns_cand": -0.036142867499652225,
+      "wns_ref": -0.01757372075381037,
+      "tns_cand": -3.392361598761169,
+      "tns_ref": -1.4630845837868132,
+      "d_wns_ns": -0.018569146745841855,
+      "d_tns_ns": -1.9292770149743557,
+      "d_wns_pct_period": -0.9378356942344371,
+      "d_tns_pct": -131.86366915171268,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 29271.438606315314,
+      "area_ref": 29295.909698134892,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.08737111281764731,
+      "wns_ref": -0.08737111281764731,
+      "tns_cand": -27.91478949227168,
+      "tns_ref": -27.91478949227168,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 91210.60173811202,
+      "area_ref": 91210.60173811202,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 33,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0034_sizing",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0034_sizing",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0034_sizing/feedback.md",
+  "evaluator": {
+    "recommended_cluster": "setup_strategy",
+    "dominant_cause": "deep_logic",
+    "lesson": "ZSA selected replacements but committed zero cells in all 12 sweeps, so its sizing hypothesis remains unvalidated and the independent Ibex regression must be isolated first.",
+    "dead_end": "Repeating whole-cone sizing sweeps without rejection diagnostics produced no committed moves and no champion-relative gain.",
+    "good_changes": [],
+    "bad_changes": [
+      "src/rsz/src/move/SizeUpGenerator.cc: measured ZSA budgeting rejected all 12 compound sweeps and committed zero cells.",
+      "Candidate integration lost 18.569 ps WNS and 1.929277 ns TNS on Ibex versus champion; the responsible mechanism is unproven."
+    ],
+    "files_to_revisit": [
+      "src/rsz/src/move/SizeUpGenerator.cc",
+      "src/rsz/src/move/SizeUpCandidate.cc",
+      "src/rsz/src/MoveCommitter.cc",
+      "src/rsz/src/policy/SetupLegacyPolicy.cc",
+      "src/rsz/src/move/SplitLoadGenerator.cc",
+      "src/rsz/src/move/CloneGenerator.cc",
+      "src/rsz/src/Rebuffer.cc"
+    ],
+    "files_to_avoid": [
+      "src/rsz/src/policy/SetupCritVtSwapPolicy.cc",
+      "src/rsz/src/move/VtSwapGenerator.cc"
+    ]
+  },
+  "agents": {
+    "planner": "claude",
+    "coder": "codex",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0034",
+  "seconds": 2917,
+  "when": "2026-12-02T20:09:24Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}

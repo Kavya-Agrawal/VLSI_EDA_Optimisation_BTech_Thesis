@@ -1,0 +1,138 @@
+{
+  "iteration": 30,
+  "tag": "0030_sizing",
+  "status": "rejected",
+  "cluster": "sizing",
+  "title": "Functional output re-implementation: replace critical outputs of single-size compound cells (HA_X1/FA_X1) with measured, resizable discrete gates as a final polish pass",
+  "hypothesis": "JPEG's WNS-setting stages are HA_X1/FA_X1 outputs with fanout 9-50, whose Liberty equivalence class contains only one master, so sizing has an empty choice set there and the champion can only downsize side loads. Widen the sizing decision from single masters to multi-cell implementations: for each critical output of a multi-output, non-upsizable, non-clock leaf cell, recognise its Liberty function (XOR, AND, majority) and build an equivalent discrete gate (XOR2, AND2, AOI222+INV) from the cell's own input nets, then move that output's loads onto it. Evaluate each template at each drive strength on real STA and commit the best only under the ratchet WNS floor, TNS non-regression and the +50 ps endpoint guard. The pass runs once after champion recovery and shielding, before PARALLEL_EVAL, to avoid path dependence. Stronger output stages on the worst paths should shorten JPEG's HA-limited paths by several ps and give later sizing and PARALLEL_EVAL resizable cells on these cones.",
+  "planned_files": [
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh"
+  ],
+  "evidence_iterations": [
+    18,
+    19,
+    20,
+    23,
+    27,
+    28
+  ],
+  "files_changed": [
+    "src/move/SizeUpGenerator.hh",
+    "src/move/SizeUpGenerator.cc",
+    "src/move/SizeUpCandidate.hh",
+    "src/move/SizeUpCandidate.cc",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 648,
+    "lines_deleted": 28
+  },
+  "accepted": false,
+  "score_vs_champion": 0.001530041603997048,
+  "score_vs_baseline": 0.005197893393043321,
+  "reasons": [
+    "nangate45/ibex: DRV violations 0 -> 2"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.02019920399227329,
+      "wns_ref": -0.02019920399227329,
+      "tns_cand": -0.3006635026049719,
+      "tns_ref": -0.3006635026049719,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 844.2839760647303,
+      "area_ref": 844.2839760647303,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.017476631747561033,
+      "wns_ref": -0.017476631747561033,
+      "tns_cand": -0.42396110044865226,
+      "tns_ref": -0.42396110044865226,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 21336.392208581856,
+      "area_ref": 21336.392208581856,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": 0.004818988063885044,
+      "d_wns_frac_period": 0.006835721856562409,
+      "wns_cand": -0.022608138223658654,
+      "wns_ref": -0.036142867499652225,
+      "tns_cand": -2.1442086491039003,
+      "tns_ref": -3.392361598761169,
+      "d_wns_ns": 0.01353472927599357,
+      "d_tns_ns": 1.2481529496572685,
+      "d_wns_pct_period": 0.6835721856562409,
+      "d_tns_pct": 36.793039695799884,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 2.0,
+      "drv_ref": 0.0,
+      "area_cand": 29314.264793356415,
+      "area_ref": 29271.438606315314,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": 0.0013011783521031475,
+      "d_wns_frac_period": 0.0018565149942840198,
+      "wns_cand": -0.08551459782336329,
+      "wns_ref": -0.08737111281764731,
+      "tns_cand": -27.869732199765988,
+      "tns_ref": -27.91478949227168,
+      "d_wns_ns": 0.0018565149942840198,
+      "d_tns_ns": 0.04505729250569246,
+      "d_wns_pct_period": 0.18565149942840198,
+      "d_tns_pct": 0.16141011028640123,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 92440.31673460995,
+      "area_ref": 91210.60173811202,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 23,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0030_sizing",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0030_sizing",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0030_sizing/feedback.md",
+  "evaluator": {},
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0030",
+  "seconds": 874,
+  "when": "2026-12-01T19:41:35Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}

@@ -3,9 +3,11 @@
 
 #pragma once
 
+#include <cstddef>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "MoveCommitter.hh"
 #include "OptimizationPolicy.hh"
@@ -15,6 +17,7 @@
 namespace rsz {
 
 struct RepairSetupContext;
+class RepairSetupProfiler;
 
 // Top-level driver and sequencer for one repair_setup run.
 //
@@ -53,6 +56,28 @@ class Optimizer
   std::unique_ptr<OptimizationPolicy> makePolicyForPhase(
       std::string_view phase_name,
       RepairSetupContext& setup_context);
+
+  // === Strategy race ========================================================
+  // Measured end-of-pipeline quality used to pick the phase order per design.
+  struct RaceScore
+  {
+    bool valid{false};
+    size_t drv{0};
+    float wns{0.0f};
+    float decile{0.0f};
+    float tns{0.0f};
+    float hold{0.0f};
+    size_t insts{0};
+    bool over_area{false};
+  };
+  RaceScore measureRaceScore() const;
+  float raceReferencePeriod() const;
+  // Runs one complete phase pipeline into `setup_context`. Returns false when
+  // a phase refused to start (no setup violations).
+  bool runPhasePipeline(const std::vector<std::string>& phase_names,
+                        RepairSetupContext& setup_context,
+                        RepairSetupProfiler& profile,
+                        bool& show_startpoint_metrics);
 
   // === Final report =========================================================
   // The report of the run, once after the last phase: the closing progress

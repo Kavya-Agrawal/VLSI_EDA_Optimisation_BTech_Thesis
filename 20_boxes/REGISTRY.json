@@ -1,0 +1,239 @@
+{
+  "generated": "2026-12-17T12:12:27Z",
+  "boxes": {
+    "B01_SETUP": {
+      "name": "Setup repair (policies + moves)",
+      "status": "legacy",
+      "layout": "legacy",
+      "owned": [
+        "Optimizer.*",
+        "OptimizerTypes.*",
+        "MoveCommitter.*",
+        "MoveTracker.*",
+        "OptimizationPolicyConfig.*",
+        "RepairSetup*",
+        "policy/*",
+        "move/*"
+      ],
+      "owned_exclude": [
+        "policy/GlobalSizingPolicy.*"
+      ],
+      "owned_files": [
+        "src/MoveCommitter.cc",
+        "src/MoveCommitter.hh",
+        "src/MoveTracker.cc",
+        "src/MoveTracker.hh",
+        "src/OptimizationPolicyConfig.cc",
+        "src/OptimizationPolicyConfig.hh",
+        "src/Optimizer.cc",
+        "src/Optimizer.hh",
+        "src/OptimizerTypes.cc",
+        "src/OptimizerTypes.hh",
+        "src/RepairSetupAnalysisReport.cc",
+        "src/RepairSetupAnalysisReport.hh",
+        "src/RepairSetupAnalysisTarget.cc",
+        "src/RepairSetupAnalysisTarget.hh",
+        "src/RepairSetupContext.hh",
+        "src/RepairSetupMoveSampler.cc",
+        "src/RepairSetupMoveSampler.hh",
+        "src/RepairSetupMoveSnapshot.cc",
+        "src/RepairSetupMoveSnapshot.hh",
+        "src/RepairSetupProfiler.cc",
+        "src/RepairSetupProfiler.hh",
+        "src/move/BufferCandidate.cc",
+        "src/move/BufferCandidate.hh",
+        "src/move/BufferGenerator.cc",
+        "src/move/BufferGenerator.hh",
+        "src/move/BufferToInvertersCandidate.cc",
+        "src/move/BufferToInvertersCandidate.hh",
+        "src/move/BufferToInvertersGenerator.cc",
+        "src/move/BufferToInvertersGenerator.hh",
+        "src/move/CloneCandidate.cc",
+        "src/move/CloneCandidate.hh",
+        "src/move/CloneGenerator.cc",
+        "src/move/CloneGenerator.hh",
+        "src/move/MoveCandidate.cc",
+        "src/move/MoveCandidate.hh",
+        "src/move/MoveGenerator.cc",
+        "src/move/MoveGenerator.hh",
+        "src/move/RebufferMtCandidate.cc",
+        "src/move/RebufferMtCandidate.hh",
+        "src/move/RebufferMtGenerator.cc",
+        "src/move/RebufferMtGenerator.hh",
+        "src/move/RebufferPlannerPool.cc",
+        "src/move/RebufferPlannerPool.hh",
+        "src/move/RerouteCandidate.cc",
+        "src/move/RerouteCandidate.hh",
+        "src/move/RerouteGenerator.cc",
+        "src/move/RerouteGenerator.hh",
+        "src/move/SizeDownFanoutCandidate.cc",
+        "src/move/SizeDownFanoutCandidate.hh",
+        "src/move/SizeDownFanoutGenerator.cc",
+        "src/move/SizeDownFanoutGenerator.hh",
+        "src/move/SizeDownFanoutMtCandidate.cc",
+        "src/move/SizeDownFanoutMtCandidate.hh",
+        "src/move/SizeDownFanoutMtGenerator.cc",
+        "src/move/SizeDownFanoutMtGenerator.hh",
+        "src/move/SizeUpCandidate.cc",
+        "src/move/SizeUpCandidate.hh",
+        "src/move/SizeUpGenerator.cc",
+        "src/move/SizeUpGenerator.hh",
+        "src/move/SizeUpMatchCandidate.cc",
+        "src/move/SizeUpMatchCandidate.hh",
+        "src/move/SizeUpMatchGenerator.cc",
+        "src/move/SizeUpMatchGenerator.hh",
+        "src/move/SizeUpMtCandidate.cc",
+        "src/move/SizeUpMtCandidate.hh",
+        "src/move/SizeUpMtGenerator.cc",
+        "src/move/SizeUpMtGenerator.hh",
+        "src/move/SplitLoadCandidate.cc",
+        "src/move/SplitLoadCandidate.hh",
+        "src/move/SplitLoadGenerator.cc",
+        "src/move/SplitLoadGenerator.hh",
+        "src/move/SplitLoadMtCandidate.cc",
+        "src/move/SplitLoadMtCandidate.hh",
+        "src/move/SplitLoadMtGenerator.cc",
+        "src/move/SplitLoadMtGenerator.hh",
+        "src/move/SwapPinsCandidate.cc",
+        "src/move/SwapPinsCandidate.hh",
+        "src/move/SwapPinsGenerator.cc",
+        "src/move/SwapPinsGenerator.hh",
+        "src/move/SwapPinsMtCandidate.cc",
+        "src/move/SwapPinsMtCandidate.hh",
+        "src/move/SwapPinsMtGenerator.cc",
+        "src/move/SwapPinsMtGenerator.hh",
+        "src/move/UnbufferCandidate.cc",
+        "src/move/UnbufferCandidate.hh",
+        "src/move/UnbufferGenerator.cc",
+        "src/move/UnbufferGenerator.hh",
+        "src/move/UnbufferMtCandidate.cc",
+        "src/move/UnbufferMtCandidate.hh",
+        "src/move/UnbufferMtGenerator.cc",
+        "src/move/UnbufferMtGenerator.hh",
+        "src/move/VtSwapCandidate.cc",
+        "src/move/VtSwapCandidate.hh",
+        "src/move/VtSwapGenerator.cc",
+        "src/move/VtSwapGenerator.hh",
+        "src/move/VtSwapMtCandidate.cc",
+        "src/move/VtSwapMtCandidate.hh",
+        "src/move/VtSwapMtGenerator.cc",
+        "src/move/VtSwapMtGenerator.hh",
+        "src/policy/BatchSelector.cc",
+        "src/policy/BatchSelector.hh",
+        "src/policy/BottleneckAnalysis.cc",
+        "src/policy/BottleneckAnalysis.hh",
+        "src/policy/OptimizationPolicy.cc",
+        "src/policy/OptimizationPolicy.hh",
+        "src/policy/ParallelEvalState.cc",
+        "src/policy/ParallelEvalState.hh",
+        "src/policy/ProgressReporter.cc",
+        "src/policy/ProgressReporter.hh",
+        "src/policy/SetupCritVtSwapPolicy.cc",
+        "src/policy/SetupCritVtSwapPolicy.hh",
+        "src/policy/SetupDirectionalPolicy.cc",
+        "src/policy/SetupDirectionalPolicy.hh",
+        "src/policy/SetupLastGaspPolicy.cc",
+        "src/policy/SetupLastGaspPolicy.hh",
+        "src/policy/SetupLegacyBase.cc",
+        "src/policy/SetupLegacyBase.hh",
+        "src/policy/SetupLegacyPolicy.cc",
+        "src/policy/SetupLegacyPolicy.hh",
+        "src/policy/SetupParallelEvalPolicy.cc",
+        "src/policy/SetupParallelEvalPolicy.hh",
+        "src/policy/SetupReroutePolicy.cc",
+        "src/policy/SetupReroutePolicy.hh",
+        "src/policy/SetupTnsPolicy.cc",
+        "src/policy/SetupTnsPolicy.hh",
+        "src/policy/SetupWnsPolicy.cc",
+        "src/policy/SetupWnsPolicy.hh"
+      ]
+    },
+    "B02_TARGETS": {
+      "name": "Target selection",
+      "status": "not_started",
+      "layout": "box",
+      "owned": [
+        "RepairTargetCollector.*"
+      ],
+      "owned_exclude": [],
+      "owned_files": [
+        "src/RepairTargetCollector.cc",
+        "src/RepairTargetCollector.hh"
+      ]
+    },
+    "B03_HOLD": {
+      "name": "Hold repair",
+      "status": "active",
+      "layout": "box",
+      "owned": [
+        "RepairHold.*"
+      ],
+      "owned_exclude": [],
+      "owned_files": [
+        "src/RepairHold.cc",
+        "src/RepairHold.hh"
+      ]
+    },
+    "B04_DRV": {
+      "name": "Repair design (DRV)",
+      "status": "not_started",
+      "layout": "box",
+      "owned": [
+        "RepairDesign.*",
+        "PreChecks.*"
+      ],
+      "owned_exclude": [],
+      "owned_files": [
+        "src/PreChecks.cc",
+        "src/PreChecks.hh",
+        "src/RepairDesign.cc",
+        "src/RepairDesign.hh"
+      ]
+    },
+    "B05_REBUFFER": {
+      "name": "Rebuffer (buffer-tree DP)",
+      "status": "not_started",
+      "layout": "box",
+      "owned": [
+        "Rebuffer.*",
+        "BufferedNet.*"
+      ],
+      "owned_exclude": [],
+      "owned_files": [
+        "src/BufferedNet.cc",
+        "src/BufferedNet.hh",
+        "src/Rebuffer.cc",
+        "src/Rebuffer.hh"
+      ]
+    },
+    "B06_GLOBAL_SIZING": {
+      "name": "Global sizing (Lagrangian relaxation)",
+      "status": "not_started",
+      "layout": "box",
+      "owned": [
+        "policy/GlobalSizingPolicy.*",
+        "LRSubproblem.*"
+      ],
+      "owned_exclude": [],
+      "owned_files": [
+        "src/LRSubproblem.cc",
+        "src/LRSubproblem.hh",
+        "src/policy/GlobalSizingPolicy.cc",
+        "src/policy/GlobalSizingPolicy.hh"
+      ]
+    },
+    "B07_POWER": {
+      "name": "Power recovery",
+      "status": "not_started",
+      "layout": "box",
+      "owned": [
+        "RecoverPower.*"
+      ],
+      "owned_exclude": [],
+      "owned_files": [
+        "src/RecoverPower.cc",
+        "src/RecoverPower.hh"
+      ]
+    }
+  }
+}

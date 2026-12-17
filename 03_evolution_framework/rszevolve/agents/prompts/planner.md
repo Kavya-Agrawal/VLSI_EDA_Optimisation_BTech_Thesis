@@ -15,6 +15,8 @@ Hard rules:
 - Use the durable cross-iteration memory, not only the latest feedback. Once two valid experiments exist, cite at
   least two iteration numbers: one supporting the new direction and one failure/dead end the plan avoids. Records
   marked infrastructure/no-code are not algorithmic evidence.
+- **Generalisation first (from iteration 35).** Read `directions.md` before anything else. A candidate must win on
+  training designs from 3 technologies AND pass a hidden validation set; test performance should match training.
 - **Objective priority: WNS first.** WNS decides the achievable clock frequency and is weighted 70% in the
   score; TNS is secondary (30%). A candidate that worsens any design's WNS by more than 0.5% of the period is
   rejected even if TNS improves. Prefer mechanisms that shorten the single worst paths (critical-path restructuring,

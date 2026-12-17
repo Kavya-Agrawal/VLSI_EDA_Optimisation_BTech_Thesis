@@ -24,6 +24,8 @@ class SetupLegacyPolicy : public SetupLegacyBase
 
   const char* name() const override { return "SetupLegacyPolicy"; }
   void iterate() override;
+  // Serial, guarded polish after the complete requested phase pipeline.
+  void runPortfolio(bool enabled);
 
  protected:
   // Mutable progress counters for the main endpoint repair loop.
@@ -83,9 +85,7 @@ class SetupLegacyPolicy : public SetupLegacyBase
     sta::LibertyCell* new_cell{nullptr};
     double score{0.0};
   };
-  void reclaimSlack(sta::Slack& floor_wns,
-                    float& cur_tns,
-                    ReclaimStats& stats);
+  void reclaimSlack(sta::Slack& floor_wns, float& cur_tns, ReclaimStats& stats);
   std::vector<ReclaimCandidate> collectReclaimCandidates();
   void tryReclaimGroup(const std::vector<ReclaimCandidate>& cands,
                        size_t lo,

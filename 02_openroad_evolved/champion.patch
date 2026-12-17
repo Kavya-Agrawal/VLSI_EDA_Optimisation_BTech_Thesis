@@ -1,71 +1,1909 @@
 diff -ruN 01_openroad_original/rsz_snapshot/HYPOTHESIS.md 02_openroad_evolved/champion/rsz/HYPOTHESIS.md
 --- 01_openroad_original/rsz_snapshot/HYPOTHESIS.md	1970-01-01 05:30:00
-+++ 02_openroad_evolved/champion/rsz/HYPOTHESIS.md	2026-11-30 03:47:54
-@@ -0,0 +1,41 @@
-+# Critical-sink load shielding as a third ILS move
++++ 02_openroad_evolved/champion/rsz/HYPOTHESIS.md	2026-12-08 18:36:33
+@@ -0,0 +1,88 @@
++# In-tool strategy racer for repair_timing -setup
 +
 +## Problem
-+JPEG/AES WNS is limited by FA/HA/XOR stages with fanout 7-34 that sizing cannot speed up.
-+The champion recovery and slack reclamation can only downsize side loads; the tolerant
-+sinks still load the critical stage's output net.
++Stock `repair_timing` runs one fixed, open-loop phase order (the requested
++`-phases`, e.g. `LEGACY PARALLEL_EVAL`) on every design. The study shows the
++best order depends on the design: PARALLEL_EVAL-first wins on ibex/jpeg,
++LEGACY on gcd/aes. On unseen designs and libraries the fixed order only
++matches by luck, so test gains trail train gains.
 +
 +## Current heuristic
-+`src/policy/SetupLegacyPolicy.cc: runTnsRecovery` (greedy bottleneck recovery + `reclaimSlack`).
-+Stock `SplitLoadGenerator` only fires for fanout > 8, uses the lowest-drive buffer and a fixed
-+median split.
++`src/Optimizer.cc: Optimizer::run()` parses the phase tokens, adds the
++implicit CRIT_VT_SWAP tail, and runs each policy once in the requested
++order. After that, the champion portfolio polish
++(`SetupLegacyPolicy::runPortfolio`) runs a single time.
 +
 +## New approach
-+After the champion recovery and reclaim cycles, `shieldTolerantLoads`:
-+1. Rank non-sequential path drivers (after launch CK->Q) of up to 300 violating endpoints by
-+   violating-slack weight; take the top 40.
-+2. Per driver net, measure each sink's slack; tolerant sinks have (slack - worst) >= 0.3 *
-+   (best - worst) of that net; needs >=3 sinks, >=1 critical and >=1 tolerant.
-+3. Tolerant sinks are moved behind one new buffer placed at their centroid. Three strengths
-+   (quartiles of the drive-resistance-sorted buffer list) are each tried on a journal
-+   checkpoint with real STA and restored; the best passing one (highest TNS) is re-applied
-+   and committed.
-+4. Acceptance: WNS >= ratcheting floor (champion post-stock WNS, raised on each commit), every
-+   one of the 64 worst endpoints keeps its pre-shield slack, and TNS improves by >= 0.5 ps.
-+5. If anything committed, the unchanged greedy recovery re-runs with the ratcheted floor.
++A measured, per-design strategy race starts from one post-preamble checkpoint:
++1. Build the arms: the requested pipeline (the incumbent), plus up to three
++   distinct alternative orders: `PARALLEL_EVAL`, `PARALLEL_EVAL LEGACY`,
++   `LEGACY` (and `LEGACY PARALLEL_EVAL` when it is not the incumbent). Each
++   arm gets the same implicit CRIT_VT_SWAP rule. Duplicates are dropped.
++2. Run each alternative as a complete pipeline, using a fresh
++   `RepairSetupContext`, under a *race checkpoint*. The race checkpoint is a
++   raw OpenDB ECO level opened beneath all policy journals, plus a full
++   snapshot of the `MoveCommitter` accounting. Measure the end state:
++   DRV count, WNS, the mean of the worst 10% of violating endpoint slacks,
++   TNS, hold WNS, instance count and over-area. Then undo the arm. After
++   every undo, an exact-equality check against the checkpoint measurement
++   runs (`race_restore_check_ok`). On a mismatch the race is aborted and only
++   the incumbent runs.
++3. Run the incumbent last and keep it in place.
++4. Select lexicographically: fewest DRVs, then WNS (ties within
++   1e-3 × the shortest real clock period), then the worst-decile slack, then
++   TNS. An alternative is eligible only if its hold WNS is no worse than the
++   incumbent's and it is not over the area limit.
++5. If the incumbent wins, commit it (no replay). Otherwise undo it, replay the
++   winner, and keep the replay only if it is still not worse than the
++   measured incumbent under the same comparator. If it is worse, undo it
++   and re-run the incumbent (best-of(replay, incumbent)).
++6. Run the champion portfolio polish once on the kept state, followed by the
++   final report.
++
++A wall-clock watchdog stops further alternatives in two cases: when the
++first arm took more than 900 s, or when the race has used more than
++6 × (first arm) + 120 s. Only pathological runs reach it.
 +
 +## Why WNS/TNS should improve
-+Lower load and output slew on the non-upsizable stage shorten the critical arcs directly;
-+tolerant sinks absorb the buffer delay from slack they already have.
++The incumbent is always measured and kept unless an alternative is strictly
++better under a key with WNS as the primary term. So, apart from the
++sub-tie-window trade, no design should get worse, and designs where another
++order is better get that order. The choice comes from measurements on the
++actual netlist, library and constraints at run time, so it should transfer
++to held-out designs and PDKs.
 +
-+## Path report
-+Critical FA/HA/XOR stage: lower fanout and slew on its output; `shield*` buffers feeding
-+the formerly side sinks.
++## What to look for in the path report
++- `Strategy race measured arm k [...]` lines give each arm's DRV, WNS,
++  decile, TNS and hold. `Strategy race replay arm k` shows the replayed
++  winner.
++- `RSZ_EVOLVE race_winner_index` (0 = incumbent), `race_nonincumbent_won`,
++  `race_winner_applied`, `race_nonincumbent_moves_applied` (moves committed
++  by the replayed non-incumbent pipeline), `race_restore_check_ok`,
++  `race_restore_mismatch`, `race_replay_fallback`, `race_deadline`.
++- When a non-incumbent order wins, the worst paths should show that order's
++  signature: more PARALLEL_EVAL batch sizing on long paths for
++  PARALLEL_EVAL-first, more buffering/rebuffer from LEGACY for LEGACY-first.
 +
 +## Risks
-+Buffer input cap or legalization displacement may cancel the gain on short nets (such trials
-+are rejected by real STA); runtime from up to 120 measured alternatives + 4 evals/driver.
++- Runtime: 4–5 full pipelines (up to 6 if the replay falls back). This is
++  bounded only by the watchdog.
++- Restore exactness: Resizer state that is not journaled (name counters,
++  caches) is reset the same way as in every existing `restoreJournal`. The
++  equality check catches any drift in WNS, TNS, DRV or instance count.
++- Replay drift: the replay gets different new-instance names than the
++  measured run. The best-of(replay, incumbent) fallback protects QoR.
++- Wall-clock watchdog: it could cause nondeterminism, but only near the
++  pathological limit.
++- Unit/Tcl regression golden logs change: extra race arms print their own
++  progress tables, and PARALLEL_EVAL prints its experimental warning.
 +
 +## Files changed
-+- src/policy/SetupLegacyPolicy.cc: `shieldTolerantLoads`, call site after reclaim, RSZ_EVOLVE counters.
-+- src/policy/SetupLegacyPolicy.hh: `ShieldStats` and method declaration.
++- `src/MoveCommitter.hh/.cc`: new race checkpoint (`beginRaceCheckpoint`,
++  `restoreRaceCheckpoint`, `commitRaceCheckpoint`, `totalCommittedMoves`).
++  It uses a raw ECO level and a full accounting snapshot, and resets in
++  `init()`.
++- `src/Optimizer.hh/.cc`: `run()` now runs the strategy race, selection,
++  replay with fallback and a single polish. Also adds
++  `runPhasePipeline`, `measureRaceScore`, `raceReferencePeriod` and the
++  RSZ_EVOLVE counters.
+diff -ruN 01_openroad_original/rsz_snapshot/src/MoveCommitter.cc 02_openroad_evolved/champion/rsz/src/MoveCommitter.cc
+--- 01_openroad_original/rsz_snapshot/src/MoveCommitter.cc	2026-11-17 20:42:10
++++ 02_openroad_evolved/champion/rsz/src/MoveCommitter.cc	2026-12-08 18:33:28
+@@ -66,6 +66,8 @@
+ void MoveCommitter::init()
+ {
+   pending_move_results_ = std::stack<std::vector<MoveResult>>{};
++  speculative_history_ = decltype(speculative_history_){};
++  race_snapshot_.reset();
+   std::ranges::fill(summary_carried_by_type_, 0);
+   summary_carried_by_type_[typeIndex(MoveType::kSizeUpMatch)]
+       = persisted_summary_by_type_[typeIndex(MoveType::kSizeUpMatch)];
+@@ -472,7 +474,7 @@
+       committedMoves(MoveType::kReroute));
+ }
+ 
+-void MoveCommitter::beginJournal()
++void MoveCommitter::beginJournal(const bool restore_history)
+ {
+   if (!canManageJournal()) {
+     return;
+@@ -482,6 +484,11 @@
+   // that with a fresh per-level result vector here.
+   beginEcoJournal();
+   pending_move_results_.emplace();
++  if (restore_history) {
++    speculative_history_.emplace(committed_instances_by_type_);
++  } else {
++    speculative_history_.emplace(std::nullopt);
++  }
+   // Mirror the journal level in the tracker so a nested restore rejects only
+   // its own moves.
+   move_tracker_->beginJournal();
+@@ -505,6 +512,7 @@
+ 
+   std::vector<MoveResult> top = std::move(pending_move_results_.top());
+   pending_move_results_.pop();
++  speculative_history_.pop();
+ 
+   if (pending_move_results_.empty()) {
+     // Outermost commit: fold the accumulated pending counters into the
+@@ -548,6 +556,11 @@
+   // pending state (if any) must survive.
+   std::vector<MoveResult> top = std::move(pending_move_results_.top());
+   pending_move_results_.pop();
++  const bool speculative_restore = speculative_history_.top().has_value();
++  if (speculative_restore) {
++    committed_instances_by_type_ = std::move(*speculative_history_.top());
++  }
++  speculative_history_.pop();
+   int reverted_moves = 0;
+   for (const MoveResult& result : top) {
+     reverted_moves += result.move_count;
+@@ -570,6 +583,9 @@
+   }
+ 
+   if (had_eco_changes) {
++    if (speculative_restore) {
++      resizer_.recountDesignAreaAfterUndo();
++    }
+     resizer_.updateParasiticsAndTiming();
+     resizer_.invalidateVertexOrdering();
+   }
+@@ -590,6 +606,84 @@
+   }
+ 
+   debugPrint(resizer_.logger(), RSZ, "journal", 1, "journal restore ends <<<");
++}
++
++void MoveCommitter::beginRaceCheckpoint()
++{
++  if (!canManageJournal() || race_snapshot_.has_value()) {
++    return;
++  }
++  RaceSnapshot snapshot;
++  snapshot.pending_by_type = pending_by_type_;
++  snapshot.committed_by_type = committed_by_type_;
++  snapshot.persisted_summary_by_type = persisted_summary_by_type_;
++  snapshot.pending_instances_by_type = pending_instances_by_type_;
++  snapshot.committed_instances_by_type = committed_instances_by_type_;
++  snapshot.accepted_legacy_moves = resizer_.acceptedLegacyMoveCount();
++  snapshot.rejected_legacy_moves = resizer_.rejectedLegacyMoveCount();
++  race_snapshot_ = std::move(snapshot);
++  // A raw ECO level: no pending-result level is pushed, so a policy journal
++  // opened inside it is still the outermost one from the committer's view
++  // (its commit settles the accounting) while odb appends its edits here.
++  beginEcoJournal();
++}
++
++void MoveCommitter::restoreRaceCheckpoint()
++{
++  if (!canManageJournal() || !race_snapshot_.has_value()) {
++    return;
++  }
++  // A policy must not leave a journal open, but unwind defensively so the
++  // raw race level is the one undone below.
++  while (!pending_move_results_.empty()) {
++    restoreJournal();
++  }
++  resizer_.initForJournalRestore();
++  const bool had_eco_changes = ecoHasPendingChanges();
++  restoreEcoJournal();
++
++  RaceSnapshot& snapshot = *race_snapshot_;
++  pending_by_type_ = snapshot.pending_by_type;
++  committed_by_type_ = snapshot.committed_by_type;
++  persisted_summary_by_type_ = snapshot.persisted_summary_by_type;
++  pending_instances_by_type_ = std::move(snapshot.pending_instances_by_type);
++  committed_instances_by_type_
++      = std::move(snapshot.committed_instances_by_type);
++  resizer_.addAcceptedLegacyMoveCount(snapshot.accepted_legacy_moves
++                                      - resizer_.acceptedLegacyMoveCount());
++  resizer_.addRejectedLegacyMoveCount(snapshot.rejected_legacy_moves
++                                      - resizer_.rejectedLegacyMoveCount());
++  race_snapshot_.reset();
++  ++netlist_edits_;
++
++  if (had_eco_changes) {
++    resizer_.recountDesignAreaAfterUndo();
++    resizer_.updateParasiticsAndTiming();
++    resizer_.invalidateVertexOrdering();
++  }
++  // Tracker entries of the undone pipeline may name deleted pins.
++  clearTrackedMoves();
++}
++
++void MoveCommitter::commitRaceCheckpoint()
++{
++  if (!canManageJournal() || !race_snapshot_.has_value()) {
++    return;
++  }
++  while (!pending_move_results_.empty()) {
++    commitJournal();
++  }
++  commitEcoJournal();
++  race_snapshot_.reset();
++}
++
++int MoveCommitter::totalCommittedMoves() const
++{
++  int total = 0;
++  for (const int count : committed_by_type_) {
++    total += count;
++  }
++  return total;
+ }
+ 
+ void MoveCommitter::acceptPendingMoves()
+diff -ruN 01_openroad_original/rsz_snapshot/src/MoveCommitter.hh 02_openroad_evolved/champion/rsz/src/MoveCommitter.hh
+--- 01_openroad_original/rsz_snapshot/src/MoveCommitter.hh	2026-11-17 20:42:10
++++ 02_openroad_evolved/champion/rsz/src/MoveCommitter.hh	2026-12-08 18:33:13
+@@ -6,6 +6,7 @@
+ #include <array>
+ #include <cstddef>
+ #include <memory>
++#include <optional>
+ #include <stack>
+ #include <string>
+ #include <unordered_set>
+@@ -118,10 +119,24 @@
+ 
+   // === ECO journal lifecycle ===============================================
+   // ECO journal lifecycle for setup-repair endpoint loops.
+-  void beginJournal();
++  // Portfolio speculation restores conflict history as well as ECO changes.
++  void beginJournal(bool restore_history = false);
+   void commitJournal(bool update_timing = true);
+   void restoreJournal();
+ 
++  // === Strategy-race checkpoint ============================================
++  // One OpenDB ECO level opened beneath every policy journal plus a full
++  // snapshot of the move accounting, so a complete phase pipeline (including
++  // its non-journaled commits) can be undone. Policies running inside the
++  // checkpoint see no open journal and behave exactly as in a stock run.
++  void beginRaceCheckpoint();
++  // Undo every edit since beginRaceCheckpoint() and restore the accounting.
++  void restoreRaceCheckpoint();
++  // Keep every edit since beginRaceCheckpoint(); accounting stays as settled.
++  void commitRaceCheckpoint();
++  bool raceCheckpointOpen() const { return race_snapshot_.has_value(); }
++  int totalCommittedMoves() const;
++
+   // === Move accounting ======================================================
+   // In-memory accounting for native optimizer moves that were tentatively
+   // applied.
+@@ -177,6 +192,9 @@
+   // unrecord just its own moves and a nested commit can merge its results into
+   // the parent's vector (mirroring odb's commitEco append-to-parent semantics).
+   std::stack<std::vector<MoveResult>> pending_move_results_;
++  std::stack<
++      std::optional<std::array<std::unordered_set<sta::Instance*>, kTypeCount>>>
++      speculative_history_;
+   std::array<int, kTypeCount> pending_by_type_{};
+   int netlist_edits_ = 0;
+   std::array<int, kTypeCount> committed_by_type_{};
+@@ -185,6 +203,21 @@
+       pending_instances_by_type_{};
+   std::array<std::unordered_set<sta::Instance*>, kTypeCount>
+       committed_instances_by_type_{};
++
++  // === Strategy-race snapshot ===============================================
++  struct RaceSnapshot
++  {
++    std::array<int, kTypeCount> pending_by_type{};
++    std::array<int, kTypeCount> committed_by_type{};
++    std::array<int, kTypeCount> persisted_summary_by_type{};
++    std::array<std::unordered_multiset<sta::Instance*>, kTypeCount>
++        pending_instances_by_type{};
++    std::array<std::unordered_set<sta::Instance*>, kTypeCount>
++        committed_instances_by_type{};
++    int accepted_legacy_moves{0};
++    int rejected_legacy_moves{0};
++  };
++  std::optional<RaceSnapshot> race_snapshot_;
+ 
+   // === MoveTracker state ====================================================
+   std::unique_ptr<MoveTracker> move_tracker_;
+diff -ruN 01_openroad_original/rsz_snapshot/src/Optimizer.cc 02_openroad_evolved/champion/rsz/src/Optimizer.cc
+--- 01_openroad_original/rsz_snapshot/src/Optimizer.cc	2026-11-17 20:42:10
++++ 02_openroad_evolved/champion/rsz/src/Optimizer.cc	2026-12-14 14:06:51
+@@ -3,6 +3,9 @@
+ 
+ #include "Optimizer.hh"
+ 
++#include <algorithm>
++#include <chrono>
++#include <cmath>
+ #include <cstddef>
+ #include <memory>
+ #include <string>
+@@ -25,9 +28,17 @@
+ #include "SetupReroutePolicy.hh"
+ #include "SetupTnsPolicy.hh"
+ #include "SetupWnsPolicy.hh"
++#include "db_sta/dbSta.hh"
+ #include "est/EstimateParasitics.h"
++#include "odb/db.h"
+ #include "rsz/Resizer.hh"
++#include "sta/Clock.hh"
++#include "sta/Delay.hh"
+ #include "sta/Fuzzy.hh"
++#include "sta/Graph.hh"
++#include "sta/MinMax.hh"
++#include "sta/Mode.hh"
++#include "sta/Sdc.hh"
+ #include "sta/StringUtil.hh"
+ #include "utl/Logger.h"
+ #include "utl/scope.h"
+@@ -194,14 +205,284 @@
+         "LAST_GASP, CRIT_VT_SWAP, REROUTE, GLOBAL_SIZING, "
+         "PARALLEL_EVAL (experimental)");
+   }
+-  const int phase_count = phase_names.size();
+ 
+-  // Phase loop - Run multiple policies sequentially.
+-  RepairSetupContext setup_context(resizer_);
+-  setup_context.phase_pipeline_active = true;
++  // Strategy race: the requested pipeline and distinct alternative phase
++  // orders all start from one checkpoint; the best measured end state wins.
++  struct RaceArm
++  {
++    std::vector<std::string> phases;
++    RaceScore score;
++    bool ran{false};
++    bool started{false};
++  };
++  std::vector<RaceArm> arms;
++  arms.push_back({phase_names, {}, false, false});
++  const bool race_requested = containsPhase(requested_phase_names, "LEGACY")
++                              || containsPhase(requested_phase_names,
++                                               "PARALLEL_EVAL");
++  if (race_requested) {
++    const std::vector<std::vector<std::string>> orders
++        = {{"PARALLEL_EVAL"},
++           {"PARALLEL_EVAL", "LEGACY"},
++           {"LEGACY"},
++           {"LEGACY", "PARALLEL_EVAL"}};
++    constexpr size_t kMaxAlternatives = 3;
++    for (const std::vector<std::string>& order : orders) {
++      if (arms.size() > kMaxAlternatives) {
++        break;
++      }
++      const std::vector<std::string> effective
++          = appendImplicitCritVtSwapForLegacyPhases(order);
++      bool duplicate = false;
++      for (const RaceArm& arm : arms) {
++        duplicate = duplicate || arm.phases == effective;
++      }
++      if (!duplicate) {
++        arms.push_back({effective, {}, false, false});
++      }
++    }
++  }
++
++  int arms_run = 0;
++  int alternatives_measured = 0;
++  int restores = 0;
++  int restore_mismatch = 0;
++  int deadline_hits = 0;
++  int hold_ineligible = 0;
++  int secondary_key_decisions = 0;
++  int replay_fallback = 0;
++  int winner_index = 0;
++  int nonincumbent_won = 0;
++  int winner_applied = 0;
++  int nonincumbent_moves_applied = 0;
++  utl::Logger* logger = resizer_.logger();
++
++  const RaceScore initial = measureRaceScore();
++  const bool race = arms.size() > 1 && initial.valid
++                    && resizer_.block() != nullptr
++                    && initial.wns < config_.setup_slack_margin;
++  const float period = raceReferencePeriod();
++  const float tie = 1e-3f
++                    * (period > 0.0f
++                           ? period
++                           : std::max(1e-12f, std::abs(initial.wns)));
++  // An undo must reproduce the checkpoint before the next arm may start.
++  auto restoredExactly = [&](const RaceScore& now) {
++    return now.valid == initial.valid && now.drv == initial.drv
++           && now.insts == initial.insts
++           && std::abs(now.wns - initial.wns) <= 1e-12f
++           && std::abs(now.tns - initial.tns)
++                  <= 1e-12f + 1e-6f * std::abs(initial.tns);
++  };
++  auto better = [&](const RaceScore& a, const RaceScore& b, bool& secondary) {
++    secondary = false;
++    if (a.drv != b.drv) {
++      return a.drv < b.drv;
++    }
++    if (std::abs(a.wns - b.wns) > tie) {
++      return a.wns > b.wns;
++    }
++    secondary = true;
++    if (std::abs(a.decile - b.decile) > tie) {
++      return a.decile > b.decile;
++    }
++    return a.tns > b.tns + tie;
++  };
++  auto eligible = [&](const RaceScore& score, const RaceScore& incumbent) {
++    return score.valid && !score.over_area
++           && std::min(0.0f, score.hold) + 1e-15f
++                  >= std::min(0.0f, incumbent.hold);
++  };
++  auto reportArm = [&](const char* tag, const size_t index) {
++    const RaceScore& s = arms[index].score;
++    std::string label;
++    for (const std::string& phase : arms[index].phases) {
++      label += label.empty() ? phase : " " + phase;
++    }
++    logger->report(
++        "Strategy race {} arm {} [{}]: drv {} wns {:.4e} decile {:.4e} tns "
++        "{:.4e} hold {:.4e}",
++        tag,
++        index,
++        label,
++        s.drv,
++        s.wns,
++        s.decile,
++        s.tns,
++        s.hold);
++  };
++
++  std::unique_ptr<RepairSetupContext> setup_context;
++  std::vector<std::string> final_phases = phase_names;
+   // The last policy picks the layout of the closing progress row when no
+   // header was printed.
+   bool show_startpoint_metrics = false;
++  bool started = true;
++  bool race_aborted = false;
++
++  if (race) {
++    // Hotfix (operator): no wall-clock watchdog; every arm always runs (bounded by the fixed number of arms),
++    // so the winner never depends on machine load.
++    // Alternatives first, incumbent last: when the incumbent wins (or the
++    // race aborts) its run is kept as is and no replay is needed.
++    for (size_t index = 1; index < arms.size(); ++index) {
++      committer_.beginRaceCheckpoint();
++      RepairSetupContext arm_context(resizer_);
++      bool arm_show = false;
++      arms[index].started = runPhasePipeline(
++          arms[index].phases, arm_context, profile, arm_show);
++      arms[index].score = measureRaceScore();
++      arms[index].ran = true;
++      ++arms_run;
++      ++alternatives_measured;
++      reportArm("measured", index);
++      committer_.restoreRaceCheckpoint();
++      ++restores;
++      if (!restoredExactly(measureRaceScore())) {
++        ++restore_mismatch;
++        race_aborted = true;
++        break;
++      }
++    }
++
++    // Incumbent arm, kept in place under the race checkpoint.
++    committer_.beginRaceCheckpoint();
++    setup_context = std::make_unique<RepairSetupContext>(resizer_);
++    started = runPhasePipeline(
++        arms[0].phases, *setup_context, profile, show_startpoint_metrics);
++    arms[0].score = measureRaceScore();
++    arms[0].ran = true;
++    arms[0].started = started;
++    ++arms_run;
++    reportArm("measured", 0);
++
++    size_t winner = 0;
++    bool winner_by_secondary = false;
++    if (started && !race_aborted) {
++      for (size_t index = 1; index < arms.size(); ++index) {
++        if (!arms[index].ran || !arms[index].started) {
++          continue;
++        }
++        if (!eligible(arms[index].score, arms[0].score)) {
++          ++hold_ineligible;
++          continue;
++        }
++        bool secondary = false;
++        if (better(arms[index].score, arms[winner].score, secondary)) {
++          winner = index;
++          winner_by_secondary = secondary;
++        }
++      }
++    }
++    secondary_key_decisions += winner_by_secondary ? 1 : 0;
++
++    if (winner == 0) {
++      committer_.commitRaceCheckpoint();
++    } else {
++      committer_.restoreRaceCheckpoint();
++      ++restores;
++      const int moves_before = committer_.totalCommittedMoves();
++      if (!restoredExactly(measureRaceScore())) {
++        ++restore_mismatch;
++      }
++      // Replay the measured winner from the checkpoint.
++      committer_.beginRaceCheckpoint();
++      setup_context = std::make_unique<RepairSetupContext>(resizer_);
++      bool replay_show = false;
++      const bool replay_started = runPhasePipeline(
++          arms[winner].phases, *setup_context, profile, replay_show);
++      const RaceScore replay = measureRaceScore();
++      ++arms_run;
++      bool secondary = false;
++      if (replay_started && eligible(replay, arms[0].score)
++          && !better(arms[0].score, replay, secondary)) {
++        committer_.commitRaceCheckpoint();
++        show_startpoint_metrics = replay_show;
++        final_phases = arms[winner].phases;
++        winner_index = static_cast<int>(winner);
++        nonincumbent_won = 1;
++        winner_applied = 1;
++        nonincumbent_moves_applied
++            = std::max(0, committer_.totalCommittedMoves() - moves_before);
++        logger->report(
++            "Strategy race replay arm {}: drv {} wns {:.4e} decile {:.4e} "
++            "tns {:.4e}",
++            winner,
++            replay.drv,
++            replay.wns,
++            replay.decile,
++            replay.tns);
++      } else {
++        // The replay did not reproduce a result at least as good as the
++        // incumbent: fall back to the incumbent pipeline.
++        ++replay_fallback;
++        committer_.restoreRaceCheckpoint();
++        ++restores;
++        if (!restoredExactly(measureRaceScore())) {
++          ++restore_mismatch;
++        }
++        setup_context = std::make_unique<RepairSetupContext>(resizer_);
++        show_startpoint_metrics = false;
++        started = runPhasePipeline(
++            arms[0].phases, *setup_context, profile, show_startpoint_metrics);
++        ++arms_run;
++      }
++    }
++  } else {
++    setup_context = std::make_unique<RepairSetupContext>(resizer_);
++    started = runPhasePipeline(
++        phase_names, *setup_context, profile, show_startpoint_metrics);
++  }
++
++  logger->report("RSZ_EVOLVE race_arms_run fired={}", arms_run);
++  logger->report("RSZ_EVOLVE race_alternatives_measured fired={}",
++                 alternatives_measured);
++  logger->report("RSZ_EVOLVE race_restores fired={}", restores);
++  logger->report("RSZ_EVOLVE race_restore_mismatch fired={}",
++                 restore_mismatch);
++  logger->report("RSZ_EVOLVE race_restore_check_ok fired={}",
++                 race && restore_mismatch == 0 ? 1 : 0);
++  logger->report("RSZ_EVOLVE race_deadline fired={}", deadline_hits);
++  logger->report("RSZ_EVOLVE race_hold_ineligible fired={}", hold_ineligible);
++  logger->report("RSZ_EVOLVE race_secondary_key_decisions fired={}",
++                 secondary_key_decisions);
++  logger->report("RSZ_EVOLVE race_replay_fallback fired={}", replay_fallback);
++  logger->report("RSZ_EVOLVE race_winner_index fired={}", winner_index);
++  logger->report("RSZ_EVOLVE race_nonincumbent_won fired={}",
++                 nonincumbent_won);
++  logger->report("RSZ_EVOLVE race_winner_applied fired={}", winner_applied);
++  logger->report("RSZ_EVOLVE race_nonincumbent_moves_applied fired={}",
++                 nonincumbent_moves_applied);
++
++  if (!started) {
++    SetupLegacyPolicy polish(resizer_, committer_, *setup_context, config_);
++    polish.runPortfolio(/*enabled=*/false);
++    profile.complete(false);
++    return false;
++  }
++
++  // The implicit VT tail completes before the outer portfolio checkpoint.
++  // Nothing later in the pipeline may invalidate the polish acceptance test.
++  SetupLegacyPolicy polish(resizer_, committer_, *setup_context, config_);
++  polish.runPortfolio(containsPhase(final_phases, "PARALLEL_EVAL")
++                      || containsPhase(final_phases, "LEGACY"));
++
++  // Final report
++  const ProfileScope report_scope("final_reporting");
++  const bool result = reportRunResult(*setup_context, show_startpoint_metrics);
++  profile.complete(result);
++
++  return result;
++}
++
++bool Optimizer::runPhasePipeline(const std::vector<std::string>& phase_names,
++                                 RepairSetupContext& setup_context,
++                                 RepairSetupProfiler& profile,
++                                 bool& show_startpoint_metrics)
++{
++  // Phase loop - Run multiple policies sequentially.
++  setup_context.phase_pipeline_active = true;
++  const int phase_count = phase_names.size();
+   for (int i = 0; i < phase_count; ++i) {
+     const std::string& phase_name = phase_names[i];
+     profile.beginPhase(phase_name, i + 1);
+@@ -212,7 +493,6 @@
+     {
+       const ProfileScope scope("init_onetime");
+       if (!policy->start()) {
+-        profile.complete(false);
+         return false;
+       }
+     }
+@@ -222,13 +502,60 @@
+     policy->finish();
+     show_startpoint_metrics = policy->showStartpointMetrics();
+   }
++  return true;
++}
+ 
+-  // Final report
+-  const ProfileScope report_scope("final_reporting");
+-  const bool result = reportRunResult(setup_context, show_startpoint_metrics);
+-  profile.complete(result);
++Optimizer::RaceScore Optimizer::measureRaceScore() const
++{
++  RaceScore score;
++  sta::dbSta* sta = resizer_.sta();
++  const sta::MinMax* max = resizer_.maxAnalysisMode();
++  resizer_.updateParasiticsAndTiming();
++  sta->findRequireds();
++  score.drv = sta->maxSlewViolationCount() + sta->maxCapacitanceViolationCount()
++              + sta->fanoutViolationCount(max, sta->modes());
++  score.wns = sta::delayAsFloat(sta->worstSlack(max));
++  score.tns = sta::delayAsFloat(sta->totalNegativeSlack(max));
++  score.hold = sta::delayAsFloat(sta->worstSlack(sta::MinMax::min()));
++  // Mean of the worst tenth of the violating endpoints, summed in sorted
++  // order so the value does not depend on endpoint iteration order.
++  std::vector<float> violating;
++  for (sta::Vertex* endpoint : sta->endpoints()) {
++    const float slack = sta::delayAsFloat(sta->slack(endpoint, max));
++    if (std::isfinite(slack) && slack < config_.setup_slack_margin) {
++      violating.push_back(slack);
++    }
++  }
++  std::ranges::sort(violating);
++  const size_t decile = (violating.size() + 9) / 10;
++  double sum = 0.0;
++  for (size_t i = 0; i < decile; ++i) {
++    sum += violating[i];
++  }
++  score.decile = decile > 0 ? static_cast<float>(sum / decile)
++                            : config_.setup_slack_margin;
++  score.insts
++      = resizer_.block() != nullptr ? resizer_.block()->getInsts().size() : 0;
++  score.over_area = resizer_.overMaxArea();
++  score.valid = std::isfinite(score.wns) && std::isfinite(score.tns);
++  return score;
++}
+ 
+-  return result;
++float Optimizer::raceReferencePeriod() const
++{
++  // Shortest real clock of any mode; a virtual clock only when no real one.
++  float real_period = 0.0f;
++  float virtual_period = 0.0f;
++  for (const sta::Mode* mode : resizer_.sta()->modes()) {
++    for (const sta::Clock* clk : mode->sdc()->clocks()) {
++      float& slot = clk->isVirtual() ? virtual_period : real_period;
++      const float period = clk->period();
++      if (period > 0.0f && (slot == 0.0f || period < slot)) {
++        slot = period;
++      }
++    }
++  }
++  return real_period > 0.0f ? real_period : virtual_period;
+ }
+ 
+ bool Optimizer::reportRunResult(RepairSetupContext& setup_context,
+diff -ruN 01_openroad_original/rsz_snapshot/src/Optimizer.hh 02_openroad_evolved/champion/rsz/src/Optimizer.hh
+--- 01_openroad_original/rsz_snapshot/src/Optimizer.hh	2026-11-17 20:42:10
++++ 02_openroad_evolved/champion/rsz/src/Optimizer.hh	2026-12-08 18:34:31
+@@ -3,9 +3,11 @@
+ 
+ #pragma once
+ 
++#include <cstddef>
+ #include <memory>
+ #include <string>
+ #include <string_view>
++#include <vector>
+ 
+ #include "MoveCommitter.hh"
+ #include "OptimizationPolicy.hh"
+@@ -15,6 +17,7 @@
+ namespace rsz {
+ 
+ struct RepairSetupContext;
++class RepairSetupProfiler;
+ 
+ // Top-level driver and sequencer for one repair_setup run.
+ //
+@@ -53,6 +56,28 @@
+   std::unique_ptr<OptimizationPolicy> makePolicyForPhase(
+       std::string_view phase_name,
+       RepairSetupContext& setup_context);
++
++  // === Strategy race ========================================================
++  // Measured end-of-pipeline quality used to pick the phase order per design.
++  struct RaceScore
++  {
++    bool valid{false};
++    size_t drv{0};
++    float wns{0.0f};
++    float decile{0.0f};
++    float tns{0.0f};
++    float hold{0.0f};
++    size_t insts{0};
++    bool over_area{false};
++  };
++  RaceScore measureRaceScore() const;
++  float raceReferencePeriod() const;
++  // Runs one complete phase pipeline into `setup_context`. Returns false when
++  // a phase refused to start (no setup violations).
++  bool runPhasePipeline(const std::vector<std::string>& phase_names,
++                        RepairSetupContext& setup_context,
++                        RepairSetupProfiler& profile,
++                        bool& show_startpoint_metrics);
+ 
+   // === Final report =========================================================
+   // The report of the run, once after the last phase: the closing progress
+diff -ruN 01_openroad_original/rsz_snapshot/src/move/MoveGenerator.cc 02_openroad_evolved/champion/rsz/src/move/MoveGenerator.cc
+--- 01_openroad_original/rsz_snapshot/src/move/MoveGenerator.cc	2026-11-17 20:42:10
++++ 02_openroad_evolved/champion/rsz/src/move/MoveGenerator.cc	2026-12-03 00:35:26
+@@ -3,14 +3,34 @@
+ 
+ #include "MoveGenerator.hh"
+ 
++#include <algorithm>
++#include <cmath>
++#include <functional>
++#include <limits>
++#include <map>
++#include <memory>
+ #include <string>
+ #include <tuple>
++#include <utility>
++#include <vector>
+ 
++#include "db_sta/dbNetwork.hh"
++#include "db_sta/dbSta.hh"
++#include "odb/db.h"
++#include "odb/geom.h"
+ #include "rsz/Resizer.hh"
+ #include "sta/Delay.hh"
++#include "sta/FuncExpr.hh"
++#include "sta/Graph.hh"
++#include "sta/GraphDelayCalc.hh"
+ #include "sta/Liberty.hh"
++#include "sta/LibertyClass.hh"
+ #include "sta/MinMax.hh"
++#include "sta/Network.hh"
++#include "sta/PortDirection.hh"
++#include "sta/Scene.hh"
+ #include "sta/Transition.hh"
++#include "utl/Logger.h"
+ 
+ namespace rsz {
+ 
+@@ -67,6 +87,975 @@
+   return std::tie(lhs_drive_resistance, lhs_max_drive_resistance, lhs_intrinsic)
+          > std::tie(
+              rhs_drive_resistance, rhs_max_drive_resistance, rhs_intrinsic);
++}
++
++namespace {
++
++constexpr size_t kCutMaxLeaves = 4;
++constexpr size_t kMaxCoversPerTarget = 4;
++
++using PortValue = std::function<bool(const sta::LibertyPort*)>;
++
++bool evalExpr(const sta::FuncExpr* expr, const PortValue& value)
++{
++  using Op = sta::FuncExpr::Op;
++  switch (expr->op()) {
++    case Op::port:
++      return value(expr->port());
++    case Op::not_:
++      return !evalExpr(expr->left(), value);
++    case Op::or_:
++      return evalExpr(expr->left(), value) || evalExpr(expr->right(), value);
++    case Op::and_:
++      return evalExpr(expr->left(), value) && evalExpr(expr->right(), value);
++    case Op::xor_:
++      return evalExpr(expr->left(), value) != evalExpr(expr->right(), value);
++    case Op::one:
++      return true;
++    case Op::zero:
++      return false;
++  }
++  return false;
++}
++
++std::vector<const sta::LibertyPort*> sortedSupport(const sta::FuncExpr* expr)
++{
++  std::vector<const sta::LibertyPort*> ports;
++  for (const sta::LibertyPort* port : expr->ports()) {
++    ports.push_back(port);
++  }
++  std::ranges::sort(ports,
++                    [](const sta::LibertyPort* a, const sta::LibertyPort* b) {
++                      return a->name() < b->name();
++                    });
++  return ports;
++}
++
++// The single functional output of a combinational cell, or nullptr when the
++// cell has several outputs or a non-input/output signal port.
++sta::LibertyPort* singleOutput(sta::LibertyCell* cell,
++                               std::vector<sta::LibertyPort*>* inputs)
++{
++  sta::LibertyPort* output = nullptr;
++  sta::LibertyCellPortIterator port_iter(cell);
++  while (port_iter.hasNext()) {
++    sta::LibertyPort* port = port_iter.next();
++    if (port->hasMembers() || port->tristateEnable() != nullptr) {
++      return nullptr;
++    }
++    const sta::PortDirection* dir = port->direction();
++    if (dir->isPowerGround()) {
++      continue;
++    }
++    if (dir->isInput()) {
++      if (inputs != nullptr) {
++        inputs->push_back(port);
++      }
++    } else if (dir->isOutput() && output == nullptr
++               && port->function() != nullptr) {
++      output = port;
++    } else {
++      return nullptr;
++    }
++  }
++  return output;
++}
++
++class CutCoverCandidate : public MoveCandidate
++{
++ public:
++  // input_map: (cover gate input port, pin whose net is the leaf) pairs.
++  // inv_cell: optional output inverter (nullptr for a direct cover).
++  CutCoverCandidate(
++      Resizer& resizer,
++      const Target& target,
++      sta::Pin* drvr_pin,
++      sta::Instance* drvr_inst,
++      sta::Instance* parent,
++      sta::LibertyCell* cover_cell,
++      sta::LibertyCell* inv_cell,
++      const odb::Point& loc,
++      std::vector<std::pair<sta::LibertyPort*, sta::Pin*>> input_map,
++      std::vector<sta::Pin*> moved_loads);
++
++  MoveResult apply() override;
++  std::string key() const;
++  std::vector<std::string> neighbours() const;
++  MoveType type() const override { return MoveType::kSizeUp; }
++
++ private:
++  bool connectInputs();
++  sta::Pin* firstPin(sta::Instance* inst, bool output) const;
++  void moveLoads(odb::dbITerm* out_iterm, sta::Net* out_net);
++
++  sta::Pin* drvr_pin_{nullptr};
++  sta::Instance* drvr_inst_{nullptr};
++  sta::Instance* parent_{nullptr};
++  sta::LibertyCell* cover_cell_{nullptr};
++  sta::LibertyCell* inv_cell_{nullptr};
++  odb::Point loc_;
++  std::vector<std::pair<sta::LibertyPort*, sta::Pin*>> input_map_;
++  std::vector<sta::Pin*> moved_loads_;
++  sta::Instance* cover_inst_{nullptr};
++  sta::Instance* inv_inst_{nullptr};
++};
++
++CutCoverCandidate::CutCoverCandidate(
++    Resizer& resizer,
++    const Target& target,
++    sta::Pin* drvr_pin,
++    sta::Instance* drvr_inst,
++    sta::Instance* parent,
++    sta::LibertyCell* cover_cell,
++    sta::LibertyCell* inv_cell,
++    const odb::Point& loc,
++    std::vector<std::pair<sta::LibertyPort*, sta::Pin*>> input_map,
++    std::vector<sta::Pin*> moved_loads)
++    : MoveCandidate(resizer, target),
++      drvr_pin_(drvr_pin),
++      drvr_inst_(drvr_inst),
++      parent_(parent),
++      cover_cell_(cover_cell),
++      inv_cell_(inv_cell),
++      loc_(loc),
++      input_map_(std::move(input_map)),
++      moved_loads_(std::move(moved_loads))
++{
++}
++
++sta::Pin* CutCoverCandidate::firstPin(sta::Instance* inst,
++                                      const bool output) const
++{
++  std::unique_ptr<sta::InstancePinIterator> pin_iter{
++      resizer_.network()->pinIterator(inst)};
++  while (pin_iter->hasNext()) {
++    sta::Pin* pin = pin_iter->next();
++    const sta::PortDirection* dir = resizer_.network()->direction(pin);
++    if (output ? dir->isOutput() : dir->isInput()) {
++      return pin;
++    }
++  }
++  return nullptr;
++}
++
++bool CutCoverCandidate::connectInputs()
++{
++  // Each cover input joins the net (flat and hierarchical) of the cut leaf
++  // that carries the matched Boolean variable.
++  for (const auto& [cover_port, leaf_pin] : input_map_) {
++    odb::dbNet* dbnet = resizer_.dbNetwork()->flatNet(leaf_pin);
++    if (dbnet == nullptr) {
++      return false;
++    }
++    resizer_.sta()->connectPin(
++        cover_inst_, cover_port, resizer_.dbNetwork()->dbToSta(dbnet));
++    odb::dbModNet* modnet = resizer_.dbNetwork()->hierNet(leaf_pin);
++    if (modnet != nullptr) {
++      sta::Pin* cover_pin
++          = resizer_.dbNetwork()->findPin(cover_inst_, cover_port->name());
++      odb::dbITerm* iterm = cover_pin != nullptr
++                                ? resizer_.dbNetwork()->flatPin(cover_pin)
++                                : nullptr;
++      if (iterm != nullptr) {
++        iterm->connect(modnet);
++      }
++    }
++  }
++  return true;
++}
++
++void CutCoverCandidate::moveLoads(odb::dbITerm* out_iterm, sta::Net* out_net)
++{
++  for (sta::Pin* load_pin : moved_loads_) {
++    odb::dbITerm* load_iterm = resizer_.dbNetwork()->flatPin(load_pin);
++    sta::Port* load_port = resizer_.network()->port(load_pin);
++    sta::Instance* load = resizer_.network()->instance(load_pin);
++    sta::Instance* load_parent
++        = resizer_.dbNetwork()->getOwningInstanceParent(load_pin);
++    resizer_.sta()->disconnectPin(load_pin);
++    if (load_parent != parent_) {
++      resizer_.dbNetwork()->hierarchicalConnect(out_iterm, load_iterm);
++    } else {
++      resizer_.sta()->connectPin(load, load_port, out_net);
++    }
++  }
++}
++
++MoveResult CutCoverCandidate::apply()
++{
++  cover_inst_ = resizer_.makeInstance(cover_cell_, "cutcover", parent_, loc_);
++  if (cover_inst_ == nullptr || !connectInputs()) {
++    return rejectedMove();
++  }
++  sta::Pin* cover_out = firstPin(cover_inst_, true);
++  if (cover_out == nullptr) {
++    return rejectedMove();
++  }
++  sta::Net* cover_net = resizer_.dbNetwork()->makeNet(parent_);
++  resizer_.sta()->connectPin(
++      cover_inst_, resizer_.network()->port(cover_out), cover_net);
++  sta::Pin* final_out = cover_out;
++  sta::Net* final_net = cover_net;
++  if (inv_cell_ != nullptr) {
++    // NPN output negation: the gate computes the complement and the inverter
++    // restores the polarity while driving the moved loads.
++    inv_inst_ = resizer_.makeInstance(inv_cell_, "cutcover", parent_, loc_);
++    if (inv_inst_ == nullptr) {
++      return rejectedMove();
++    }
++    sta::Pin* inv_in = firstPin(inv_inst_, false);
++    sta::Pin* inv_out = firstPin(inv_inst_, true);
++    if (inv_in == nullptr || inv_out == nullptr) {
++      return rejectedMove();
++    }
++    resizer_.sta()->connectPin(
++        inv_inst_, resizer_.network()->port(inv_in), cover_net);
++    final_net = resizer_.dbNetwork()->makeNet(parent_);
++    resizer_.sta()->connectPin(
++        inv_inst_, resizer_.network()->port(inv_out), final_net);
++    final_out = inv_out;
++  }
++  odb::dbITerm* out_iterm = resizer_.dbNetwork()->flatPin(final_out);
++  if (out_iterm == nullptr) {
++    return rejectedMove();
++  }
++  moveLoads(out_iterm, final_net);
++  for (const auto& [port, leaf] : input_map_) {
++    (void) port;
++    resizer_.invalidateParasitics(resizer_.network()->net(leaf));
++  }
++  resizer_.invalidateParasitics(resizer_.network()->net(drvr_pin_));
++  resizer_.invalidateParasitics(cover_net);
++  resizer_.invalidateParasitics(final_net);
++
++  debugPrint(resizer_.logger(),
++             utl::RSZ,
++             "size_up_move",
++             1,
++             "ACCEPT CutCover {}: {} loads -> {} ({}{})",
++             resizer_.network()->pathName(drvr_pin_),
++             moved_loads_.size(),
++             resizer_.network()->pathName(cover_inst_),
++             cover_cell_->name(),
++             inv_cell_ != nullptr ? "+INV" : "");
++  MoveResult result{
++      .accepted = true,
++      .type = MoveType::kSizeUp,
++      .move_count = 1,
++      .touched_instances = {cover_inst_, drvr_inst_},
++  };
++  if (inv_inst_ != nullptr) {
++    result.touched_instances.push_back(inv_inst_);
++  }
++  return result;
++}
++
++std::string CutCoverCandidate::key() const
++{
++  auto* network = resizer_.network();
++  std::string signature = network->pathName(drvr_pin_);
++  signature += ":" + network->libertyCell(drvr_inst_)->name();
++  signature += ":" + cover_cell_->libertyLibrary()->name();
++  signature += ":" + cover_cell_->name();
++  signature += inv_cell_ != nullptr ? ":" + inv_cell_->name() : ":direct";
++  for (const auto& [port, leaf] : input_map_) {
++    signature += ":" + port->name() + "=" + network->pathName(leaf);
++    if (auto* drivers = network->drivers(network->net(leaf));
++        drivers != nullptr && drivers->size() == 1) {
++      const auto* driver = *drivers->begin();
++      if (const auto* cell = network->libertyCell(network->instance(driver));
++          cell != nullptr) {
++        signature += ":" + cell->name();
++      }
++    }
++  }
++  return signature;
++}
++
++std::vector<std::string> CutCoverCandidate::neighbours() const
++{
++  auto* network = resizer_.network();
++  std::vector<std::string> pins;
++  auto add_outputs = [&](sta::Instance* inst) {
++    if (inst == nullptr || !network->isLeaf(inst)) {
++      return;
++    }
++    std::unique_ptr<sta::InstancePinIterator> iter(network->pinIterator(inst));
++    while (iter->hasNext()) {
++      const sta::Pin* pin = iter->next();
++      if (network->direction(pin)->isOutput() && network->net(pin) != nullptr) {
++        pins.emplace_back(network->pathName(pin));
++      }
++    }
++  };
++  add_outputs(cover_inst_);
++  add_outputs(inv_inst_);
++  for (const auto& [port, leaf] : input_map_) {
++    (void) port;
++    auto* drivers = network->drivers(network->net(leaf));
++    if (drivers != nullptr && drivers->size() == 1) {
++      add_outputs(network->instance(*drivers->begin()));
++    }
++  }
++  for (const sta::Pin* load : moved_loads_) {
++    add_outputs(network->instance(load));
++  }
++  std::ranges::sort(pins);
++  pins.erase(std::unique(pins.begin(), pins.end()), pins.end());
++  return pins;
++}
++
++}  // namespace
++
++LogicPortfolioGenerator::LogicPortfolioGenerator(
++    const GeneratorContext& context,
++    const bool cuts_enabled,
++    LogicPortfolioStats& stats,
++    std::function<bool()> stop)
++    : MoveGenerator(context),
++      cuts_enabled_(cuts_enabled),
++      stats_(stats),
++      stop_(std::move(stop))
++{
++}
++
++std::vector<std::unique_ptr<MoveCandidate>> LogicPortfolioGenerator::generate(
++    const Target& target)
++{
++  ++stats_.examined;
++  sta::Pin* pin = target.driver_pin;
++  if (stop_() || pin == nullptr || resizer_.network()->isTopLevelPort(pin)) {
++    return {};
++  }
++  sta::Instance* inst = resizer_.network()->instance(pin);
++  sta::LibertyPort* port = resizer_.network()->libertyPort(pin);
++  if (inst == nullptr || !resizer_.network()->isLeaf(inst) || port == nullptr
++      || port->function() == nullptr || resizer_.dontTouch(pin)
++      || resizer_.dontTouch(inst) || resizer_.isFixed(inst)
++      || !resizer_.isLogicStdCell(inst)
++      || !port->libertyCell()->sequentials().empty()
++      || port->tristateEnable() != nullptr
++      || port->libertyCell()->isIsolationCell()
++      || port->libertyCell()->isLevelShifter()
++      || resizer_.dontTouch(resizer_.network()->net(pin))) {
++    return {};
++  }
++  // Arm A re-implements a combinational output. Arm B additionally absorbs
++  // fanins and matches complemented functions plus a driving inverter.
++  const sta::Scene* scene = target.activeScene(resizer_);
++  const sta::MinMax* min_max = target.minMax(resizer_);
++  if (scene == nullptr || min_max == nullptr) {
++    return {};
++  }
++  const float cap
++      = resizer_.sta()->graphDelayCalc()->loadCap(pin, scene, min_max);
++  return makeCutCovers(target, pin, inst, port, cap, scene, min_max);
++}
++
++std::string LogicPortfolioGenerator::key(const MoveCandidate& candidate)
++{
++  return static_cast<const CutCoverCandidate&>(candidate).key();
++}
++
++std::vector<std::string> LogicPortfolioGenerator::neighbours(
++    const MoveCandidate& candidate)
++{
++  return static_cast<const CutCoverCandidate&>(candidate).neighbours();
++}
++
++void LogicPortfolioGenerator::buildCoverLibrary()
++{
++  if (cover_library_built_) {
++    return;
++  }
++  cover_library_built_ = true;
++
++  std::vector<sta::LibertyCell*> cells;
++  std::unique_ptr<sta::LibertyLibraryIterator> lib_iter(
++      resizer_.network()->libertyLibraryIterator());
++  while (lib_iter->hasNext()) {
++    sta::LibertyLibrary* lib = lib_iter->next();
++    sta::LibertyCellIterator cell_iter(lib);
++    while (cell_iter.hasNext()) {
++      cells.push_back(cell_iter.next());
++    }
++  }
++  std::ranges::stable_sort(cells, [](sta::LibertyCell* a, sta::LibertyCell* b) {
++    return std::tie(a->libertyLibrary()->name(), a->name())
++           < std::tie(b->libertyLibrary()->name(), b->name());
++  });
++
++  for (sta::LibertyCell* cell : cells) {
++    if (stop_()) {
++      return;
++    }
++    if (!resizer_.isLinkCell(cell) || resizer_.dontUse(cell)
++        || !cell->sequentials().empty() || cell->isIsolationCell()
++        || cell->isLevelShifter() || cell->isMacro() || cell->isPad()
++        || cell->isMemory() || resizer_.dbNetwork()->staToDb(cell) == nullptr) {
++      continue;
++    }
++    std::vector<sta::LibertyPort*> inputs;
++    sta::LibertyPort* output = singleOutput(cell, &inputs);
++    const size_t k = inputs.size();
++    if (output == nullptr || k < 1 || k > kCutMaxLeaves
++        || output->function()->ports().size() != k) {
++      continue;
++    }
++    std::ranges::sort(inputs,
++                      [](const sta::LibertyPort* a, const sta::LibertyPort* b) {
++                        return a->name() < b->name();
++                      });
++    // Every input assignment (P-equivalence class) of the gate.  Symmetric
++    // gates yield several assignments for one table; all are kept so the
++    // cover can route the latest leaf to the fastest pin.
++    std::vector<int> perm(k);
++    for (size_t i = 0; i < k; ++i) {
++      perm[i] = static_cast<int>(i);
++    }
++    do {
++      std::vector<sta::LibertyPort*> vars(k);
++      for (size_t j = 0; j < k; ++j) {
++        vars[perm[j]] = inputs[j];
++      }
++      unsigned table = 0;
++      for (unsigned row = 0; row < (1U << k); ++row) {
++        const PortValue value = [&](const sta::LibertyPort* port) {
++          for (size_t i = 0; i < k; ++i) {
++            if (vars[i] == port) {
++              return ((row >> i) & 1U) != 0;
++            }
++          }
++          return false;
++        };
++        if (evalExpr(output->function(), value)) {
++          table |= 1U << row;
++        }
++      }
++      if (k == 1) {
++        if (table == 0x1U) {
++          inverters_.push_back(cell);
++        }
++        break;
++      }
++      cover_library_[{static_cast<int>(k), table}].push_back(
++          CoverMatch{.cell = cell, .output = output, .inputs = vars});
++    } while (std::next_permutation(perm.begin(), perm.end()));
++  }
++}
++
++std::vector<LogicPortfolioGenerator::Cut>
++LogicPortfolioGenerator::enumerateCuts(sta::Instance* root,
++                                       sta::LibertyPort* root_port,
++                                       const float load_cap,
++                                       const sta::Scene* scene,
++                                       const sta::MinMax* min_max)
++{
++  std::vector<Cut> cuts;
++  const sta::FuncExpr* root_func = root_port->function();
++  if (root_func == nullptr) {
++    return cuts;
++  }
++  const std::vector<const sta::LibertyPort*> root_vars
++      = sortedSupport(root_func);
++  if (root_vars.empty() || root_vars.size() > kCutMaxLeaves
++      || std::ranges::any_of(root_vars, [](const sta::LibertyPort* port) {
++           return port->hasMembers() || !port->direction()->isInput();
++         })) {
++    return cuts;
++  }
++  sta::Network* network = resizer_.network();
++  sta::dbNetwork* db_network = resizer_.dbNetwork();
++  sta::Graph* graph = resizer_.graph();
++  const sta::MinMax* max_mode = resizer_.maxAnalysisMode();
++  sta::Pin* root_out = network->findPin(root, root_port->name().c_str());
++  sta::Instance* root_parent
++      = root_out != nullptr ? db_network->getOwningInstanceParent(root_out)
++                            : nullptr;
++
++  // Per-pin arc delays of the root under its current load.
++  sta::ArcDelay base_delay;
++  std::map<sta::LibertyPort*, sta::ArcDelay> other_delays;
++  resizer_.swapPinDelays(const_cast<sta::LibertyPort*>(root_vars[0]),
++                         root_port,
++                         load_cap,
++                         scene,
++                         min_max,
++                         base_delay,
++                         other_delays);
++  auto root_delay = [&](const sta::LibertyPort* port) -> float {
++    if (port == root_vars[0]) {
++      return base_delay;
++    }
++    auto it = other_delays.find(const_cast<sta::LibertyPort*>(port));
++    return it != other_delays.end() ? static_cast<float>(it->second) : 0.0f;
++  };
++
++  // A fan-in absorbable into the cut: single-output combinational driver in
++  // the same module whose output feeds only this root pin.
++  struct Fanin
++  {
++    sta::Pin* root_pin{nullptr};
++    const sta::Net* net{nullptr};
++    sta::Instance* inst{nullptr};
++    sta::LibertyPort* port{nullptr};
++    std::vector<const sta::LibertyPort*> vars;
++    std::map<const sta::LibertyPort*, float> delays;
++  };
++  std::vector<Fanin> fanins(root_vars.size());
++  for (size_t v = 0; v < root_vars.size(); ++v) {
++    Fanin& fanin = fanins[v];
++    fanin.root_pin = network->findPin(root, root_vars[v]->name().c_str());
++    fanin.net
++        = fanin.root_pin != nullptr ? network->net(fanin.root_pin) : nullptr;
++    if (fanin.net == nullptr
++        || db_network->flatNet(fanin.root_pin) == nullptr) {
++      return cuts;
++    }
++    sta::PinSet* drivers = network->drivers(fanin.net);
++    if (drivers == nullptr || drivers->size() != 1) {
++      continue;
++    }
++    const sta::Pin* drvr = *drivers->begin();
++    sta::Instance* drvr_inst = network->instance(drvr);
++    sta::LibertyPort* drvr_port = network->libertyPort(drvr);
++    if (drvr_inst == nullptr || !network->isLeaf(drvr_inst)
++        || drvr_port == nullptr || network->isTopLevelPort(drvr)
++        || !resizer_.isLogicStdCell(drvr_inst) || resizer_.dontTouch(drvr_inst)
++        || resizer_.isFixed(drvr_inst) || resizer_.dontTouch(fanin.net)
++        || resizer_.fanoutLoadCount(drvr) != 1
++        || db_network->getOwningInstanceParent(const_cast<sta::Pin*>(drvr))
++               != root_parent
++        || singleOutput(drvr_port->libertyCell(), nullptr) != drvr_port
++        || !drvr_port->libertyCell()->sequentials().empty()) {
++      continue;
++    }
++    std::vector<const sta::LibertyPort*> vars
++        = sortedSupport(drvr_port->function());
++    if (vars.empty() || vars.size() > kCutMaxLeaves) {
++      continue;
++    }
++    const float drvr_load
++        = resizer_.sta()->graphDelayCalc()->loadCap(drvr, scene, min_max);
++    sta::ArcDelay fanin_base;
++    std::map<sta::LibertyPort*, sta::ArcDelay> fanin_other;
++    resizer_.swapPinDelays(const_cast<sta::LibertyPort*>(vars[0]),
++                           drvr_port,
++                           drvr_load,
++                           scene,
++                           min_max,
++                           fanin_base,
++                           fanin_other);
++    for (const sta::LibertyPort* var : vars) {
++      float delay = 0.0f;
++      if (var == vars[0]) {
++        delay = fanin_base;
++      } else {
++        auto it = fanin_other.find(const_cast<sta::LibertyPort*>(var));
++        if (it != fanin_other.end()) {
++          delay = it->second;
++        }
++      }
++      fanin.delays[var] = delay;
++    }
++    fanin.inst = drvr_inst;
++    fanin.port = drvr_port;
++    fanin.vars = std::move(vars);
++  }
++
++  auto leaf_index = [](Cut& cut, sta::Pin* pin, const sta::Net* net) {
++    for (size_t i = 0; i < cut.leaves.size(); ++i) {
++      if (cut.leaves[i].net == net) {
++        return static_cast<int>(i);
++      }
++    }
++    cut.leaves.push_back(CutLeaf{.pin = pin, .net = net});
++    return static_cast<int>(cut.leaves.size()) - 1;
++  };
++
++  const unsigned masks = cuts_enabled_ ? 1U << root_vars.size() : 1U;
++  for (unsigned mask = 0; mask < masks; ++mask) {
++    if (stop_()) {
++      return {};
++    }
++    Cut cut;
++    bool ok = true;
++    // For each root variable: its leaf index, or -1 if absorbed.
++    std::vector<int> root_leaf(root_vars.size(), -1);
++    // For absorbed variables: fan-in variable -> leaf index.
++    std::vector<std::vector<int>> fanin_leaf(root_vars.size());
++    std::vector<float> leaf_delay;
++    for (size_t v = 0; v < root_vars.size() && ok; ++v) {
++      const Fanin& fanin = fanins[v];
++      if ((mask >> v) & 1U) {
++        if (fanin.inst == nullptr) {
++          ok = false;
++          break;
++        }
++        ++cut.absorbed_count;
++        if (cut.absorbed == nullptr) {
++          cut.absorbed = fanin.port->libertyCell();
++        }
++        for (const sta::LibertyPort* var : fanin.vars) {
++          sta::Pin* pin = network->findPin(fanin.inst, var->name().c_str());
++          const sta::Net* net = pin != nullptr ? network->net(pin) : nullptr;
++          if (net == nullptr || db_network->flatNet(pin) == nullptr) {
++            ok = false;
++            break;
++          }
++          const int idx = leaf_index(cut, pin, net);
++          leaf_delay.resize(cut.leaves.size(), 0.0f);
++          leaf_delay[idx] = std::max(
++              leaf_delay[idx], fanin.delays.at(var) + root_delay(root_vars[v]));
++          fanin_leaf[v].push_back(idx);
++        }
++      } else {
++        const int idx = leaf_index(cut, fanin.root_pin, fanin.net);
++        leaf_delay.resize(cut.leaves.size(), 0.0f);
++        leaf_delay[idx] = std::max(leaf_delay[idx], root_delay(root_vars[v]));
++        root_leaf[v] = idx;
++      }
++    }
++    const size_t k = cut.leaves.size();
++    if (!ok || k < 2 || k > kCutMaxLeaves) {
++      continue;
++    }
++
++    // Truth table of the cut function over its leaves.
++    for (unsigned row = 0; row < (1U << k); ++row) {
++      auto bit = [row](const int idx) { return ((row >> idx) & 1U) != 0; };
++      const PortValue root_value = [&](const sta::LibertyPort* port) {
++        for (size_t v = 0; v < root_vars.size(); ++v) {
++          if (root_vars[v] != port) {
++            continue;
++          }
++          if (root_leaf[v] >= 0) {
++            return bit(root_leaf[v]);
++          }
++          const Fanin& fanin = fanins[v];
++          const PortValue fanin_value = [&](const sta::LibertyPort* fport) {
++            for (size_t f = 0; f < fanin.vars.size(); ++f) {
++              if (fanin.vars[f] == fport) {
++                return bit(fanin_leaf[v][f]);
++              }
++            }
++            return false;
++          };
++          return evalExpr(fanin.port->function(), fanin_value);
++        }
++        return false;
++      };
++      if (evalExpr(root_func, root_value)) {
++        cut.table |= 1U << row;
++      }
++    }
++
++    // Leaf timing: current slack at the cut pin, the delay from the leaf
++    // through the existing cut, and the leaf driver's resistance.
++    for (size_t i = 0; i < k; ++i) {
++      CutLeaf& leaf = cut.leaves[i];
++      leaf.old_delay = leaf_delay[i];
++      sta::Vertex* vertex = graph->pinLoadVertex(leaf.pin);
++      leaf.slack
++          = vertex != nullptr
++                ? static_cast<float>(resizer_.sta()->slack(vertex, max_mode))
++                : std::numeric_limits<float>::max();
++      sta::PinSet* drivers = network->drivers(leaf.net);
++      leaf.drive_r = (drivers != nullptr && drivers->size() == 1)
++                         ? resizer_.driveResistance(*drivers->begin())
++                         : 0.0f;
++    }
++    if (cut.absorbed_count > 0) {
++      ++stats_.absorbed_cuts;
++    }
++    ++stats_.cuts;
++    cuts.push_back(std::move(cut));
++  }
++  return cuts;
++}
++
++std::vector<std::unique_ptr<MoveCandidate>>
++LogicPortfolioGenerator::makeCutCovers(const Target& target,
++                                       sta::Pin* drvr_pin,
++                                       sta::Instance* inst,
++                                       sta::LibertyPort* drvr_port,
++                                       const float load_cap,
++                                       const sta::Scene* scene,
++                                       const sta::MinMax* min_max)
++{
++  std::vector<std::unique_ptr<MoveCandidate>> candidates;
++  if (scene == nullptr || min_max == nullptr) {
++    return candidates;
++  }
++  LogicPortfolioStats& stats = stats_;
++  buildCoverLibrary();
++
++  sta::Network* network = resizer_.network();
++  sta::dbNetwork* db_network = resizer_.dbNetwork();
++  sta::Instance* parent = db_network->getOwningInstanceParent(drvr_pin);
++  sta::Vertex* drvr_vertex = resizer_.graph()->pinDrvrVertex(drvr_pin);
++  if (parent == nullptr || drvr_vertex == nullptr) {
++    return candidates;
++  }
++
++  // Every movable load of the root output moves to the cover output.
++  std::vector<sta::Pin*> moved_loads;
++  sta::VertexOutEdgeIterator edge_iter(drvr_vertex, resizer_.graph());
++  while (edge_iter.hasNext()) {
++    sta::Edge* edge = edge_iter.next();
++    sta::Pin* load_pin = edge->to(resizer_.graph())->pin();
++    if (load_pin == nullptr || network->isTopLevelPort(load_pin)
++        || !network->isLeaf(network->instance(load_pin))
++        || resizer_.dontTouch(load_pin)
++        || resizer_.dontTouch(network->instance(load_pin))) {
++      continue;
++    }
++    appendUnique(moved_loads, load_pin);
++  }
++  if (moved_loads.empty()) {
++    return candidates;
++  }
++  std::ranges::sort(moved_loads,
++                    [network](const sta::Pin* a, const sta::Pin* b) {
++                      return network->pathNameLess(a, b);
++                    });
++
++  // Root output slew under its load: the cover must not drive it slower.
++  sta::ArcDelay root_delays[sta::RiseFall::index_count];
++  sta::Slew root_slews[sta::RiseFall::index_count];
++  resizer_.gateDelays(
++      drvr_port, load_cap, scene, min_max, root_delays, root_slews);
++  const float root_slew = std::max(static_cast<float>(root_slews[0]),
++                                   static_cast<float>(root_slews[1]));
++
++  auto slew_ok = [&](sta::LibertyPort* out, const float cap) {
++    float cap_limit = 0.0f;
++    bool cap_exists = false;
++    out->capacitanceLimit(min_max, cap_limit, cap_exists);
++    if (cap_exists && cap > cap_limit) {
++      return false;
++    }
++    sta::ArcDelay delays[sta::RiseFall::index_count];
++    sta::Slew slews[sta::RiseFall::index_count];
++    resizer_.gateDelays(out, cap, scene, min_max, delays, slews);
++    const float slew
++        = std::max(static_cast<float>(slews[0]), static_cast<float>(slews[1]));
++    float slew_limit = 0.0f;
++    bool slew_exists = false;
++    out->slewLimit(min_max, slew_limit, slew_exists);
++    if (slew_exists && slew > slew_limit) {
++      return false;
++    }
++    return slew <= root_slew || (slew_exists && slew <= 0.8f * slew_limit);
++  };
++
++  sta::LibertyCell* root_cell = drvr_port->libertyCell();
++  const sta::LibertyCellSeq root_family = resizer_.getSwappableCells(root_cell);
++  auto in_root_family = [&](sta::LibertyCell* cell) {
++    return cell == root_cell
++           || std::ranges::find(root_family, cell) != root_family.end();
++  };
++
++  struct Option
++  {
++    float gain{0.0f};
++    const Cut* cut{nullptr};
++    const CoverMatch* match{nullptr};
++    sta::LibertyCell* inv{nullptr};
++  };
++  std::vector<Option> options;
++  bool any_match = false;
++  bool drv_limited = false;
++
++  const std::vector<Cut> cuts
++      = enumerateCuts(inst, drvr_port, load_cap, scene, min_max);
++  for (const Cut& cut : cuts) {
++    // Connectivity restrictions remain hard even for the compound arm.
++    if (std::ranges::any_of(cut.leaves, [&](const CutLeaf& leaf) {
++          return resizer_.dontTouch(leaf.pin) || resizer_.dontTouch(leaf.net);
++        })) {
++      ++stats.filtered;
++      continue;
++    }
++    const int k = static_cast<int>(cut.leaves.size());
++    const unsigned mask = (1U << (1U << k)) - 1U;
++    float old_slack = std::numeric_limits<float>::max();
++    for (const CutLeaf& leaf : cut.leaves) {
++      old_slack = std::min(old_slack, leaf.slack);
++    }
++    // Direct covers (table) and output-negated covers (~table + inverter).
++    for (const bool negate : {false, true}) {
++      if (negate && !cuts_enabled_) {
++        continue;
++      }
++      const unsigned table = negate ? (~cut.table & mask) : cut.table;
++      auto lib_it = cover_library_.find({k, table});
++      if (lib_it == cover_library_.end()) {
++        continue;
++      }
++      std::vector<sta::LibertyCell*> invs;
++      if (negate) {
++        invs = inverters_;
++      } else {
++        invs.push_back(nullptr);
++      }
++      for (const CoverMatch& match : lib_it->second) {
++        if (stop_()) {
++          return {};
++        }
++        if (!negate && cut.absorbed_count == 0 && in_root_family(match.cell)) {
++          continue;  // plain resizing of the root: stock sizing's domain
++        }
++        ++stats.matched;
++        any_match = true;
++        for (sta::LibertyCell* inv : invs) {
++          if (stop_()) {
++            return {};
++          }
++          sta::LibertyPort* inv_out = nullptr;
++          float inv_delay = 0.0f;
++          float gate_load = load_cap;
++          if (inv != nullptr) {
++            std::vector<sta::LibertyPort*> inv_in;
++            inv_out = singleOutput(inv, &inv_in);
++            if (inv_out == nullptr || inv_in.size() != 1) {
++              continue;
++            }
++            gate_load = inv_in[0]->capacitance();
++            inv_delay = resizer_.gateDelay(inv_out, load_cap, scene, min_max);
++          }
++          // Electrical guards (DRV first).
++          bool drv_ok
++              = slew_ok(inv != nullptr ? inv_out : match.output, load_cap);
++          for (int i = 0; i < k && drv_ok; ++i) {
++            const CutLeaf& leaf = cut.leaves[i];
++            if (resizer_.dontTouch(leaf.net)) {
++              drv_ok = false;
++              break;
++            }
++            sta::PinSet* drivers = network->drivers(leaf.net);
++            if (drivers == nullptr || drivers->size() != 1) {
++              drv_ok = false;
++              break;
++            }
++            const sta::Pin* leaf_drvr = *drivers->begin();
++            float fanout = 0.0f;
++            float max_fanout = 0.0f;
++            float fanout_slack = 0.0f;
++            if (!resizer_.checkMaxCapOK(leaf_drvr,
++                                        match.inputs[i]->capacitance())
++                || (!resizer_.checkFanout(leaf_drvr,
++                                          scene->mode(),
++                                          resizer_.maxAnalysisMode(),
++                                          fanout,
++                                          max_fanout,
++                                          fanout_slack)
++                    && fanout_slack < 1.0f)
++                || resizer_.fanoutLoadCount(leaf_drvr) + 1
++                       > Resizer::kDefaultMaxFanout) {
++              drv_ok = false;
++            }
++          }
++          if (!drv_ok && !compensation_) {
++            drv_limited = true;
++            ++stats.filtered;
++            continue;
++          }
++          if (!drv_ok) {
++            // Neighbour upsizing can repair the predicted electrical cost;
++            // full STA still enforces all DRV guards on the compound journal.
++            ++stats.compensation_admitted;
++          }
++          // Arrival-aware estimate: the new worst slack over the leaves when
++          // each leaf goes through its assigned cover pin, minus the extra
++          // input load on its driver.  The latest leaf therefore prefers the
++          // fastest pin of a symmetric gate.
++          sta::ArcDelay base;
++          std::map<sta::LibertyPort*, sta::ArcDelay> other;
++          resizer_.swapPinDelays(match.inputs[0],
++                                 match.output,
++                                 gate_load,
++                                 scene,
++                                 min_max,
++                                 base,
++                                 other);
++          float new_slack = std::numeric_limits<float>::max();
++          for (int i = 0; i < k; ++i) {
++            const CutLeaf& leaf = cut.leaves[i];
++            sta::LibertyPort* pin_port = match.inputs[i];
++            float arc = base;
++            if (i != 0) {
++              auto it = other.find(pin_port);
++              arc = it != other.end() ? static_cast<float>(it->second) : 0.0f;
++            }
++            const float new_delay = arc + inv_delay;
++            const float penalty = leaf.drive_r * pin_port->capacitance();
++            new_slack = std::min(
++                new_slack, leaf.slack + leaf.old_delay - new_delay - penalty);
++          }
++          const float gain = new_slack - old_slack;
++          if (!std::isfinite(gain)) {
++            ++stats.filtered;
++            continue;
++          }
++          // The load/arc model ranks alternatives; measured STA decides
++          // acceptance. A nonpositive estimate is not a safety violation.
++          options.push_back(
++              Option{.gain = gain, .cut = &cut, .match = &match, .inv = inv});
++        }
++      }
++    }
++  }
++  if (options.empty()) {
++    if (drv_limited) {
++      ++stats.rejected_drv;
++    } else if (any_match) {
++      ++stats.no_gain;
++    }
++    return candidates;
++  }
++
++  // Deterministic ranking: estimated gain, then cell names.
++  std::ranges::stable_sort(options, [](const Option& a, const Option& b) {
++    if (a.gain != b.gain) {
++      return a.gain > b.gain;
++    }
++    const std::string an = a.inv != nullptr ? a.inv->name() : "";
++    const std::string bn = b.inv != nullptr ? b.inv->name() : "";
++    return std::tie(a.match->cell->name(), an)
++           < std::tie(b.match->cell->name(), bn);
++  });
++  if (options.front().gain <= 0.0f) {
++    ++stats.no_gain;
++  }
++
++  // Try a bounded set: the strongest estimate need not win measured STA.
++  for (const Option& option : options) {
++    if (candidates.size() >= kMaxCoversPerTarget) {
++      break;
++    }
++    std::vector<std::pair<sta::LibertyPort*, sta::Pin*>> input_map;
++    for (size_t i = 0; i < option.cut->leaves.size(); ++i) {
++      input_map.emplace_back(option.match->inputs[i],
++                             option.cut->leaves[i].pin);
++    }
++    ++stats.proposed;
++    if (option.inv != nullptr) {
++      ++stats.inverted;
++    }
++    candidates.push_back(
++        std::make_unique<CutCoverCandidate>(resizer_,
++                                            target,
++                                            drvr_pin,
++                                            inst,
++                                            parent,
++                                            option.match->cell,
++                                            option.inv,
++                                            db_network->location(drvr_pin),
++                                            std::move(input_map),
++                                            moved_loads));
++  }
++  return candidates;
+ }
+ 
+ }  // namespace rsz
+diff -ruN 01_openroad_original/rsz_snapshot/src/move/MoveGenerator.hh 02_openroad_evolved/champion/rsz/src/move/MoveGenerator.hh
+--- 01_openroad_original/rsz_snapshot/src/move/MoveGenerator.hh	2026-11-17 20:42:10
++++ 02_openroad_evolved/champion/rsz/src/move/MoveGenerator.hh	2026-12-03 00:35:26
+@@ -4,6 +4,8 @@
+ #pragma once
+ 
+ #include <cstddef>
++#include <functional>
++#include <map>
+ #include <memory>
+ #include <string>
+ #include <unordered_set>
+@@ -173,6 +175,95 @@
+   // See GeneratorContext.
+   const std::unordered_set<const sta::Pin*>* critical_load_pins_;
+   EquivPinCache* equiv_pin_cache_;
++};
++
++// Run-scoped counters shared by all trial arms, reported once at the end of the
++// polish.
++struct LogicPortfolioStats
++{
++  int tried{0};
++  int examined{0};
++  int cuts{0};
++  int absorbed_cuts{0};
++  int matched{0};
++  int no_gain{0};
++  int rejected_drv{0};
++  int filtered{0};
++  int compensation_admitted{0};
++  int proposed{0};
++  int inverted{0};
++  int locally_kept{0};
++  int locally_rejected{0};
++};
++
++// Serial Boolean operators for the post-repair portfolio; ordinary sizing
++// and the parallel generators retain their existing behavior.
++class LogicPortfolioGenerator : public MoveGenerator
++{
++ public:
++  LogicPortfolioGenerator(const GeneratorContext& context,
++                          bool cuts_enabled,
++                          LogicPortfolioStats& stats,
++                          std::function<bool()> stop);
++  void setCutsEnabled(bool enabled) { cuts_enabled_ = enabled; }
++  void setCompensation(bool enabled) { compensation_ = enabled; }
++  static std::string key(const MoveCandidate& candidate);
++  static std::vector<std::string> neighbours(const MoveCandidate& candidate);
++  MoveType type() const override { return MoveType::kSizeUp; }
++  std::vector<std::unique_ptr<MoveCandidate>> generate(
++      const Target& target) override;
++
++ private:
++  bool cuts_enabled_;
++  bool compensation_{false};
++  LogicPortfolioStats& stats_;
++  std::function<bool()> stop_;
++
++  // One library gate whose output computes truth table `table` over k inputs
++  // when input port `inputs[j]` carries cut variable j.
++  struct CoverMatch
++  {
++    sta::LibertyCell* cell{nullptr};
++    sta::LibertyPort* output{nullptr};
++    std::vector<sta::LibertyPort*> inputs;  // indexed by cut variable
++  };
++  // One cut leaf: a net feeding the cut, reached through `pin` (a cut input
++  // pin on that net), with the current slack at that pin.
++  struct CutLeaf
++  {
++    sta::Pin* pin{nullptr};
++    const sta::Net* net{nullptr};
++    float slack{0.0f};
++    float drive_r{0.0f};    // drive resistance of the leaf net driver
++    float old_delay{0.0f};  // current cut delay from this leaf to the root
++  };
++  struct Cut
++  {
++    std::vector<CutLeaf> leaves;
++    unsigned table{0};
++    sta::LibertyCell* absorbed{nullptr};  // first absorbed fan-in (or null)
++    int absorbed_count{0};
++  };
++
++  void buildCoverLibrary();
++  std::vector<Cut> enumerateCuts(sta::Instance* root,
++                                 sta::LibertyPort* root_port,
++                                 float load_cap,
++                                 const sta::Scene* scene,
++                                 const sta::MinMax* min_max);
++  std::vector<std::unique_ptr<MoveCandidate>> makeCutCovers(
++      const Target& target,
++      sta::Pin* drvr_pin,
++      sta::Instance* inst,
++      sta::LibertyPort* drvr_port,
++      float load_cap,
++      const sta::Scene* scene,
++      const sta::MinMax* min_max);
++
++  bool cover_library_built_{false};
++  // (k, truth table) -> matching gates (all input assignments).
++  std::map<std::pair<int, unsigned>, std::vector<CoverMatch>> cover_library_;
++  std::vector<sta::LibertyCell*> inverters_;
+ };
+ 
+ }  // namespace rsz
 diff -ruN 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.cc 02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc
 --- 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.cc	2026-11-17 20:42:10
-+++ 02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc	2026-12-01 19:17:53
-@@ -5,6 +5,15 @@
++++ 02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.cc	2026-12-14 14:06:00
+@@ -4,23 +4,45 @@
+ #include "SetupLegacyPolicy.hh"
  
  #include <algorithm>
++#include <array>
++#include <chrono>
  #include <cmath>
 +#include <cstdint>
 +#include <cstring>
 +#include <limits>
++#include <map>
 +#include <memory>
 +#include <optional>
++#include <set>
 +#include <string>
 +#include <unordered_map>
 +#include <unordered_set>
-+#include <vector>
  #include <utility>
++#include <vector>
  
  #include "MoveCommitter.hh"
-@@ -12,15 +21,23 @@
+ #include "MoveGenerator.hh"
  #include "OptimizerTypes.hh"
  #include "RepairSetupProfiler.hh"
  #include "RepairTargetCollector.hh"
++#include "SizeUpGenerator.hh"
 +#include "db_sta/dbSta.hh"
  #include "est/EstimateParasitics.h"
 +#include "odb/geom.h"
@@ -86,7 +1924,7 @@ diff -ruN 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.cc 02_o
  #include "utl/Logger.h"
  #include "utl/timer.h"
  
-@@ -50,6 +67,10 @@
+@@ -50,6 +72,10 @@
      runMainRepairLoop(violating_ends, main_state);
    }
  
@@ -97,7 +1935,457 @@ diff -ruN 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.cc 02_o
    committer_.printTrackerPhaseSummary(
        phaseSummaryTitle(), phaseEndpointProfilerTitle(), true);
  
-@@ -428,6 +449,761 @@
+@@ -61,6 +87,449 @@
+   markRunComplete(true);
+ }
+ 
++void SetupLegacyPolicy::runPortfolio(const bool enabled)
++{
++  OptimizationPolicy::start();
++  LogicPortfolioStats logic;
++  struct Arm
++  {
++    size_t next{0};
++    int pulls{0};
++    int applied{0};
++    double reward{0.0};
++  };
++  std::array<Arm, 4> arms;
++  int ranked = 0;
++  int tabu_hits = 0;
++  int ucb_reordered = 0;
++  int guard_rejected = 0;
++  int score_rejected = 0;
++  int resize_tried = 0;
++  int resize_rejected = 0;
++  int resize_applied = 0;
++  int compound_rescued = 0;
++  int compound_with_resize = 0;
++  int outer_rejected = 0;
++  int deadline_reached = 0;
++  int work_exhausted = 0;
++  int timing_queries = 0;
++  int64_t sta_microseconds = 0;
++
++  do {
++    if (!enabled) {
++      break;
++    }
++    using Clock = std::chrono::steady_clock;   // timing-log-only (portfolio_sta_microseconds); never used in decisions
++    // Hotfix (operator): no wall-clock deadline. A time limit made results depend on machine load (the whole
++    // portfolio was discarded when the deadline fired). The deterministic work budget below bounds the effort.
++    int stock_moves = 0;
++    for (int i = 0; i < static_cast<int>(MoveType::kCount); ++i) {
++      stock_moves += committer_.committedMoves(static_cast<MoveType>(i));
++    }
++    const int pull_budget = std::max(256, stock_moves);
++    int64_t work_left = 128LL * pull_budget;
++    auto stop = [&]() {
++      if (work_left <= 0) {
++        work_exhausted = 1;
++      }
++      return deadline_reached != 0 || work_exhausted != 0;
++    };
++    auto generation_stop = [&]() {
++      --work_left;
++      return stop();
++    };
++    constexpr float kTolerance = 1e-15f;
++    constexpr float kGuardWindow = 50e-12f;
++    const auto* min_mode = sta::MinMax::min();
++    struct Score
++    {
++      std::array<size_t, 3> drv;
++      float wns;
++      float tns;
++      float hold;
++    };
++    auto measure = [&]() {
++      const auto begin = Clock::now();
++      resizer_.updateParasiticsAndTiming();
++      sta_->findRequireds();
++      Score score{{sta_->maxSlewViolationCount(),
++                   sta_->maxCapacitanceViolationCount(),
++                   sta_->fanoutViolationCount(max_, sta_->modes())},
++                  sta::delayAsFloat(sta_->worstSlack(max_)),
++                  sta::delayAsFloat(sta_->totalNegativeSlack(max_)),
++                  sta::delayAsFloat(sta_->worstSlack(min_mode))};
++      sta_microseconds += std::chrono::duration_cast<std::chrono::microseconds>(
++                              Clock::now() - begin)
++                              .count();
++      ++timing_queries;
++      return score;
++    };
++    auto better = [](const Score& a, const Score& b) {
++      const size_t a_drv = a.drv[0] + a.drv[1] + a.drv[2];
++      const size_t b_drv = b.drv[0] + b.drv[1] + b.drv[2];
++      if (a_drv != b_drv) {
++        return a_drv < b_drv;
++      }
++      if (std::abs(a.wns - b.wns) > kTolerance) {
++        return a.wns > b.wns;
++      }
++      return a.tns > b.tns + kTolerance;
++    };
++    const Score checkpoint = measure();
++    if (!std::isfinite(checkpoint.wns)
++        || checkpoint.wns >= config_.setup_slack_margin) {
++      break;
++    }
++    struct Guard
++    {
++      std::string pin;
++      float setup;
++      float hold;
++    };
++    std::vector<Guard> guards;
++    for (sta::Vertex* endpoint : sta_->endpoints()) {
++      guards.push_back(
++          {network_->pathName(endpoint->pin()),
++           sta::delayAsFloat(sta_->slack(endpoint, max_)),
++           std::min(0.0f, sta::delayAsFloat(sta_->slack(endpoint, min_mode)))});
++    }
++    std::ranges::sort(guards, {}, &Guard::pin);
++    auto safe = [&](const Score& score) {
++      for (size_t i = 0; i < score.drv.size(); ++i) {
++        if (score.drv[i] > checkpoint.drv[i]) {
++          return false;
++        }
++      }
++      if (!std::isfinite(score.wns) || !std::isfinite(score.tns)
++          || score.wns + kTolerance < checkpoint.wns
++          || score.hold + kTolerance < checkpoint.hold
++          || resizer_.overMaxArea()) {
++        return false;
++      }
++      for (const Guard& guard : guards) {
++        const sta::Pin* pin = network_->findPin(guard.pin.c_str());
++        sta::Vertex* vertex
++            = pin != nullptr ? graph_->pinLoadVertex(pin) : nullptr;
++        if (vertex == nullptr) {
++          return false;
++        }
++        const float setup = sta::delayAsFloat(sta_->slack(vertex, max_));
++        const float hold = sta::delayAsFloat(sta_->slack(vertex, min_mode));
++        // Unconstrained (+infinite) checks are not failures. A previously
++        // constrained endpoint must remain constrained and preserve its floor.
++        if ((std::isfinite(guard.setup) && guard.setup < kGuardWindow
++             && (!std::isfinite(setup) || setup + kTolerance < guard.setup))
++            || std::isnan(hold) || hold + kTolerance < guard.hold) {
++          return false;
++        }
++      }
++      return true;
++    };
++
++    initializeSetupServices();
++    target_collector_->init(config_.setup_slack_margin);
++    buildMainMoveSequence(/*log_sequence=*/false);
++    // Rank every violating-path driver, without a fixed top-N bottleneck gate.
++    std::map<std::string, double> weights;
++    const ViolatingEnds ends
++        = collectViolatingEndpoints(config_.setup_slack_margin);
++    for (const auto& [endpoint, slack] : ends) {
++      if (stop()) {
++        break;
++      }
++      sta::Path* path = endpointWorstPath(endpoint);
++      if (path == nullptr) {
++        continue;
++      }
++      sta::PathExpanded expanded(path, sta_);
++      for (size_t k = expanded.startIndex(); k < expanded.size(); ++k) {
++        const sta::Path* stage = expanded.path(k);
++        if (stage->vertex(sta_)->isDriver(network_)
++            && !network_->isTopLevelPort(stage->pin(sta_))) {
++          weights[network_->pathName(stage->pin(sta_))]
++              += std::max(0.0, config_.setup_slack_margin - slack);
++        }
++      }
++    }
++    std::vector<std::pair<std::string, double>> drivers(weights.begin(),
++                                                        weights.end());
++    std::ranges::stable_sort(drivers, [](const auto& a, const auto& b) {
++      return a.second != b.second ? a.second > b.second : a.first < b.first;
++    });
++    ranked = static_cast<int>(drivers.size());
++    if (drivers.empty() || stop()) {
++      break;
++    }
++    LogicPortfolioGenerator generator(
++        makeGeneratorContext(), true, logic, generation_stop);
++    SizeUpGenerator sizing(makeGeneratorContext());
++    std::set<std::string> tabu;
++    Score progress = checkpoint;
++    const double scale
++        = std::max(1e-12, std::abs(static_cast<double>(checkpoint.wns)));
++    const double endpoint_count = std::max<size_t>(1, guards.size());
++    // Charge deterministic STA work instead of noisy per-arm elapsed time.
++    // A common seconds-per-query factor cancels from normalized UCB rewards;
++    // actual measured STA time is reported separately.
++    committer_.beginJournal(/*restore_history=*/true);
++    for (int pull = 0; pull < pull_budget && !stop(); ++pull) {
++      int selected = -1;
++      double best_ucb = -1.0;
++      for (int arm = 0; arm < 4; ++arm) {
++        if (arms[arm].next >= drivers.size()) {
++          continue;
++        }
++        const Arm& state = arms[arm];
++        const double ucb
++            = state.pulls == 0
++                  ? std::numeric_limits<double>::infinity()
++                  : state.reward / state.pulls
++                        + std::sqrt(2.0 * std::log(pull + 1.0) / state.pulls);
++        if (selected < 0 || ucb > best_ucb) {
++          selected = arm;
++          best_ucb = ucb;
++        }
++      }
++      if (selected < 0) {
++        break;
++      }
++      ucb_reordered += selected != pull % 4;
++      Arm& arm = arms[selected];
++      ++arm.pulls;
++      const std::string root = drivers[arm.next++].first;
++      const int before_queries = timing_queries;
++      const int64_t before_work = work_left;
++      const Score before = progress;
++      const sta::Pin* pin = network_->findPin(root.c_str());
++      Target target;
++      if (pin == nullptr || !makePinTarget(pin, progress.wns, target)) {
++        continue;
++      }
++      // Arms 0/1/2 are direct, cut, and compound cut; arm 3 is stock.
++      generator.setCutsEnabled(selected != 0);
++      generator.setCompensation(selected == 2);
++      auto candidates = selected == 3
++                            ? std::vector<std::unique_ptr<MoveCandidate>>{}
++                            : generator.generate(target);
++      const size_t alternatives = selected == 3 ? 1 : candidates.size();
++      for (size_t option = 0; option < alternatives && !stop(); ++option) {
++        std::string signature;
++        if (selected != 3) {
++          signature = (selected == 2 ? "compound:" : "single:")
++                      + LogicPortfolioGenerator::key(*candidates[option]);
++          if (tabu.contains(signature)) {
++            ++tabu_hits;
++            continue;
++          }
++        }
++        ++logic.tried;
++        committer_.beginJournal(/*restore_history=*/true);
++        int trial_moves = 0;
++        int trial_resizes = 0;
++        bool moved = false;
++        if (selected == 3) {
++          int pending_before = 0;
++          for (int i = 0; i < static_cast<int>(MoveType::kCount); ++i) {
++            pending_before += committer_.pendingMoves(static_cast<MoveType>(i));
++          }
++          std::optional<MoveType> accepted_type;
++          moved
++              = tryRepairTarget(target, 1, trial_moves, nullptr, accepted_type);
++          trial_moves = -pending_before;
++          for (int i = 0; i < static_cast<int>(MoveType::kCount); ++i) {
++            trial_moves += committer_.pendingMoves(static_cast<MoveType>(i));
++          }
++        } else {
++          const MoveResult result = committer_.commit(*candidates[option]);
++          moved = result.accepted;
++          trial_moves = result.move_count;
++        }
++        bool rescued = false;
++        if (moved) {
++          Score score = measure();
++          if (selected == 2) {
++            const bool cover_alone_ok = safe(score) && better(score, progress);
++            // Refresh targets after every edit. No raw Path survives an STA
++            // update, and the inserted cover output is itself eligible.
++            auto neighbours
++                = LogicPortfolioGenerator::neighbours(*candidates[option]);
++            std::set<std::string> resized;
++            int neighbour_trials = 0;
++            for (int step = 0; step < 3 && neighbour_trials < 3 && !stop();
++                 ++step) {
++              std::vector<std::pair<std::string, float>> ranked_neighbours;
++              for (const std::string& name : neighbours) {
++                const sta::Pin* neighbour = network_->findPin(name.c_str());
++                sta::Vertex* vertex = neighbour != nullptr
++                                          ? graph_->pinDrvrVertex(neighbour)
++                                          : nullptr;
++                if (vertex != nullptr && !resized.contains(name)) {
++                  ranked_neighbours.emplace_back(
++                      name, sta::delayAsFloat(sta_->slack(vertex, max_)));
++                }
++              }
++              std::ranges::stable_sort(
++                  ranked_neighbours, [](const auto& a, const auto& b) {
++                    return a.second != b.second ? a.second < b.second
++                                                : a.first < b.first;
++                  });
++              bool resized_one = false;
++              for (const auto& [name, slack] : ranked_neighbours) {
++                (void) slack;
++                if (neighbour_trials >= 3 || stop()) {
++                  break;
++                }
++                resized.insert(name);
++                const sta::Pin* neighbour = network_->findPin(name.c_str());
++                Target resize_target;
++                if (neighbour == nullptr
++                    || !makePinTarget(neighbour, score.wns, resize_target)) {
++                  continue;
++                }
++                auto resizes = sizing.generate(resize_target);
++                if (resizes.empty()) {
++                  continue;
++                }
++                ++resize_tried;
++                ++neighbour_trials;
++                committer_.beginJournal(/*restore_history=*/true);
++                const MoveResult result = committer_.commit(*resizes.front());
++                if (result.accepted) {
++                  const Score resized_score = measure();
++                  // Compensation need only improve the speculative compound,
++                  // not independently satisfy the checkpoint's safety guards.
++                  if (better(resized_score, score)) {
++                    committer_.commitJournal(/*update_timing=*/false);
++                    score = resized_score;
++                    trial_resizes += result.move_count;
++                    resized_one = true;
++                    break;
++                  }
++                }
++                ++resize_rejected;
++                committer_.restoreJournal();
++              }
++              if (!resized_one) {
++                break;
++              }
++            }
++            rescued = !cover_alone_ok && trial_resizes > 0;
++          }
++          if (!stop() && safe(score) && better(score, progress)) {
++            committer_.commitJournal(/*update_timing=*/false);
++            progress = score;
++            arm.applied += trial_moves;
++            resize_applied += trial_resizes;
++            compound_rescued += rescued;
++            compound_with_resize += selected == 2 && trial_resizes > 0;
++            ++logic.locally_kept;
++            break;  // Other alternatives refer to the pre-edit topology.
++          }
++          if (!safe(score)) {
++            ++guard_rejected;
++          } else {
++            ++score_rejected;
++          }
++        }
++        ++logic.locally_rejected;
++        if (!signature.empty()) {
++          tabu.insert(std::move(signature));
++        }
++        committer_.restoreJournal();
++        // The target's STA paths were invalidated even by a rejected trial.
++        pin = network_->findPin(root.c_str());
++        if (pin == nullptr || !makePinTarget(pin, progress.wns, target)) {
++          break;
++        }
++      }
++      const double wns_gain
++          = std::max(0.0, static_cast<double>(progress.wns - before.wns));
++      const double tns_gain
++          = std::max(0.0, static_cast<double>(progress.tns - before.tns));
++      const double gain
++          = wns_gain > kTolerance
++                ? 0.5 + 0.5 * std::min(1.0, wns_gain / scale)
++                : (tns_gain > kTolerance
++                       ? 0.25
++                             + 0.25
++                                   * std::min(
++                                       1.0, tns_gain / (scale * endpoint_count))
++                       : 0.0);
++      const double sta_work = std::max(1, timing_queries - before_queries)
++                              + (before_work - work_left) / 128.0;
++      // Normalize the common seconds-per-STA calibration algebraically,
++      // before floating-point arithmetic, so time jitter cannot break ties.
++      arm.reward += gain / sta_work;
++    }
++    const Score final = measure();
++    // A watchdog expiry discards the whole polish rather than publishing a
++    // machine-speed-dependent prefix. Normal termination uses fixed work.
++    if (deadline_reached == 0 && safe(final) && better(final, checkpoint)) {
++      committer_.commitJournal(/*update_timing=*/false);
++    } else {
++      ++outer_rejected;
++      committer_.restoreJournal();
++      for (Arm& arm : arms) {
++        arm.applied = 0;
++      }
++      resize_applied = 0;
++      compound_rescued = 0;
++      compound_with_resize = 0;
++    }
++  } while (false);
++
++  const char* names[] = {"reimplement", "cut", "compound", "stock"};
++  for (size_t i = 0; i < arms.size(); ++i) {
++    logger_->report(
++        "RSZ_EVOLVE portfolio_{}_pulls fired={}", names[i], arms[i].pulls);
++    logger_->report(
++        "RSZ_EVOLVE portfolio_{}_applied fired={}", names[i], arms[i].applied);
++  }
++  logger_->report("RSZ_EVOLVE portfolio_ranked fired={}", ranked);
++  logger_->report("RSZ_EVOLVE portfolio_ucb_reordered fired={}", ucb_reordered);
++  logger_->report("RSZ_EVOLVE portfolio_tabu_hits fired={}", tabu_hits);
++  logger_->report("RSZ_EVOLVE portfolio_guard_rejected fired={}",
++                  guard_rejected);
++  logger_->report("RSZ_EVOLVE portfolio_score_rejected fired={}",
++                  score_rejected);
++  logger_->report("RSZ_EVOLVE portfolio_resize_tried fired={}", resize_tried);
++  logger_->report("RSZ_EVOLVE portfolio_resize_rejected fired={}",
++                  resize_rejected);
++  logger_->report("RSZ_EVOLVE portfolio_resize_applied fired={}",
++                  resize_applied);
++  logger_->report("RSZ_EVOLVE portfolio_compound_rescued_applied fired={}",
++                  compound_rescued);
++  logger_->report("RSZ_EVOLVE portfolio_compound_with_resize_applied fired={}",
++                  compound_with_resize);
++  logger_->report("RSZ_EVOLVE portfolio_outer_rejected fired={}",
++                  outer_rejected);
++  logger_->report("RSZ_EVOLVE portfolio_deadline fired={}", deadline_reached);
++  logger_->report("RSZ_EVOLVE portfolio_work_exhausted fired={}",
++                  work_exhausted);
++  logger_->report("RSZ_EVOLVE portfolio_timing_queries fired={}",
++                  timing_queries);
++  logger_->report("RSZ_EVOLVE portfolio_sta_microseconds fired={}",
++                  sta_microseconds);
++  logger_->report("RSZ_EVOLVE portfolio_trials fired={}", logic.tried);
++  logger_->report("RSZ_EVOLVE portfolio_examined fired={}", logic.examined);
++  logger_->report("RSZ_EVOLVE portfolio_cuts fired={}", logic.cuts);
++  logger_->report("RSZ_EVOLVE portfolio_absorbed fired={}",
++                  logic.absorbed_cuts);
++  logger_->report("RSZ_EVOLVE portfolio_matched fired={}", logic.matched);
++  logger_->report("RSZ_EVOLVE portfolio_no_gain fired={}", logic.no_gain);
++  logger_->report("RSZ_EVOLVE portfolio_filtered fired={}", logic.filtered);
++  logger_->report("RSZ_EVOLVE portfolio_drv_filtered fired={}",
++                  logic.rejected_drv);
++  logger_->report("RSZ_EVOLVE portfolio_compensation_admitted fired={}",
++                  logic.compensation_admitted);
++  logger_->report("RSZ_EVOLVE portfolio_proposed fired={}", logic.proposed);
++  logger_->report("RSZ_EVOLVE portfolio_inverted fired={}", logic.inverted);
++  logger_->report("RSZ_EVOLVE portfolio_locally_kept fired={}",
++                  logic.locally_kept);
++  logger_->report("RSZ_EVOLVE portfolio_locally_rejected fired={}",
++                  logic.locally_rejected);
++}
++
+ bool SetupLegacyPolicy::initializeMainRepair(MainRepairState& main_state,
+                                              ViolatingEnds& violating_ends)
+ {
+@@ -428,6 +897,761 @@
  
    printProgress(main_state.opto_iteration, true, main_state.phase_marker);
    reportPhaseComplete(phaseName(), main_state.phase_marker);
@@ -861,7 +3149,7 @@ diff -ruN 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.cc 02_o
  bool SetupLegacyPolicy::pathImproved(const sta::Slack end_slack,
 diff -ruN 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.hh 02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh
 --- 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.hh	2026-11-17 20:42:10
-+++ 02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh	2026-11-30 03:47:14
++++ 02_openroad_evolved/champion/rsz/src/policy/SetupLegacyPolicy.hh	2026-12-03 00:35:26
 @@ -3,11 +3,15 @@
  
  #pragma once
@@ -878,7 +3166,16 @@ diff -ruN 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.hh 02_o
  
  namespace rsz {
  
-@@ -56,6 +60,53 @@
+@@ -20,6 +24,8 @@
+ 
+   const char* name() const override { return "SetupLegacyPolicy"; }
+   void iterate() override;
++  // Serial, guarded polish after the complete requested phase pipeline.
++  void runPortfolio(bool enabled);
+ 
+  protected:
+   // Mutable progress counters for the main endpoint repair loop.
+@@ -56,6 +62,51 @@
    {
      return "LEGACY Phase Endpoint Profiler";
    }
@@ -905,9 +3202,7 @@ diff -ruN 01_openroad_original/rsz_snapshot/src/policy/SetupLegacyPolicy.hh 02_o
 +    sta::LibertyCell* new_cell{nullptr};
 +    double score{0.0};
 +  };
-+  void reclaimSlack(sta::Slack& floor_wns,
-+                    float& cur_tns,
-+                    ReclaimStats& stats);
++  void reclaimSlack(sta::Slack& floor_wns, float& cur_tns, ReclaimStats& stats);
 +  std::vector<ReclaimCandidate> collectReclaimCandidates();
 +  void tryReclaimGroup(const std::vector<ReclaimCandidate>& cands,
 +                       size_t lo,

@@ -8,6 +8,7 @@ from typing import Any
 from ..config import PATHS, Knobs
 from ..knowledge.ledger import champion_record, planner_experience_context, read_knowledge
 from ..util import read_json, write_text
+from ..boxes.registry import agent_dirs, current_box, fill, placeholders
 from .claude_runner import READ_TOOLS, AgentCall, extract_json_block, run_agent
 
 
@@ -51,6 +52,10 @@ def _code_map(clusters: dict[str, Any]) -> str:
 
 def _repair_stats(knobs: Knobs, designs: list[str]) -> str:
     """Stock move counts + WNS/TNS per design, so the planner sizes its idea against what repair actually does."""
+    box = current_box()
+    if box is not None and box.layout != "legacy":
+        from ..boxes.report import box_stats_markdown
+        return box_stats_markdown(knobs, designs)
     from ..eval.baseline import load_baseline
     base = load_baseline().get("variants", {}).get(knobs.sdc_variant, {})
     lines = []
@@ -99,14 +104,15 @@ def plan(iteration: int, knobs: Knobs, *, feedback: str, tier: str, designs: lis
     for k, v in {"ITERATION": str(iteration), "CHAMPION_SUMMARY": champ_summary, "TIER": tier, "DESIGNS": ", ".join(designs),
                  "BUDGET": budget_summary, "CLUSTERS": ", ".join(f"`{c}` ({v['question'][:60]}...)" for c, v in clusters.items()),
                  "FEEDBACK": feedback or "(first iteration: no candidate feedback yet; use 05_baseline_results/SUMMARY.md)",
-                 "KNOWLEDGE": "\n\n".join(f"--- {k}.md ---\n{v[-6000:]}" for k, v in know.items() if k in ("rulebase", "lessons", "dead_ends", "near_misses")),
+                 "KNOWLEDGE": "\n\n".join(f"--- {k}.md ---\n{v[-6000:]}" for k, v in know.items() if k in ("directions", "rulebase", "lessons", "dead_ends", "near_misses")),
                  "LEDGER": ledger_tail, "EXPERIENCE": experience, "CODE_MAP": _code_map(clusters),
                  "REPAIR_STATS": _repair_stats(knobs, designs)}.items():
         prompt = prompt.replace("{{" + k + "}}", v)
+    prompt = fill(prompt, placeholders())
     if forced_cluster:
         prompt += f"\n\nThe operator requires cluster `{forced_cluster}` for this iteration.\n"
     call = AgentCall(role="planner", prompt=prompt, cwd=PATHS.context, model=knobs.planner_model, max_turns=knobs.planner_max_turns,
-                     allowed_tools=list(READ_TOOLS), add_dirs=[PATHS.knowledge, PATHS.baseline, PATHS.results, PATHS.original])
+                     allowed_tools=list(READ_TOOLS), add_dirs=agent_dirs(PATHS.knowledge, PATHS.baseline, PATHS.results, PATHS.original))
     res = run_agent(call, log_dir=log_dir, tag="planner")
     h = hypothesis_from_text(res.text, forced_cluster=forced_cluster)
     write_text(log_dir / "hypothesis.md", f"# Iteration {iteration} — {h.title}\n\ncluster: `{h.cluster}`\n\n{res.text}\n")

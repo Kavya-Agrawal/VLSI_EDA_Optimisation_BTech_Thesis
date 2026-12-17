@@ -1,0 +1,150 @@
+{
+  "iteration": 32,
+  "tag": "0032_setup_strategy",
+  "status": "rejected",
+  "cluster": "setup_strategy",
+  "title": "Measured operator racing: race re-implementation, k-cut resynthesis and their compositions from one post-PARALLEL_EVAL checkpoint and keep the lexicographically best (DRV, WNS, TNS) final state",
+  "hypothesis": "Iterations 30 and 31 each beat the champion overall but on complementary designs (30: ibex +48e-4, jpeg +13e-4; 31: aes +120e-4, jpeg +20e-4). They were rejected because they ran unconditionally and accepted moves on local or intermediate state (ibex DRV 0->2 in 30, ibex WNS -19.5 ps in 31). Replace blind sequential application with portfolio racing: after PARALLEL_EVAL take one checkpoint, run 4 arms (A, B, A then B, B then A), each followed by bounded champion re-recovery, score each on full STA as (DRV, WNS, TNS) with a per-endpoint guard on slack < +50 ps, and commit the best arm only if strictly better than the checkpoint, otherwise restore. This makes the per-design operator choice measured instead of fixed, cannot regress any design versus the champion, and should keep 31's aes gain and 30's ibex gain at once.",
+  "planned_files": [
+    "src/Optimizer.cc",
+    "src/Optimizer.hh",
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh",
+    "src/move/SizeUpGenerator.cc",
+    "src/move/SizeUpGenerator.hh",
+    "src/move/SizeUpCandidate.cc",
+    "src/move/SizeUpCandidate.hh"
+  ],
+  "evidence_iterations": [
+    13,
+    23,
+    28,
+    29,
+    30,
+    31
+  ],
+  "files_changed": [
+    "src/Optimizer.cc",
+    "src/move/MoveGenerator.cc",
+    "src/move/MoveGenerator.hh",
+    "src/policy/SetupLegacyPolicy.cc",
+    "src/policy/SetupLegacyPolicy.hh",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 1417,
+    "lines_deleted": 31
+  },
+  "accepted": false,
+  "score_vs_champion": 0.0016886451281538856,
+  "score_vs_baseline": 0.006646751088244934,
+  "reasons": [
+    "nangate45/jpeg: candidate evaluation failed (timeout)"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.02019920399227329,
+      "wns_ref": -0.02019920399227329,
+      "tns_cand": -0.3006635026049719,
+      "tns_ref": -0.3006635026049719,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 844.2839760647303,
+      "area_ref": 844.2839760647303,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 9.151615864797827e-06,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.017476631747561033,
+      "wns_ref": -0.017476631747561033,
+      "tns_cand": -0.39586490761445375,
+      "tns_ref": -0.42396110044865226,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.028096192834198508,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 6.627068569372524,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 21381.87760181154,
+      "area_ref": 21336.392208581856,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": 0.0050567837685968585,
+      "d_wns_frac_period": 0.007156901536608259,
+      "wns_cand": -0.021972202457167873,
+      "wns_ref": -0.036142867499652225,
+      "tns_cand": -1.6678361386264475,
+      "tns_ref": -3.392361598761169,
+      "d_wns_ns": 0.014170665042484352,
+      "d_tns_ns": 1.7245254601347213,
+      "d_wns_pct_period": 0.7156901536608259,
+      "d_tns_pct": 50.8355436155299,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 29305.4860378561,
+      "area_ref": 29271.438606315314,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 23,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0032_setup_strategy",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0032_setup_strategy",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0032_setup_strategy/feedback.md",
+  "evaluator": {
+    "recommended_cluster": "setup_strategy",
+    "dominant_cause": "deep_logic",
+    "lesson": "Guarded Boolean racing retained ibex's timing gain with zero DRVs, but did not retain AES's gain and failed overall because JPEG timed out.",
+    "dead_end": "Four-arm racing with per-cover full STA and activity-scaled budgets is not runtime-safe without a shared deadline.",
+    "good_changes": [
+      "src/Optimizer.cc: checkpointed selection committed B then A on ibex for +14.171 ps WNS and +1.724525 ns TNS with DRV=0",
+      "src/Optimizer.cc: optional recovery rollback preserved guarded covers when recovery failed acceptance",
+      "src/policy/SetupLegacyPolicy.cc: per-cover rollback retained safe subsets instead of coupling every edit to whole-arm acceptance"
+    ],
+    "bad_changes": [
+      "src/Optimizer.cc: four arms plus replay and repeated recovery lacked a total runtime bound; JPEG timed out",
+      "src/policy/SetupLegacyPolicy.cc: 864 GCD trials retained zero covers",
+      "src/move/MoveGenerator.cc: broad cover exploration produced only 53 provisional keeps from 3069 AES trials and no final WNS gain"
+    ],
+    "files_to_revisit": [
+      "src/Optimizer.cc",
+      "src/policy/SetupLegacyPolicy.cc",
+      "src/move/MoveGenerator.cc",
+      "src/RepairSetupAnalysisReport.cc"
+    ],
+    "files_to_avoid": [
+      "src/move/SizeUpGenerator.cc",
+      "src/move/SizeUpCandidate.cc"
+    ]
+  },
+  "agents": {
+    "planner": "claude",
+    "coder": "codex",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0032",
+  "seconds": 4123,
+  "when": "2026-12-02T18:55:37Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}

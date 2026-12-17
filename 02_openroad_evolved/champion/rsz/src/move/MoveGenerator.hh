@@ -4,6 +4,8 @@
 #pragma once
 
 #include <cstddef>
+#include <functional>
+#include <map>
 #include <memory>
 #include <string>
 #include <unordered_set>
@@ -173,6 +175,95 @@ class MoveGenerator
   // See GeneratorContext.
   const std::unordered_set<const sta::Pin*>* critical_load_pins_;
   EquivPinCache* equiv_pin_cache_;
+};
+
+// Run-scoped counters shared by all trial arms, reported once at the end of the
+// polish.
+struct LogicPortfolioStats
+{
+  int tried{0};
+  int examined{0};
+  int cuts{0};
+  int absorbed_cuts{0};
+  int matched{0};
+  int no_gain{0};
+  int rejected_drv{0};
+  int filtered{0};
+  int compensation_admitted{0};
+  int proposed{0};
+  int inverted{0};
+  int locally_kept{0};
+  int locally_rejected{0};
+};
+
+// Serial Boolean operators for the post-repair portfolio; ordinary sizing
+// and the parallel generators retain their existing behavior.
+class LogicPortfolioGenerator : public MoveGenerator
+{
+ public:
+  LogicPortfolioGenerator(const GeneratorContext& context,
+                          bool cuts_enabled,
+                          LogicPortfolioStats& stats,
+                          std::function<bool()> stop);
+  void setCutsEnabled(bool enabled) { cuts_enabled_ = enabled; }
+  void setCompensation(bool enabled) { compensation_ = enabled; }
+  static std::string key(const MoveCandidate& candidate);
+  static std::vector<std::string> neighbours(const MoveCandidate& candidate);
+  MoveType type() const override { return MoveType::kSizeUp; }
+  std::vector<std::unique_ptr<MoveCandidate>> generate(
+      const Target& target) override;
+
+ private:
+  bool cuts_enabled_;
+  bool compensation_{false};
+  LogicPortfolioStats& stats_;
+  std::function<bool()> stop_;
+
+  // One library gate whose output computes truth table `table` over k inputs
+  // when input port `inputs[j]` carries cut variable j.
+  struct CoverMatch
+  {
+    sta::LibertyCell* cell{nullptr};
+    sta::LibertyPort* output{nullptr};
+    std::vector<sta::LibertyPort*> inputs;  // indexed by cut variable
+  };
+  // One cut leaf: a net feeding the cut, reached through `pin` (a cut input
+  // pin on that net), with the current slack at that pin.
+  struct CutLeaf
+  {
+    sta::Pin* pin{nullptr};
+    const sta::Net* net{nullptr};
+    float slack{0.0f};
+    float drive_r{0.0f};    // drive resistance of the leaf net driver
+    float old_delay{0.0f};  // current cut delay from this leaf to the root
+  };
+  struct Cut
+  {
+    std::vector<CutLeaf> leaves;
+    unsigned table{0};
+    sta::LibertyCell* absorbed{nullptr};  // first absorbed fan-in (or null)
+    int absorbed_count{0};
+  };
+
+  void buildCoverLibrary();
+  std::vector<Cut> enumerateCuts(sta::Instance* root,
+                                 sta::LibertyPort* root_port,
+                                 float load_cap,
+                                 const sta::Scene* scene,
+                                 const sta::MinMax* min_max);
+  std::vector<std::unique_ptr<MoveCandidate>> makeCutCovers(
+      const Target& target,
+      sta::Pin* drvr_pin,
+      sta::Instance* inst,
+      sta::LibertyPort* drvr_port,
+      float load_cap,
+      const sta::Scene* scene,
+      const sta::MinMax* min_max);
+
+  bool cover_library_built_{false};
+  // (k, truth table) -> matching gates (all input assignments).
+  std::map<std::pair<int, unsigned>, std::vector<CoverMatch>> cover_library_;
+  std::vector<sta::LibertyCell*> inverters_;
 };
 
 }  // namespace rsz

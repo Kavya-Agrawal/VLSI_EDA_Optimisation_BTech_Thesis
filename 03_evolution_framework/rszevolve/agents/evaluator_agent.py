@@ -10,6 +10,7 @@ from ..eval.candidate import CandidateEval
 from ..eval.paths import render_markdown
 from ..eval.score import summarize
 from ..util import write_text
+from ..boxes.registry import agent_dirs, fill, placeholders
 from .claude_runner import READ_TOOLS, AgentCall, extract_json_block, run_agent
 
 
@@ -21,8 +22,9 @@ def feedback(iteration: int, tag: str, cluster: str, hypothesis: str, ce: Candid
     for k, v in {"TAG": tag, "ITERATION": str(iteration), "CLUSTER": cluster, "HYPOTHESIS": hypothesis, "VERDICT": verdict_txt,
                  "PATHS": paths_md[:60000], "GATES": gates_txt[:8000]}.items():
         prompt = prompt.replace("{{" + k + "}}", v)
+    prompt = fill(prompt, placeholders())
     call = AgentCall(role="evaluator", prompt=prompt, cwd=ce.out_dir, model=knobs.evaluator_model, max_turns=knobs.evaluator_max_turns,
-                     allowed_tools=list(READ_TOOLS), add_dirs=[PATHS.baseline, PATHS.context], timeout_s=600)
+                     allowed_tools=list(READ_TOOLS), add_dirs=agent_dirs(PATHS.baseline, PATHS.context), timeout_s=600)
     res = run_agent(call, log_dir=log_dir, tag="evaluator")
     text = res.text.strip() or f"# Feedback (agent unavailable)\n\n```\n{verdict_txt}\n```\n\n{paths_md}\n"
     # always prepend the authoritative numbers so the planner never depends on the agent's prose alone

@@ -4,23 +4,28 @@
 #include "SetupLegacyPolicy.hh"
 
 #include <algorithm>
+#include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <limits>
+#include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <unordered_set>
-#include <vector>
 #include <utility>
+#include <vector>
 
 #include "MoveCommitter.hh"
 #include "MoveGenerator.hh"
 #include "OptimizerTypes.hh"
 #include "RepairSetupProfiler.hh"
 #include "RepairTargetCollector.hh"
+#include "SizeUpGenerator.hh"
 #include "db_sta/dbSta.hh"
 #include "est/EstimateParasitics.h"
 #include "odb/geom.h"
@@ -80,6 +85,449 @@ void SetupLegacyPolicy::iterate()
   setup_context_.initial_tns = main_state.initial_tns;
   setup_context_.previous_tns = main_state.prev_tns;
   markRunComplete(true);
+}
+
+void SetupLegacyPolicy::runPortfolio(const bool enabled)
+{
+  OptimizationPolicy::start();
+  LogicPortfolioStats logic;
+  struct Arm
+  {
+    size_t next{0};
+    int pulls{0};
+    int applied{0};
+    double reward{0.0};
+  };
+  std::array<Arm, 4> arms;
+  int ranked = 0;
+  int tabu_hits = 0;
+  int ucb_reordered = 0;
+  int guard_rejected = 0;
+  int score_rejected = 0;
+  int resize_tried = 0;
+  int resize_rejected = 0;
+  int resize_applied = 0;
+  int compound_rescued = 0;
+  int compound_with_resize = 0;
+  int outer_rejected = 0;
+  int deadline_reached = 0;
+  int work_exhausted = 0;
+  int timing_queries = 0;
+  int64_t sta_microseconds = 0;
+
+  do {
+    if (!enabled) {
+      break;
+    }
+    using Clock = std::chrono::steady_clock;   // timing-log-only (portfolio_sta_microseconds); never used in decisions
+    // Hotfix (operator): no wall-clock deadline. A time limit made results depend on machine load (the whole
+    // portfolio was discarded when the deadline fired). The deterministic work budget below bounds the effort.
+    int stock_moves = 0;
+    for (int i = 0; i < static_cast<int>(MoveType::kCount); ++i) {
+      stock_moves += committer_.committedMoves(static_cast<MoveType>(i));
+    }
+    const int pull_budget = std::max(256, stock_moves);
+    int64_t work_left = 128LL * pull_budget;
+    auto stop = [&]() {
+      if (work_left <= 0) {
+        work_exhausted = 1;
+      }
+      return deadline_reached != 0 || work_exhausted != 0;
+    };
+    auto generation_stop = [&]() {
+      --work_left;
+      return stop();
+    };
+    constexpr float kTolerance = 1e-15f;
+    constexpr float kGuardWindow = 50e-12f;
+    const auto* min_mode = sta::MinMax::min();
+    struct Score
+    {
+      std::array<size_t, 3> drv;
+      float wns;
+      float tns;
+      float hold;
+    };
+    auto measure = [&]() {
+      const auto begin = Clock::now();
+      resizer_.updateParasiticsAndTiming();
+      sta_->findRequireds();
+      Score score{{sta_->maxSlewViolationCount(),
+                   sta_->maxCapacitanceViolationCount(),
+                   sta_->fanoutViolationCount(max_, sta_->modes())},
+                  sta::delayAsFloat(sta_->worstSlack(max_)),
+                  sta::delayAsFloat(sta_->totalNegativeSlack(max_)),
+                  sta::delayAsFloat(sta_->worstSlack(min_mode))};
+      sta_microseconds += std::chrono::duration_cast<std::chrono::microseconds>(
+                              Clock::now() - begin)
+                              .count();
+      ++timing_queries;
+      return score;
+    };
+    auto better = [](const Score& a, const Score& b) {
+      const size_t a_drv = a.drv[0] + a.drv[1] + a.drv[2];
+      const size_t b_drv = b.drv[0] + b.drv[1] + b.drv[2];
+      if (a_drv != b_drv) {
+        return a_drv < b_drv;
+      }
+      if (std::abs(a.wns - b.wns) > kTolerance) {
+        return a.wns > b.wns;
+      }
+      return a.tns > b.tns + kTolerance;
+    };
+    const Score checkpoint = measure();
+    if (!std::isfinite(checkpoint.wns)
+        || checkpoint.wns >= config_.setup_slack_margin) {
+      break;
+    }
+    struct Guard
+    {
+      std::string pin;
+      float setup;
+      float hold;
+    };
+    std::vector<Guard> guards;
+    for (sta::Vertex* endpoint : sta_->endpoints()) {
+      guards.push_back(
+          {network_->pathName(endpoint->pin()),
+           sta::delayAsFloat(sta_->slack(endpoint, max_)),
+           std::min(0.0f, sta::delayAsFloat(sta_->slack(endpoint, min_mode)))});
+    }
+    std::ranges::sort(guards, {}, &Guard::pin);
+    auto safe = [&](const Score& score) {
+      for (size_t i = 0; i < score.drv.size(); ++i) {
+        if (score.drv[i] > checkpoint.drv[i]) {
+          return false;
+        }
+      }
+      if (!std::isfinite(score.wns) || !std::isfinite(score.tns)
+          || score.wns + kTolerance < checkpoint.wns
+          || score.hold + kTolerance < checkpoint.hold
+          || resizer_.overMaxArea()) {
+        return false;
+      }
+      for (const Guard& guard : guards) {
+        const sta::Pin* pin = network_->findPin(guard.pin.c_str());
+        sta::Vertex* vertex
+            = pin != nullptr ? graph_->pinLoadVertex(pin) : nullptr;
+        if (vertex == nullptr) {
+          return false;
+        }
+        const float setup = sta::delayAsFloat(sta_->slack(vertex, max_));
+        const float hold = sta::delayAsFloat(sta_->slack(vertex, min_mode));
+        // Unconstrained (+infinite) checks are not failures. A previously
+        // constrained endpoint must remain constrained and preserve its floor.
+        if ((std::isfinite(guard.setup) && guard.setup < kGuardWindow
+             && (!std::isfinite(setup) || setup + kTolerance < guard.setup))
+            || std::isnan(hold) || hold + kTolerance < guard.hold) {
+          return false;
+        }
+      }
+      return true;
+    };
+
+    initializeSetupServices();
+    target_collector_->init(config_.setup_slack_margin);
+    buildMainMoveSequence(/*log_sequence=*/false);
+    // Rank every violating-path driver, without a fixed top-N bottleneck gate.
+    std::map<std::string, double> weights;
+    const ViolatingEnds ends
+        = collectViolatingEndpoints(config_.setup_slack_margin);
+    for (const auto& [endpoint, slack] : ends) {
+      if (stop()) {
+        break;
+      }
+      sta::Path* path = endpointWorstPath(endpoint);
+      if (path == nullptr) {
+        continue;
+      }
+      sta::PathExpanded expanded(path, sta_);
+      for (size_t k = expanded.startIndex(); k < expanded.size(); ++k) {
+        const sta::Path* stage = expanded.path(k);
+        if (stage->vertex(sta_)->isDriver(network_)
+            && !network_->isTopLevelPort(stage->pin(sta_))) {
+          weights[network_->pathName(stage->pin(sta_))]
+              += std::max(0.0, config_.setup_slack_margin - slack);
+        }
+      }
+    }
+    std::vector<std::pair<std::string, double>> drivers(weights.begin(),
+                                                        weights.end());
+    std::ranges::stable_sort(drivers, [](const auto& a, const auto& b) {
+      return a.second != b.second ? a.second > b.second : a.first < b.first;
+    });
+    ranked = static_cast<int>(drivers.size());
+    if (drivers.empty() || stop()) {
+      break;
+    }
+    LogicPortfolioGenerator generator(
+        makeGeneratorContext(), true, logic, generation_stop);
+    SizeUpGenerator sizing(makeGeneratorContext());
+    std::set<std::string> tabu;
+    Score progress = checkpoint;
+    const double scale
+        = std::max(1e-12, std::abs(static_cast<double>(checkpoint.wns)));
+    const double endpoint_count = std::max<size_t>(1, guards.size());
+    // Charge deterministic STA work instead of noisy per-arm elapsed time.
+    // A common seconds-per-query factor cancels from normalized UCB rewards;
+    // actual measured STA time is reported separately.
+    committer_.beginJournal(/*restore_history=*/true);
+    for (int pull = 0; pull < pull_budget && !stop(); ++pull) {
+      int selected = -1;
+      double best_ucb = -1.0;
+      for (int arm = 0; arm < 4; ++arm) {
+        if (arms[arm].next >= drivers.size()) {
+          continue;
+        }
+        const Arm& state = arms[arm];
+        const double ucb
+            = state.pulls == 0
+                  ? std::numeric_limits<double>::infinity()
+                  : state.reward / state.pulls
+                        + std::sqrt(2.0 * std::log(pull + 1.0) / state.pulls);
+        if (selected < 0 || ucb > best_ucb) {
+          selected = arm;
+          best_ucb = ucb;
+        }
+      }
+      if (selected < 0) {
+        break;
+      }
+      ucb_reordered += selected != pull % 4;
+      Arm& arm = arms[selected];
+      ++arm.pulls;
+      const std::string root = drivers[arm.next++].first;
+      const int before_queries = timing_queries;
+      const int64_t before_work = work_left;
+      const Score before = progress;
+      const sta::Pin* pin = network_->findPin(root.c_str());
+      Target target;
+      if (pin == nullptr || !makePinTarget(pin, progress.wns, target)) {
+        continue;
+      }
+      // Arms 0/1/2 are direct, cut, and compound cut; arm 3 is stock.
+      generator.setCutsEnabled(selected != 0);
+      generator.setCompensation(selected == 2);
+      auto candidates = selected == 3
+                            ? std::vector<std::unique_ptr<MoveCandidate>>{}
+                            : generator.generate(target);
+      const size_t alternatives = selected == 3 ? 1 : candidates.size();
+      for (size_t option = 0; option < alternatives && !stop(); ++option) {
+        std::string signature;
+        if (selected != 3) {
+          signature = (selected == 2 ? "compound:" : "single:")
+                      + LogicPortfolioGenerator::key(*candidates[option]);
+          if (tabu.contains(signature)) {
+            ++tabu_hits;
+            continue;
+          }
+        }
+        ++logic.tried;
+        committer_.beginJournal(/*restore_history=*/true);
+        int trial_moves = 0;
+        int trial_resizes = 0;
+        bool moved = false;
+        if (selected == 3) {
+          int pending_before = 0;
+          for (int i = 0; i < static_cast<int>(MoveType::kCount); ++i) {
+            pending_before += committer_.pendingMoves(static_cast<MoveType>(i));
+          }
+          std::optional<MoveType> accepted_type;
+          moved
+              = tryRepairTarget(target, 1, trial_moves, nullptr, accepted_type);
+          trial_moves = -pending_before;
+          for (int i = 0; i < static_cast<int>(MoveType::kCount); ++i) {
+            trial_moves += committer_.pendingMoves(static_cast<MoveType>(i));
+          }
+        } else {
+          const MoveResult result = committer_.commit(*candidates[option]);
+          moved = result.accepted;
+          trial_moves = result.move_count;
+        }
+        bool rescued = false;
+        if (moved) {
+          Score score = measure();
+          if (selected == 2) {
+            const bool cover_alone_ok = safe(score) && better(score, progress);
+            // Refresh targets after every edit. No raw Path survives an STA
+            // update, and the inserted cover output is itself eligible.
+            auto neighbours
+                = LogicPortfolioGenerator::neighbours(*candidates[option]);
+            std::set<std::string> resized;
+            int neighbour_trials = 0;
+            for (int step = 0; step < 3 && neighbour_trials < 3 && !stop();
+                 ++step) {
+              std::vector<std::pair<std::string, float>> ranked_neighbours;
+              for (const std::string& name : neighbours) {
+                const sta::Pin* neighbour = network_->findPin(name.c_str());
+                sta::Vertex* vertex = neighbour != nullptr
+                                          ? graph_->pinDrvrVertex(neighbour)
+                                          : nullptr;
+                if (vertex != nullptr && !resized.contains(name)) {
+                  ranked_neighbours.emplace_back(
+                      name, sta::delayAsFloat(sta_->slack(vertex, max_)));
+                }
+              }
+              std::ranges::stable_sort(
+                  ranked_neighbours, [](const auto& a, const auto& b) {
+                    return a.second != b.second ? a.second < b.second
+                                                : a.first < b.first;
+                  });
+              bool resized_one = false;
+              for (const auto& [name, slack] : ranked_neighbours) {
+                (void) slack;
+                if (neighbour_trials >= 3 || stop()) {
+                  break;
+                }
+                resized.insert(name);
+                const sta::Pin* neighbour = network_->findPin(name.c_str());
+                Target resize_target;
+                if (neighbour == nullptr
+                    || !makePinTarget(neighbour, score.wns, resize_target)) {
+                  continue;
+                }
+                auto resizes = sizing.generate(resize_target);
+                if (resizes.empty()) {
+                  continue;
+                }
+                ++resize_tried;
+                ++neighbour_trials;
+                committer_.beginJournal(/*restore_history=*/true);
+                const MoveResult result = committer_.commit(*resizes.front());
+                if (result.accepted) {
+                  const Score resized_score = measure();
+                  // Compensation need only improve the speculative compound,
+                  // not independently satisfy the checkpoint's safety guards.
+                  if (better(resized_score, score)) {
+                    committer_.commitJournal(/*update_timing=*/false);
+                    score = resized_score;
+                    trial_resizes += result.move_count;
+                    resized_one = true;
+                    break;
+                  }
+                }
+                ++resize_rejected;
+                committer_.restoreJournal();
+              }
+              if (!resized_one) {
+                break;
+              }
+            }
+            rescued = !cover_alone_ok && trial_resizes > 0;
+          }
+          if (!stop() && safe(score) && better(score, progress)) {
+            committer_.commitJournal(/*update_timing=*/false);
+            progress = score;
+            arm.applied += trial_moves;
+            resize_applied += trial_resizes;
+            compound_rescued += rescued;
+            compound_with_resize += selected == 2 && trial_resizes > 0;
+            ++logic.locally_kept;
+            break;  // Other alternatives refer to the pre-edit topology.
+          }
+          if (!safe(score)) {
+            ++guard_rejected;
+          } else {
+            ++score_rejected;
+          }
+        }
+        ++logic.locally_rejected;
+        if (!signature.empty()) {
+          tabu.insert(std::move(signature));
+        }
+        committer_.restoreJournal();
+        // The target's STA paths were invalidated even by a rejected trial.
+        pin = network_->findPin(root.c_str());
+        if (pin == nullptr || !makePinTarget(pin, progress.wns, target)) {
+          break;
+        }
+      }
+      const double wns_gain
+          = std::max(0.0, static_cast<double>(progress.wns - before.wns));
+      const double tns_gain
+          = std::max(0.0, static_cast<double>(progress.tns - before.tns));
+      const double gain
+          = wns_gain > kTolerance
+                ? 0.5 + 0.5 * std::min(1.0, wns_gain / scale)
+                : (tns_gain > kTolerance
+                       ? 0.25
+                             + 0.25
+                                   * std::min(
+                                       1.0, tns_gain / (scale * endpoint_count))
+                       : 0.0);
+      const double sta_work = std::max(1, timing_queries - before_queries)
+                              + (before_work - work_left) / 128.0;
+      // Normalize the common seconds-per-STA calibration algebraically,
+      // before floating-point arithmetic, so time jitter cannot break ties.
+      arm.reward += gain / sta_work;
+    }
+    const Score final = measure();
+    // A watchdog expiry discards the whole polish rather than publishing a
+    // machine-speed-dependent prefix. Normal termination uses fixed work.
+    if (deadline_reached == 0 && safe(final) && better(final, checkpoint)) {
+      committer_.commitJournal(/*update_timing=*/false);
+    } else {
+      ++outer_rejected;
+      committer_.restoreJournal();
+      for (Arm& arm : arms) {
+        arm.applied = 0;
+      }
+      resize_applied = 0;
+      compound_rescued = 0;
+      compound_with_resize = 0;
+    }
+  } while (false);
+
+  const char* names[] = {"reimplement", "cut", "compound", "stock"};
+  for (size_t i = 0; i < arms.size(); ++i) {
+    logger_->report(
+        "RSZ_EVOLVE portfolio_{}_pulls fired={}", names[i], arms[i].pulls);
+    logger_->report(
+        "RSZ_EVOLVE portfolio_{}_applied fired={}", names[i], arms[i].applied);
+  }
+  logger_->report("RSZ_EVOLVE portfolio_ranked fired={}", ranked);
+  logger_->report("RSZ_EVOLVE portfolio_ucb_reordered fired={}", ucb_reordered);
+  logger_->report("RSZ_EVOLVE portfolio_tabu_hits fired={}", tabu_hits);
+  logger_->report("RSZ_EVOLVE portfolio_guard_rejected fired={}",
+                  guard_rejected);
+  logger_->report("RSZ_EVOLVE portfolio_score_rejected fired={}",
+                  score_rejected);
+  logger_->report("RSZ_EVOLVE portfolio_resize_tried fired={}", resize_tried);
+  logger_->report("RSZ_EVOLVE portfolio_resize_rejected fired={}",
+                  resize_rejected);
+  logger_->report("RSZ_EVOLVE portfolio_resize_applied fired={}",
+                  resize_applied);
+  logger_->report("RSZ_EVOLVE portfolio_compound_rescued_applied fired={}",
+                  compound_rescued);
+  logger_->report("RSZ_EVOLVE portfolio_compound_with_resize_applied fired={}",
+                  compound_with_resize);
+  logger_->report("RSZ_EVOLVE portfolio_outer_rejected fired={}",
+                  outer_rejected);
+  logger_->report("RSZ_EVOLVE portfolio_deadline fired={}", deadline_reached);
+  logger_->report("RSZ_EVOLVE portfolio_work_exhausted fired={}",
+                  work_exhausted);
+  logger_->report("RSZ_EVOLVE portfolio_timing_queries fired={}",
+                  timing_queries);
+  logger_->report("RSZ_EVOLVE portfolio_sta_microseconds fired={}",
+                  sta_microseconds);
+  logger_->report("RSZ_EVOLVE portfolio_trials fired={}", logic.tried);
+  logger_->report("RSZ_EVOLVE portfolio_examined fired={}", logic.examined);
+  logger_->report("RSZ_EVOLVE portfolio_cuts fired={}", logic.cuts);
+  logger_->report("RSZ_EVOLVE portfolio_absorbed fired={}",
+                  logic.absorbed_cuts);
+  logger_->report("RSZ_EVOLVE portfolio_matched fired={}", logic.matched);
+  logger_->report("RSZ_EVOLVE portfolio_no_gain fired={}", logic.no_gain);
+  logger_->report("RSZ_EVOLVE portfolio_filtered fired={}", logic.filtered);
+  logger_->report("RSZ_EVOLVE portfolio_drv_filtered fired={}",
+                  logic.rejected_drv);
+  logger_->report("RSZ_EVOLVE portfolio_compensation_admitted fired={}",
+                  logic.compensation_admitted);
+  logger_->report("RSZ_EVOLVE portfolio_proposed fired={}", logic.proposed);
+  logger_->report("RSZ_EVOLVE portfolio_inverted fired={}", logic.inverted);
+  logger_->report("RSZ_EVOLVE portfolio_locally_kept fired={}",
+                  logic.locally_kept);
+  logger_->report("RSZ_EVOLVE portfolio_locally_rejected fired={}",
+                  logic.locally_rejected);
 }
 
 bool SetupLegacyPolicy::initializeMainRepair(MainRepairState& main_state,

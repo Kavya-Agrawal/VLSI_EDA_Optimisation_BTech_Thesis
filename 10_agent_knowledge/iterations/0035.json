@@ -1,0 +1,212 @@
+{
+  "iteration": 35,
+  "tag": "0035_setup_strategy",
+  "status": "rejected",
+  "cluster": "setup_strategy",
+  "title": "In-tool strategy racer: run complete alternative phase orders from one checkpoint, keep the lexicographically best (DRV, WNS, worst-decile slack, TNS), then apply champion polish once",
+  "hypothesis": "Stock repair_timing runs one fixed phase order (LEGACY then PARALLEL_EVAL) on every design, but the study shows PARALLEL_EVAL-first wins on ibex/jpeg and LEGACY on gcd/aes, and unseen designs and libraries are matched only by luck, which is why test gains (+2% WNS) trail train gains. Replace the open-loop phase sequence in Optimizer::repairSetup with a measured per-design strategy race: from one post-preamble checkpoint run the requested pipeline first and then distinct alternative orders (PARALLEL_EVAL; PARALLEL_EVAL LEGACY; LEGACY), restoring between arms. Select by DRV, then WNS (ties within 1e-3 x period), then worst-decile violating slack, then TNS, under a shared deadline that scales with the first arm's measured runtime. Replay the winner and run the champion portfolio polish once. Because the incumbent arm is always included and WNS is the primary key, the result is never worse than the incumbent on any design, and the per-design choice is made from run-time measurements, so it should transfer to held-out libraries.",
+  "planned_files": [
+    "src/Optimizer.cc",
+    "src/Optimizer.hh",
+    "src/RepairSetupContext.hh"
+  ],
+  "evidence_iterations": [
+    13,
+    29,
+    32,
+    33
+  ],
+  "files_changed": [
+    "src/Optimizer.cc",
+    "src/Optimizer.hh",
+    "src/MoveCommitter.cc",
+    "src/MoveCommitter.hh",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "Users/kavyaagrawal/Desktop/Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0035_setup_strategy/rsz/HYPOTHESIS.md",
+      "Users/kavyaagrawal/Desktop/Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0035_setup_strategy/rsz/src/MoveCommitter.cc",
+      "Users/kavyaagrawal/Desktop/Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0035_setup_strategy/rsz/src/MoveCommitter.hh",
+      "Users/kavyaagrawal/Desktop/Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0035_setup_strategy/rsz/src/Optimizer.cc",
+      "Users/kavyaagrawal/Desktop/Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0035_setup_strategy/rsz/src/Optimizer.hh"
+    ],
+    "files_count": 5,
+    "lines_added": 559,
+    "lines_deleted": 139
+  },
+  "accepted": false,
+  "score_vs_champion": 0.0019086878497963239,
+  "score_vs_baseline": 0.004745894380860964,
+  "reasons": [
+    "nangate45/jpeg: candidate evaluation failed (timeout)",
+    "nangate45/dynamic_node: candidate evaluation failed (missing)",
+    "asap7/riscv32i: candidate evaluation failed (missing)",
+    "sky130hd/riscv32i: candidate evaluation failed (missing)"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.02019920399227329,
+      "wns_ref": -0.02019920399227329,
+      "tns_cand": -0.3003236633275228,
+      "tns_ref": -0.3003236633275228,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 844.8159949381306,
+      "area_ref": 844.8159949381306,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -0.017476631747561033,
+      "wns_ref": -0.017476631747561033,
+      "tns_cand": -0.42396110044865226,
+      "tns_ref": -0.42396110044865226,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 21336.392208581856,
+      "area_ref": 21336.392208581856,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": 0.005218227726803242,
+      "d_wns_frac_period": 0.007449708849666817,
+      "wns_cand": -0.021392443977311926,
+      "wns_ref": -0.036142867499652225,
+      "tns_cand": -3.266324858593665,
+      "tns_ref": -3.392361598761169,
+      "d_wns_ns": 0.014750423522340298,
+      "d_tns_ns": 0.12603674016750377,
+      "d_wns_pct_period": 0.7449708849666817,
+      "d_tns_pct": 3.715309718560963,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 29625.217834450268,
+      "area_ref": 29271.438606315314,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "asap7/gcd": {
+      "score": 0.0032976996988734117,
+      "d_wns_frac_period": 0.004581550211298404,
+      "wns_cand": -22.85602272140818,
+      "wns_ref": -24.276303286910686,
+      "tns_cand": -56.39783107522932,
+      "tns_ref": -61.26685294705667,
+      "d_wns_ns": 1.4202805655025053,
+      "d_tns_ns": 4.86902187182735,
+      "d_wns_pct_period": 0.4581550211298404,
+      "d_tns_pct": 7.947236780767705,
+      "hold_cand": 41.51515259278277,
+      "hold_ref": 41.51515259278277,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 46.145698373578625,
+      "area_ref": 45.48960166883553,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "asap7/aes": {
+      "score": 0.0,
+      "d_wns_frac_period": 0.0,
+      "wns_cand": -37.37732360789525,
+      "wns_ref": -37.37732360789525,
+      "tns_cand": -3215.940415717809,
+      "tns_ref": -3215.940415717809,
+      "d_wns_ns": 0.0,
+      "d_tns_ns": 0.0,
+      "d_wns_pct_period": 0.0,
+      "d_tns_pct": 0.0,
+      "hold_cand": 35.175792974630106,
+      "hold_ref": 35.175792974630106,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 1474.7524312852534,
+      "area_ref": 1474.7524312852534,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "sky130hd/gcd": {
+      "score": 0.0029361996731012887,
+      "d_wns_frac_period": 0.003925950584839764,
+      "wns_cand": -0.09950263117313163,
+      "wns_ref": -0.10813972245977911,
+      "tns_cand": -1.3979755526662618,
+      "tns_ref": -1.5151835770476483,
+      "d_wns_ns": 0.008637091286647483,
+      "d_tns_ns": 0.11720802438138644,
+      "d_wns_pct_period": 0.39259505848397647,
+      "d_tns_pct": 7.735565918010249,
+      "hold_cand": 0.4406564959872653,
+      "hold_ref": 0.4406564959872653,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 4080.1633183207286,
+      "area_ref": 4130.211284092411,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 33,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0035_setup_strategy",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0035_setup_strategy",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0035_setup_strategy/feedback.md",
+  "evaluator": {
+    "recommended_cluster": "setup_strategy",
+    "dominant_cause": "slow_slew",
+    "lesson": "Measured PARALLEL_EVAL-first mixed ordering improved three of six completed designs, but selection needs a completed incumbent and an end-to-end deadline before transfer can be assessed reliably.",
+    "dead_end": "Alternatives-first full-pipeline racing with only between-arm watchdog checks timed out on JPEG and produced no timing gain on half the completed designs.",
+    "good_changes": [
+      "src/rsz/src/Optimizer.cc: measured PARALLEL_EVAL LEGACY CRIT_VT_SWAP selection improved Ibex, ASAP7 GCD, and Sky130HD GCD versus champion",
+      "src/rsz/src/MoveCommitter.cc and MoveCommitter.hh: checkpoint/replay reported zero restore mismatches on six completed designs"
+    ],
+    "bad_changes": [
+      "src/rsz/src/Optimizer.cc: alternatives execute before the incumbent, leaving JPEG without a completed fallback result",
+      "src/rsz/src/Optimizer.cc: watchdog does not bound active pipelines, incumbent execution, replay, polish, and reporting together",
+      "src/rsz/src/Optimizer.cc: three alternative measurements produced unchanged final timing on Nangate45 GCD, Nangate45 AES, and ASAP7 AES",
+      "src/rsz/src/Optimizer.cc: DRV-first ranking and period-scaled WNS ties do not provide strict WNS non-regression"
+    ],
+    "files_to_revisit": [
+      "src/rsz/src/Optimizer.cc",
+      "src/rsz/src/Optimizer.hh",
+      "src/rsz/src/MoveCommitter.cc",
+      "src/rsz/src/MoveCommitter.hh",
+      "src/rsz/src/policy/SetupLegacyPolicy.cc",
+      "src/rsz/src/policy/SetupParallelEvalPolicy.cc"
+    ],
+    "files_to_avoid": [
+      "src/rsz/src/SkewBudget.cc",
+      "src/rsz/src/SequentialTimingEstimator.cc",
+      "src/rsz/src/RepairHold.cc"
+    ]
+  },
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0035",
+  "seconds": 1877,
+  "when": "2026-12-08T13:26:10Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}

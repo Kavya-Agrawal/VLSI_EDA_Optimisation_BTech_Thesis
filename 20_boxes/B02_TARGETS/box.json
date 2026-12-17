@@ -1,0 +1,20 @@
+{
+  "id": "B02_TARGETS",
+  "name": "Target selection",
+  "cluster": "targets",
+  "status": "not_started",
+  "layout": "box",
+  "owned": [
+    "RepairTargetCollector.*"
+  ],
+  "owned_exclude": [],
+  "entry": "called inside setup repair: RepairTargetCollector (violating endpoints, paths, driver pins)",
+  "call_points": [
+    "inside every setup-repair call"
+  ],
+  "inputs": "timing graph after STA",
+  "outputs": "an ordered list of endpoints / paths / driver pins for setup repair to work on",
+  "goal": "Choose WHAT to fix so the same moves buy more slack.",
+  "objective": "setup score (as B01), with B01 at 0",
+  "knobs": {}
+}

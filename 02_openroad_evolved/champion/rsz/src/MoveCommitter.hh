@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <stack>
 #include <string>
 #include <unordered_set>
@@ -118,9 +119,23 @@ class MoveCommitter
 
   // === ECO journal lifecycle ===============================================
   // ECO journal lifecycle for setup-repair endpoint loops.
-  void beginJournal();
+  // Portfolio speculation restores conflict history as well as ECO changes.
+  void beginJournal(bool restore_history = false);
   void commitJournal(bool update_timing = true);
   void restoreJournal();
+
+  // === Strategy-race checkpoint ============================================
+  // One OpenDB ECO level opened beneath every policy journal plus a full
+  // snapshot of the move accounting, so a complete phase pipeline (including
+  // its non-journaled commits) can be undone. Policies running inside the
+  // checkpoint see no open journal and behave exactly as in a stock run.
+  void beginRaceCheckpoint();
+  // Undo every edit since beginRaceCheckpoint() and restore the accounting.
+  void restoreRaceCheckpoint();
+  // Keep every edit since beginRaceCheckpoint(); accounting stays as settled.
+  void commitRaceCheckpoint();
+  bool raceCheckpointOpen() const { return race_snapshot_.has_value(); }
+  int totalCommittedMoves() const;
 
   // === Move accounting ======================================================
   // In-memory accounting for native optimizer moves that were tentatively
@@ -177,6 +192,9 @@ class MoveCommitter
   // unrecord just its own moves and a nested commit can merge its results into
   // the parent's vector (mirroring odb's commitEco append-to-parent semantics).
   std::stack<std::vector<MoveResult>> pending_move_results_;
+  std::stack<
+      std::optional<std::array<std::unordered_set<sta::Instance*>, kTypeCount>>>
+      speculative_history_;
   std::array<int, kTypeCount> pending_by_type_{};
   int netlist_edits_ = 0;
   std::array<int, kTypeCount> committed_by_type_{};
@@ -185,6 +203,21 @@ class MoveCommitter
       pending_instances_by_type_{};
   std::array<std::unordered_set<sta::Instance*>, kTypeCount>
       committed_instances_by_type_{};
+
+  // === Strategy-race snapshot ===============================================
+  struct RaceSnapshot
+  {
+    std::array<int, kTypeCount> pending_by_type{};
+    std::array<int, kTypeCount> committed_by_type{};
+    std::array<int, kTypeCount> persisted_summary_by_type{};
+    std::array<std::unordered_multiset<sta::Instance*>, kTypeCount>
+        pending_instances_by_type{};
+    std::array<std::unordered_set<sta::Instance*>, kTypeCount>
+        committed_instances_by_type{};
+    int accepted_legacy_moves{0};
+    int rejected_legacy_moves{0};
+  };
+  std::optional<RaceSnapshot> race_snapshot_;
 
   // === MoveTracker state ====================================================
   std::unique_ptr<MoveTracker> move_tracker_;

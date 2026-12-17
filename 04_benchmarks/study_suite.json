@@ -19,7 +19,7 @@
     },
     {
       "key": "nangate45/dynamic_node",
-      "role": "test"
+      "role": "val"
     },
     {
       "key": "nangate45/tinyRocket",
@@ -27,11 +27,11 @@
     },
     {
       "key": "asap7/gcd",
-      "role": "test"
+      "role": "train"
     },
     {
       "key": "asap7/aes",
-      "role": "test"
+      "role": "train"
     },
     {
       "key": "asap7/ibex",
@@ -43,7 +43,7 @@
     },
     {
       "key": "asap7/riscv32i",
-      "role": "test"
+      "role": "val"
     },
     {
       "key": "asap7/ethmac",
@@ -51,7 +51,7 @@
     },
     {
       "key": "sky130hd/gcd",
-      "role": "test"
+      "role": "train"
     },
     {
       "key": "sky130hd/aes",
@@ -63,7 +63,7 @@
     },
     {
       "key": "sky130hd/riscv32i",
-      "role": "test"
+      "role": "val"
     }
   ],
   "variants": [

@@ -1,0 +1,142 @@
+{
+  "iteration": 31,
+  "tag": "0031_sizing",
+  "status": "rejected",
+  "cluster": "sizing",
+  "title": "Critical-cone local resynthesis: k-cut Boolean matching of non-upsizable stages into resizable covers, DRV-first lexicographic acceptance, final polish pass after PARALLEL_EVAL",
+  "hypothesis": "WNS on aes/jpeg/ibex is set by single-size or max-size complex stages (OAI33_X1, AOI222, XOR2_X2, HA_X1/FA_X1) that sizing cannot speed up; iteration 30's one-master template substitution proved the lever on ibex (+13.5 ps, 7 commits) and jpeg (+1.9 ps, 79 commits) but matched 0 of 1001 aes cells and added 2 ibex DRVs. Replace template lookup with cut enumeration (k<=4, rooted at worst-cone drivers, absorbing single-fanout fan-ins), truth tables from Liberty functions, and NPN matching to resizable NAND/NOR/INV/AOI/OAI covers ranked by arrival-aware delay so the late input gets the shortest route. Evaluate best-of-3 covers on real STA and accept lexicographically by (DRV count, WNS >= max(pre-pass, last commit), TNS gain) with +50 ps positive-endpoint guards. Run only as a final polish pass after PARALLEL_EVAL, with the generator disabled inside the LEGACY/PE loops, so the champion's path is unchanged (avoids the 5/5 interleaving failures).",
+  "planned_files": [
+    "src/move/SizeUpGenerator.cc",
+    "src/move/SizeUpGenerator.hh",
+    "src/move/SizeUpCandidate.cc",
+    "src/move/SizeUpCandidate.hh",
+    "src/Optimizer.cc",
+    "src/Optimizer.hh"
+  ],
+  "evidence_iterations": [
+    14,
+    23,
+    26,
+    28,
+    30
+  ],
+  "files_changed": [
+    "src/move/SizeUpGenerator.cc",
+    "src/move/SizeUpGenerator.hh",
+    "src/move/SizeUpCandidate.cc",
+    "src/move/SizeUpCandidate.hh",
+    "HYPOTHESIS.md"
+  ],
+  "patch_stats": {
+    "files": [
+      "repos"
+    ],
+    "files_count": 1,
+    "lines_added": 1028,
+    "lines_deleted": 30
+  },
+  "accepted": false,
+  "score_vs_champion": 0.0014306159725823147,
+  "score_vs_baseline": 0.005098467761628588,
+  "reasons": [
+    "nangate45/ibex: WNS worse than reference by 0.98% of the period (limit 0.50%)",
+    "nangate45/ibex: regresses -0.00691 vs reference (limit -0.0005); trade-offs that win on one design and lose on another tend not to generalise"
+  ],
+  "per_design": {
+    "nangate45/gcd": {
+      "score": -0.00130336794429039,
+      "d_wns_frac_period": -0.0017806497521223503,
+      "wns_cand": -0.02086694764931917,
+      "wns_ref": -0.02019920399227329,
+      "tns_cand": -0.3057856832073989,
+      "tns_ref": -0.3006635026049719,
+      "d_wns_ns": -0.0006677436570458814,
+      "d_tns_ns": -0.005122180602427029,
+      "d_wns_pct_period": -0.17806497521223502,
+      "d_tns_pct": -1.7036256672486216,
+      "hold_cand": 0.087038809179191,
+      "hold_ref": 0.087038809179191,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 846.1459866104803,
+      "area_ref": 844.2839760647303,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/aes": {
+      "score": 0.011971705615252586,
+      "d_wns_frac_period": 0.01695467060746869,
+      "wns_cand": -0.004964084839249139,
+      "wns_ref": -0.017476631747561033,
+      "tns_cand": -0.10640372217822655,
+      "tns_ref": -0.42396110044865226,
+      "d_wns_ns": 0.012512546908311894,
+      "d_tns_ns": 0.31755737827042574,
+      "d_wns_pct_period": 1.6954670607468691,
+      "d_tns_pct": 74.90247995261218,
+      "hold_cand": 0.10201455247075145,
+      "hold_ref": 0.10201455247075145,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 20910.5266435472,
+      "area_ref": 21336.392208581856,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/ibex": {
+      "score": -0.006908017445496389,
+      "d_wns_frac_period": -0.009826595483246346,
+      "wns_cand": -0.05559952655647999,
+      "wns_ref": -0.036142867499652225,
+      "tns_cand": -4.472216501489531,
+      "tns_ref": -3.392361598761169,
+      "d_wns_ns": -0.019456659056827766,
+      "d_tns_ns": -1.0798549027283624,
+      "d_wns_pct_period": -0.9826595483246346,
+      "d_tns_pct": -31.831951615143463,
+      "hold_cand": 0.044729221592639395,
+      "hold_ref": 0.044729221592639395,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 29295.37856743991,
+      "area_ref": 29271.438606315314,
+      "placement_violations": 0.0,
+      "deterministic": true
+    },
+    "nangate45/jpeg": {
+      "score": 0.001962143664863452,
+      "d_wns_frac_period": 0.0028546055216499694,
+      "wns_cand": -0.08451650729599734,
+      "wns_ref": -0.08737111281764731,
+      "tns_cand": -28.919623070390696,
+      "tns_ref": -27.91478949227168,
+      "d_wns_ns": 0.0028546055216499694,
+      "d_tns_ns": -1.0048335781190154,
+      "d_wns_pct_period": 0.28546055216499694,
+      "d_tns_pct": -3.599645909553456,
+      "hold_cand": 0.008403000755284745,
+      "hold_ref": 0.008403000755284745,
+      "drv_cand": 0.0,
+      "drv_ref": 0.0,
+      "area_cand": 91019.08204911524,
+      "area_ref": 91210.60173811202,
+      "placement_violations": 0.0,
+      "deterministic": true
+    }
+  },
+  "champion_after": 23,
+  "candidate_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/02_openroad_evolved/candidates/0031_sizing",
+  "results_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0031_sizing",
+  "feedback_path": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/06_evolved_results/0031_sizing/feedback.md",
+  "evaluator": {},
+  "agents": {
+    "planner": "claude",
+    "coder": "claude",
+    "evaluator": "codex"
+  },
+  "agent_data_dir": "/Users/kavyaagrawal/Desktop/Github repos and Projects/VLSI_EDA_Optimisation_BTech_Thesis/11_agent_data/0031",
+  "seconds": 875,
+  "when": "2026-12-01T19:56:10Z",
+  "schema_version": 1,
+  "valid_experiment": true
+}

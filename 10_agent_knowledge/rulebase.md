@@ -133,3 +133,45 @@ Pin-assignment moves must print, per changed cell, the master, the old and new p
 ## proposed by planner, iteration 27
 
 Any ILS move followed by a greedy recovery re-run must checkpoint before the move and roll back the move and the re-run together if the combined (WNS, TNS) is lexicographically worse; print decomp_round_rollbacks.
+
+## proposed by planner, iteration 28
+
+Perturbation (non-monotonic) phases must wrap the whole phase in one outer checkpoint, verify final full-STA WNS and TNS against the pre-phase state before returning, and print archive_size, kicks_tried, kicks_accepted and final_restore.
+
+## Method rule (added after iterations 24-28)
+- Prefer adding new mechanisms as a final monotone polish pass after the existing recovery rounds, not interleaved
+  inside them; interleaving changed later greedy trajectories and regressed aes/jpeg in 5 of 5 attempts.
+
+## proposed by planner, iteration 29
+
+Under multi-phase evaluation (LEGACY then PARALLEL_EVAL), any perturbation or non-monotonic search must take its accept/restore decision on full-STA state after the last phase has run, never at an intermediate phase boundary; print per-round post-PE WNS/TNS/DRV and committed/restored.
+
+## proposed by planner, iteration 30
+
+Moves that change a cell's logic implementation must match Liberty function expressions (never master names), print per-commit template/master/fanout/slew before and after, and be applied only as a final polish pass with the dual WNS floor.
+
+## proposed by planner, iteration 31
+
+Logic-restructuring moves must rank DRV count before WNS in acceptance and print per-design proposed/applied/rejected_drv counts; a move that never checks electrical legality (rejected_cap=0 while applying) is incomplete.
+
+## proposed by planner, iteration 32
+
+Any post-PARALLEL_EVAL structural operator must be committed only through a final-state arbitration against one outer checkpoint (DRV, WNS, TNS lexicographic plus per-endpoint guard) and must print per-arm proposed/applied/rejected counts and chosen arm.
+
+## proposed by planner, iteration 33
+
+Every post-PARALLEL_EVAL search phase must use one shared wall-time deadline (<=120 s, 20% reserved for validation) and print per-arm pulls/keeps/reward and deadline_hit.
+
+## proposed by planner, iteration 34
+
+Budgeted multi-stage sizing must print per-sweep cone size, stages resized, no_bigger_master count and predicted vs measured WNS gain; deadline expiry must keep the last accepted state.
+
+## proposed by planner, iteration 35
+
+Whole-strategy racing must restore one checkpoint between arms, verify after each restore that WNS, TNS and instance count equal the checkpoint exactly (print restore_check), use a shared deadline derived from the first arm's measured runtime, keep the best completed arm on expiry, and print per-arm wns/tns/drv/decile/secs/status plus the winner.
+
+## Safety [fixed] — determinism (added 2026-12-14)
+- No wall-clock time (std::chrono clocks, time(), clock()) or unseeded randomness in any decision, budget or
+  deadline. Champion 33's 80 s deadline silently discarded its portfolio on busy machines, so its gains depended on
+  machine load. Bound effort with deterministic counts (moves, STA queries, arms). Timing used only for log output
+  must carry the comment `// timing-log-only`. The evaluator rejects violating patches before building them.

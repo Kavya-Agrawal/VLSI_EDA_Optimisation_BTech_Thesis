@@ -23,7 +23,7 @@ export PYTHON="${PYTHON:-python3}"
 # Claude Code CLI. Falls back to the copy bundled with the VS Code extension.
 if [ -z "${CLAUDE_BIN:-}" ]; then
   if command -v claude >/dev/null 2>&1; then CLAUDE_BIN="$(command -v claude)"
-  else CLAUDE_BIN="$(ls -d "$HOME"/.vscode/extensions/anthropic.claude-code-*/resources/native-binary/claude 2>/dev/null | sort -V | tail -1)"; fi
+  else CLAUDE_BIN="$(ls -d "$HOME"/.vscode/extensions/anthropic.claude-code-*/resources/native-binary/claude 2>/dev/null | sort -V | tail -1 || true)"; fi
 fi
 export CLAUDE_BIN="${CLAUDE_BIN:-claude}"
 
@@ -40,7 +40,7 @@ export AGENT_PROVIDERS_CONTEXT="${AGENT_PROVIDERS_CONTEXT:-codex,antigravity,cla
 export CLAUDE_MAX_USD_PLANNER="${CLAUDE_MAX_USD_PLANNER:-0.80}"
 export CLAUDE_MAX_USD_CODER="${CLAUDE_MAX_USD_CODER:-1.50}"
 if [ -z "${CODEX_BIN:-}" ]; then
-  CODEX_BIN="$(command -v codex 2>/dev/null || ls -d "$HOME"/.vscode/extensions/openai.chatgpt-*/bin/macos-*/codex 2>/dev/null | sort -V | tail -1)"
+  CODEX_BIN="$(command -v codex 2>/dev/null || ls -d "$HOME"/.vscode/extensions/openai.chatgpt-*/bin/macos-*/codex 2>/dev/null | sort -V | tail -1 || true)"
 fi
 export CODEX_BIN="${CODEX_BIN:-codex}"
 export CODEX_AGENT_MODEL="${CODEX_AGENT_MODEL:-gpt-6.1-sol}"

@@ -66,6 +66,8 @@ MoveCommitter::MoveCommitter(Resizer& resizer)
 void MoveCommitter::init()
 {
   pending_move_results_ = std::stack<std::vector<MoveResult>>{};
+  speculative_history_ = decltype(speculative_history_){};
+  race_snapshot_.reset();
   std::ranges::fill(summary_carried_by_type_, 0);
   summary_carried_by_type_[typeIndex(MoveType::kSizeUpMatch)]
       = persisted_summary_by_type_[typeIndex(MoveType::kSizeUpMatch)];
@@ -472,7 +474,7 @@ void MoveCommitter::logCommittedTotals() const
       committedMoves(MoveType::kReroute));
 }
 
-void MoveCommitter::beginJournal()
+void MoveCommitter::beginJournal(const bool restore_history)
 {
   if (!canManageJournal()) {
     return;
@@ -482,6 +484,11 @@ void MoveCommitter::beginJournal()
   // that with a fresh per-level result vector here.
   beginEcoJournal();
   pending_move_results_.emplace();
+  if (restore_history) {
+    speculative_history_.emplace(committed_instances_by_type_);
+  } else {
+    speculative_history_.emplace(std::nullopt);
+  }
   // Mirror the journal level in the tracker so a nested restore rejects only
   // its own moves.
   move_tracker_->beginJournal();
@@ -505,6 +512,7 @@ void MoveCommitter::commitJournal(const bool update_timing)
 
   std::vector<MoveResult> top = std::move(pending_move_results_.top());
   pending_move_results_.pop();
+  speculative_history_.pop();
 
   if (pending_move_results_.empty()) {
     // Outermost commit: fold the accumulated pending counters into the
@@ -548,6 +556,11 @@ void MoveCommitter::restoreJournal()
   // pending state (if any) must survive.
   std::vector<MoveResult> top = std::move(pending_move_results_.top());
   pending_move_results_.pop();
+  const bool speculative_restore = speculative_history_.top().has_value();
+  if (speculative_restore) {
+    committed_instances_by_type_ = std::move(*speculative_history_.top());
+  }
+  speculative_history_.pop();
   int reverted_moves = 0;
   for (const MoveResult& result : top) {
     reverted_moves += result.move_count;
@@ -570,6 +583,9 @@ void MoveCommitter::restoreJournal()
   }
 
   if (had_eco_changes) {
+    if (speculative_restore) {
+      resizer_.recountDesignAreaAfterUndo();
+    }
     resizer_.updateParasiticsAndTiming();
     resizer_.invalidateVertexOrdering();
   }
@@ -590,6 +606,84 @@ void MoveCommitter::restoreJournal()
   }
 
   debugPrint(resizer_.logger(), RSZ, "journal", 1, "journal restore ends <<<");
+}
+
+void MoveCommitter::beginRaceCheckpoint()
+{
+  if (!canManageJournal() || race_snapshot_.has_value()) {
+    return;
+  }
+  RaceSnapshot snapshot;
+  snapshot.pending_by_type = pending_by_type_;
+  snapshot.committed_by_type = committed_by_type_;
+  snapshot.persisted_summary_by_type = persisted_summary_by_type_;
+  snapshot.pending_instances_by_type = pending_instances_by_type_;
+  snapshot.committed_instances_by_type = committed_instances_by_type_;
+  snapshot.accepted_legacy_moves = resizer_.acceptedLegacyMoveCount();
+  snapshot.rejected_legacy_moves = resizer_.rejectedLegacyMoveCount();
+  race_snapshot_ = std::move(snapshot);
+  // A raw ECO level: no pending-result level is pushed, so a policy journal
+  // opened inside it is still the outermost one from the committer's view
+  // (its commit settles the accounting) while odb appends its edits here.
+  beginEcoJournal();
+}
+
+void MoveCommitter::restoreRaceCheckpoint()
+{
+  if (!canManageJournal() || !race_snapshot_.has_value()) {
+    return;
+  }
+  // A policy must not leave a journal open, but unwind defensively so the
+  // raw race level is the one undone below.
+  while (!pending_move_results_.empty()) {
+    restoreJournal();
+  }
+  resizer_.initForJournalRestore();
+  const bool had_eco_changes = ecoHasPendingChanges();
+  restoreEcoJournal();
+
+  RaceSnapshot& snapshot = *race_snapshot_;
+  pending_by_type_ = snapshot.pending_by_type;
+  committed_by_type_ = snapshot.committed_by_type;
+  persisted_summary_by_type_ = snapshot.persisted_summary_by_type;
+  pending_instances_by_type_ = std::move(snapshot.pending_instances_by_type);
+  committed_instances_by_type_
+      = std::move(snapshot.committed_instances_by_type);
+  resizer_.addAcceptedLegacyMoveCount(snapshot.accepted_legacy_moves
+                                      - resizer_.acceptedLegacyMoveCount());
+  resizer_.addRejectedLegacyMoveCount(snapshot.rejected_legacy_moves
+                                      - resizer_.rejectedLegacyMoveCount());
+  race_snapshot_.reset();
+  ++netlist_edits_;
+
+  if (had_eco_changes) {
+    resizer_.recountDesignAreaAfterUndo();
+    resizer_.updateParasiticsAndTiming();
+    resizer_.invalidateVertexOrdering();
+  }
+  // Tracker entries of the undone pipeline may name deleted pins.
+  clearTrackedMoves();
+}
+
+void MoveCommitter::commitRaceCheckpoint()
+{
+  if (!canManageJournal() || !race_snapshot_.has_value()) {
+    return;
+  }
+  while (!pending_move_results_.empty()) {
+    commitJournal();
+  }
+  commitEcoJournal();
+  race_snapshot_.reset();
+}
+
+int MoveCommitter::totalCommittedMoves() const
+{
+  int total = 0;
+  for (const int count : committed_by_type_) {
+    total += count;
+  }
+  return total;
 }
 
 void MoveCommitter::acceptPendingMoves()

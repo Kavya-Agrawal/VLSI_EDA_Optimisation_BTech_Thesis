@@ -1,4 +1,17 @@
 [
+  "tests/test_boxes.py::test_agent_dirs_are_box_scoped",
+  "tests/test_boxes.py::test_box_prompts_fill_every_box_placeholder",
+  "tests/test_boxes.py::test_box_tier_override",
+  "tests/test_boxes.py::test_compose_all_stock_is_the_snapshot",
+  "tests/test_boxes.py::test_compose_setup_on_overlays_only_owned_changed_files",
+  "tests/test_boxes.py::test_judge_hold_objective_and_gates",
+  "tests/test_boxes.py::test_legacy_box_keeps_legacy_paths",
+  "tests/test_boxes.py::test_overlapping_ownership_detected",
+  "tests/test_boxes.py::test_ownership_gate_reverts_out_of_box_edits",
+  "tests/test_boxes.py::test_real_ownership_is_disjoint_and_covers_hold",
+  "tests/test_boxes.py::test_soft_audit_flags_foreign_reads",
+  "tests/test_boxes.py::test_stubbed_box_iteration_writes_only_inside_the_box",
+  "tests/test_boxes.py::test_use_box_rebinds_and_restores",
   "tests/test_core.py::test_agent_falls_back_only_for_availability",
   "tests/test_core.py::test_budget_stops",
   "tests/test_core.py::test_candidate_copy_preserves_dangling_symlinks",
@@ -11,5 +24,6 @@
   "tests/test_core.py::test_path_classify_and_diff",
   "tests/test_core.py::test_required_agent_error_stops_iteration",
   "tests/test_core.py::test_score_guards",
-  "tests/test_core.py::test_score_rejects_no_gain_and_accepts_gain"
+  "tests/test_core.py::test_score_rejects_no_gain_and_accepts_gain",
+  "tests/test_lec.py::test_lec_equivalent_and_bug"
 ]

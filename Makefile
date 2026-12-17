@@ -89,6 +89,24 @@ validate-champion: ## full Tier C evaluation of the current champion
 eval-candidate: ## evaluate an arbitrary rsz tree: make eval-candidate RSZ=path/to/rsz
 	@$(PY) evaluate --rsz $(RSZ) --tier $(TIER) --replicates $(REPLICATES) --tag manual
 
+# ---- algorithm boxes (20_boxes/: one isolated evolution loop per Resizer algorithm) ----
+BOX      ?= B03_HOLD
+SWITCHES ?= all_stock
+JOBS     ?= 4
+.PHONY: box-init box-list box-checkpoints box-baseline box-evolve box-compose
+box-init: ## create/refresh 20_boxes (registry, shared map, box skeletons, active box context)
+	@$(PY) box init
+box-list: ## boxes, status, ownership, champions
+	@$(PY) box list
+box-checkpoints: ## post-CTS checkpoints for a box that needs them (BOX=B03_HOLD), JOBS in parallel
+	@$(PY) box checkpoints $(BOX) --jobs $(JOBS)
+box-baseline: ## stock OpenROAD on the box harness -> 20_boxes/$(BOX)/baseline (also picks training designs)
+	@$(PY) box baseline $(BOX) --replicates $(REPLICATES)
+box-evolve: ## N iterations of the box loop (other boxes at 0 = original OpenROAD)
+	@$(PY) box evolve $(BOX) --iterations $(N) --budget-usd $(BUDGET_USD) --max-tokens $(MAX_TOKENS) --replicates $(REPLICATES)
+box-compose: ## compose + build one binary for a switch vector: make box-compose SWITCHES=setup_hold
+	@$(PY) box compose --switches $(SWITCHES) --build
+
 # ---- held-out test (like an ML test split; never shown to agents) ----
 .PHONY: test-baseline test-champion
 test-baseline: ## stock OpenROAD on the held-out TEST designs -> 12_test_results/baseline.json
@@ -107,6 +125,23 @@ study-run: ## run all configs x designs x SDC variants for CHAMPION (default: cu
 study-report: ## tables (md/csv/LaTeX) + plots into 13_paper_study/report_<CHAMPION>/
 	@$(PY) study report --champion $(CHAMPION)
 study: study-run study-report ## run + report
+
+# ---- formal equivalence ----
+.PHONY: lec-champion lec-suite
+lec-champion: ## prove champion (CHAMPION=<iter>) repair is logically equivalent on Tier A designs -> 14_lec_results/
+	@$(PY) lec --champion $(CHAMPION) --tier A
+lec-suite: ## same on every design of the paper study suite
+	@$(PY) lec --champion $(CHAMPION) --suite
+
+# ---- post-route (sign-off) validation: full ORFS flow, stock vs champion; meant for a big server ----
+POSTROUTE_JOBS ?= 2
+POSTROUTE_VARIANT ?= nominal
+POSTROUTE_DESIGNS ?=
+.PHONY: postroute postroute-report
+postroute: ## full ORFS flow stock vs CHAMPION on TEST designs (or POSTROUTE_DESIGNS) -> 16_postroute/; POSTROUTE_JOBS=N parallel
+	@$(PY) postroute --champion $(CHAMPION) --variant $(POSTROUTE_VARIANT) --jobs $(POSTROUTE_JOBS) $(if $(POSTROUTE_DESIGNS),--designs $(POSTROUTE_DESIGNS),)
+postroute-report: ## regenerate 16_postroute report from finished flows
+	@$(PY) postroute --champion $(CHAMPION) --variant $(POSTROUTE_VARIANT) --report-only $(if $(POSTROUTE_DESIGNS),--designs $(POSTROUTE_DESIGNS),)
 
 # ---- results ---------------------------------------------------------------
 .PHONY: report viz show-champion status

@@ -35,6 +35,12 @@ class Design:
     def odb(self) -> Path:
         return self.dir / self.meta["odb"]
 
+    def odb_for(self, checkpoint: str = "placed") -> Path:
+        """"placed" = 3_5_place_dp checkpoint (design.json "odb"); "cts" = post-CTS, pre-repair ("odb_cts")."""
+        if checkpoint == "placed":
+            return self.odb
+        return self.dir / self.meta.get(f"odb_{checkpoint}", f"{checkpoint}.odb")
+
     def sdc(self, variant: str) -> Path:
         return self.dir / self.meta["sdc"][variant]
 
@@ -50,8 +56,8 @@ class Design:
     def period(self, variant: str) -> float:
         return float(self.meta["clock_period_ns"][variant])
 
-    def ready(self, variant: str) -> bool:
-        return self.odb.exists() and self.sdc(variant).exists()
+    def ready(self, variant: str, checkpoint: str = "placed") -> bool:
+        return self.odb_for(checkpoint).exists() and self.sdc(variant).exists()
 
 
 COUNTER_RE = __import__("re").compile(r"RSZ_EVOLVE\s+([A-Za-z0-9_.:-]+)\s+fired=(\d+)")
@@ -61,6 +67,9 @@ STAT_RES = {
     "resized": r"RSZ-0051\] Resized (\d+) instances",
     "pins_swapped": r"RSZ-0043\] Swapped pins on (\d+) instances",
     "cloned": r"RSZ-0049\] Cloned (\d+) instances",
+    "hold_endpoints_found": r"RSZ-0046\] Found (\d+) endpoints with hold violations",
+    "hold_buffers_inserted": r"RSZ-0032\] Inserted (\d+) hold buffers",
+    "hold_resized": r"RSZ-0132\] Resized (\d+) instances",
 }
 
 
@@ -95,7 +104,7 @@ def env_for(design: Design, variant: str, out_dir: Path, knobs: Knobs, *, skip_r
             repair_args: str | None = None, sdc_override: Path | None = None) -> dict[str, str]:
     return {
         "EVO_LIBS": ";".join(design.libs),
-        "EVO_ODB": str(design.odb),
+        "EVO_ODB": str(design.odb_for(knobs.checkpoint)),
         "EVO_SDC": str(sdc_override or design.sdc(variant)),
         "EVO_SET_RC": design.set_rc,
         "EVO_OUT_DIR": str(out_dir),
@@ -103,6 +112,9 @@ def env_for(design: Design, variant: str, out_dir: Path, knobs: Knobs, *, skip_r
         "EVO_PATH_COUNT": str(knobs.path_count),
         "EVO_DONT_USE": design.meta.get("dont_use", ""),
         "EVO_SKIP_REPAIR": "1" if skip_repair else "0",
+        "EVO_WRITE_LEC": "1" if knobs.lec_enabled else "0",
+        "EVO_PRE_REPAIR_ARGS": knobs.pre_repair_args,
+        "EVO_PROPAGATED_CLOCK": "1" if knobs.propagated_clock else "0",
     }
 
 
@@ -125,13 +137,17 @@ class EvalRun:
     def pre(self) -> dict[str, Any]:
         return self.metrics.get("pre", {})
 
+    @property
+    def mid(self) -> dict[str, Any]:
+        return self.metrics.get("mid", {})
+
 
 def run_one(binary: Path, design: Design, variant: str, out_dir: Path, knobs: Knobs, *, replicate: int = 0,
             skip_repair: bool = False, repair_args: str | None = None, sdc_override: Path | None = None,
             timeout: int | None = None) -> EvalRun:
     out_dir.mkdir(parents=True, exist_ok=True)
     env = env_for(design, variant, out_dir, knobs, skip_repair=skip_repair, repair_args=repair_args, sdc_override=sdc_override)
-    cmd = [binary, "-no_splash", "-exit", "-metrics", out_dir / "or_metrics.json", PATHS.tcl / "eval_repair_timing.tcl"]
+    cmd = [binary, "-no_splash", "-exit", "-metrics", out_dir / "or_metrics.json", PATHS.tcl / knobs.eval_script]
     res = run(cmd, env=env, timeout=timeout or knobs.eval_timeout_s, log_file=out_dir / "openroad.log")
     metrics = read_json(out_dir / "metrics.json", {}) or {}
     if metrics:
@@ -161,8 +177,8 @@ def run_suite(binary: Path, design_keys: list[str], variant: str, out_root: Path
         except FileNotFoundError as e:
             log(f"skip {key}: {e}")
             continue
-        if not d.ready(variant):
-            log(f"skip {key}/{variant}: checkpoint or sdc missing")
+        if not d.ready(variant, knobs.checkpoint):
+            log(f"skip {key}/{variant}: {knobs.checkpoint} checkpoint or sdc missing")
             continue
         for r in range(replicates):
             jobs.append((d, r))
@@ -200,7 +216,8 @@ def aggregate(runs: list[EvalRun]) -> dict[str, dict[str, Any]]:
             "period_ns": float(good[0].metrics.get("clock_period_ns", 0)),
             "endpoints": int(good[0].metrics.get("endpoints", 0)),
             "pre": {"wns_setup": good[0].pre.get("wns_setup"), "tns_setup": good[0].pre.get("tns_setup"),
-                    "setup_violations": good[0].pre.get("setup_violations")},
+                    "setup_violations": good[0].pre.get("setup_violations"),
+                    "wns_hold": good[0].pre.get("wns_hold"), "hold_violations": good[0].pre.get("hold_violations")},
             "post": {
                 "wns_setup": wns, "tns_setup": tns,
                 "wns_hold": stat("wns_hold"), "tns_hold": stat("tns_hold"),
@@ -209,6 +226,11 @@ def aggregate(runs: list[EvalRun]) -> dict[str, dict[str, Any]]:
                 "drv": stat("drv_slew")["mean"] + stat("drv_cap")["mean"] + stat("drv_fanout")["mean"],
                 "placement_violations": max(float(r.metrics.get("placement_violations", 0) or 0) for r in good),
             },
+            # only present when the harness runs a measured pre-repair (EVO_PRE_REPAIR_ARGS), e.g. the HOLD box
+            "mid": ({"wns_setup": stat("wns_setup", "mid"), "tns_setup": stat("tns_setup", "mid"),
+                     "wns_hold": stat("wns_hold", "mid"), "tns_hold": stat("tns_hold", "mid"),
+                     "hold_violations": stat("hold_violations", "mid"), "area_um2": stat("area_um2", "mid"),
+                     "buffers": stat("buffers", "mid")} if all(r.metrics.get("mid") for r in good) else None),
             "repair_ms": stat("repair_ms", "metrics") if all("repair_ms" in r.metrics for r in good) else None,
             "deterministic": (wns["max"] - wns["min"] < 1e-6) and (tns["max"] - tns["min"] < 1e-6),
             "evolve_counters": good[0].metrics.get("evolve_counters", {}),

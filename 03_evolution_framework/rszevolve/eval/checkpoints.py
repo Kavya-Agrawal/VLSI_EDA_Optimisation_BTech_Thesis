@@ -75,13 +75,14 @@ def stock_binary_nospace() -> Path:
     return dst
 
 
-def orfs_make(design_key: str, target: str, *, extra: dict[str, str] | None = None, timeout: int = 7200) -> tuple[Path, Path, "RunResult"]:
+def orfs_make(design_key: str, target: str, *, extra: dict[str, str] | None = None, timeout: int = 7200,
+              work_tag: str = "orfs_runs") -> tuple[Path, Path, "RunResult"]:
     pdk, name = design_key.split("/")
     flow = orfs_flow_dir()
     cfg = flow / "designs" / pdk / name / "config.mk"
     if not cfg.exists():
         raise FileNotFoundError(f"no ORFS design config at {cfg}")
-    work = PATHS.workdir / "orfs_runs" / f"{pdk}__{name}"
+    work = PATHS.workdir / work_tag / f"{pdk}__{name}"
     work.mkdir(parents=True, exist_ok=True)
     cmd = [PATHS.gmake, "-f", flow / "Makefile", f"FLOW_HOME={flow}", f"DESIGN_CONFIG={cfg}", f"WORK_HOME={work}",
            f"OPENROAD_EXE={stock_binary_nospace()}", f"YOSYS_EXE={PATHS.yosys}", "ENABLE_PLACE_REPAIR_TIMING=0"]
@@ -89,11 +90,12 @@ def orfs_make(design_key: str, target: str, *, extra: dict[str, str] | None = No
         cmd.append(f"{k}={v}")
     cmd.append(target)
     log(f"ORFS {design_key}: make {target} (work={work})")
-    res = run(cmd, cwd=flow, env=orfs_env(flow), timeout=timeout, log_file=work / f"make_{target}.log")
+    log_name = f"make_{Path(str(target)).name}.log"
+    res = run(cmd, cwd=flow, env=orfs_env(flow), timeout=timeout, log_file=work / log_name)
     # keep the make log next to the repo's benchmark folder too
-    mirror = PATHS.orfs_runs / f"{pdk}__{name}"
+    mirror = PATHS.orfs_runs / (f"{pdk}__{name}" if work_tag == "orfs_runs" else f"{work_tag}__{pdk}__{name}")
     mirror.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(work / f"make_{target}.log", mirror / f"make_{target}.log")
+    shutil.copy2(work / log_name, mirror / log_name)
     return work, cfg, res
 
 
@@ -172,6 +174,53 @@ def make_checkpoint(design_key: str, knobs: Knobs, *, force: bool = False, calib
     if calibrate:
         calibrate_stress(design_key, knobs)
     return read_json(meta_path)
+
+
+def make_cts_checkpoint(design_key: str, knobs: Knobs, *, force: bool = False) -> dict[str, Any]:
+    """Post-CTS, pre-repair checkpoint for boxes that work after clock-tree synthesis (HOLD).
+
+    ORFS runs to 4_1_cts with SKIP_CTS_REPAIR_TIMING=1: clock tree built and legalized, propagated clocks,
+    but no repair_timing yet, i.e. exactly the input the CTS-stage `repair_timing` (setup, then hold) sees in the real
+    flow. Stored as cts.odb next to placed.odb; design.json gets "odb_cts". The placed checkpoint and its
+    calibrated stressed.sdc must already exist (same SDC variants are reused)."""
+    pdk, name = design_key.split("/")
+    ddir = PATHS.designs / pdk / name
+    meta_path = ddir / "design.json"
+    meta = read_json(meta_path)
+    if not meta:
+        raise FileNotFoundError(f"{meta_path} missing: run the placed checkpoint first (make checkpoints)")
+    if (ddir / "cts.odb").exists() and meta.get("odb_cts") and not force:
+        log(f"{design_key}: cts checkpoint exists (use --force to regenerate)")
+        return meta
+    nick = orfs_var(design_key, "DESIGN_NICKNAME") or name
+    target = PATHS.workdir / "orfs_runs_cts" / f"{pdk}__{name}" / "results" / pdk / nick / "base" / "4_1_cts.odb"
+    work, cfg, res = orfs_make(design_key, str(target), extra={"SKIP_CTS_REPAIR_TIMING": "1"},
+                               timeout=knobs.build_timeout_s, work_tag="orfs_runs_cts")
+    if not res.ok or not target.exists():
+        raise RuntimeError(f"ORFS cts failed for {design_key}; see {work} (rc={res.returncode})")
+    shutil.copy2(target, ddir / "cts.odb")
+    meta = read_json(meta_path)          # re-read: other processes may have updated it meanwhile
+    meta["odb_cts"] = "cts.odb"
+    meta.setdefault("provenance", {})["cts"] = {"stage": "4_1_cts (SKIP_CTS_REPAIR_TIMING=1)", "orfs_results": str(target.parent),
+                                                "openroad": str(PATHS.openroad_stock), "generated": now_iso()}
+    write_json(meta_path, meta)
+    log(f"{design_key}: cts checkpoint written ({(ddir/'cts.odb').stat().st_size/1e6:.1f} MB)")
+    return meta
+
+
+def make_cts_tier(keys: list[str], knobs: Knobs, *, force: bool = False, jobs: int = 1) -> tuple[list[str], list[tuple[str, str]]]:
+    from concurrent.futures import ThreadPoolExecutor
+    done, failed = [], []
+    def one(k: str):
+        try:
+            make_cts_checkpoint(k, knobs, force=force); return k, None
+        except Exception as e:   # keep going; report at the end
+            log(f"{k}: cts checkpoint FAILED: {e}"); return k, str(e)
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
+        for k, err in ex.map(one, keys):
+            (failed.append((k, err)) if err else done.append(k))
+    log(f"cts checkpoints done: {done}; failed: {failed}")
+    return done, failed
 
 
 def calibrate_stress(design_key: str, knobs: Knobs) -> dict[str, Any]:

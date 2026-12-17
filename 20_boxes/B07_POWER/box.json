@@ -1,0 +1,20 @@
+{
+  "id": "B07_POWER",
+  "name": "Power recovery",
+  "cluster": "power",
+  "status": "not_started",
+  "layout": "box",
+  "owned": [
+    "RecoverPower.*"
+  ],
+  "owned_exclude": [],
+  "entry": "repair_timing -recover_power  ->  RecoverPower::recoverPower",
+  "call_points": [
+    "after global route (only when RECOVER_POWER > 0; off by default)"
+  ],
+  "inputs": "timing-clean netlist with slack to spare",
+  "outputs": "smaller / higher-Vt cells on non-critical paths",
+  "goal": "Save power and area without creating timing violations.",
+  "objective": "power/area reduction with setup and hold gates",
+  "knobs": {}
+}
