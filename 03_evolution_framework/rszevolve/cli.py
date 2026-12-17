@@ -188,6 +188,10 @@ def cmd_box(args: argparse.Namespace) -> int:
     with use_box(box):
         if act == "baseline":
             from .boxes.report import run_box_baseline
+            frozen = PATHS.baseline / "FROZEN"
+            if frozen.exists() and not args.force:
+                log(f"{box.id}: baseline is frozen ({frozen}: an evolution run depends on it); use --force to redo")
+                return 0
             run_box_baseline(box, knobs, replicates=args.replicates, only=args.only); return 0
         if act == "evolve":
             from .orchestrator import evolve
