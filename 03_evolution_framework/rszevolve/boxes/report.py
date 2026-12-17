@@ -90,6 +90,26 @@ def run_box_baseline(box: Box, knobs: Knobs, *, replicates: int = 2, variants: t
         save_box(box)
         if len(train) < 3:
             log(f"{box.id}: only {len(train)} training design(s) have hold violations; consider a -hold_margin stress")
+    else:   # setup-scored boxes: training designs = those where setup repair still has violations to work on
+        rows = ["| design | period | endpoints | WNS pre -> post | TNS pre -> post | hold WNS post | area um2 | repair ms | deterministic |",
+                "|---|---|---|---|---|---|---|---|---|"]
+        for k, a in sorted(agg.items()):
+            if not a.get("ok"):
+                rows.append(f"| {k} | FAILED: {a.get('error', '')[:80]} | | | | | | | |"); continue
+            p, pre = a["post"], a.get("pre") or {}
+            rows.append(f"| {k} | {a['period_ns']:.4g} | {a['endpoints']} | {_f(pre.get('wns_setup'), '+.4f')} -> "
+                        f"{_f(_m(p, 'wns_setup'), '+.4f')} | {_f(pre.get('tns_setup'), '+.3f')} -> {_f(_m(p, 'tns_setup'), '+.3f')} | "
+                        f"{_f(_m(p, 'wns_hold'), '+.4f')} | {_f(_m(p, 'area_um2'), '.0f')} | {_f(_m(a, 'repair_ms'), '.0f')} | "
+                        f"{'yes' if a.get('deterministic') else 'NO'} |")
+        train = [k for k in train_pool if (agg.get(k) or {}).get("ok") and (_m(agg[k]["post"], "wns_setup") or 0) < 0]
+        val = [k for k in val_pool if (agg.get(k) or {}).get("ok")]
+        md += rows + ["", f"Training libraries: {', '.join(box.spec.get('train_pdks') or ['tier A'])}; "
+                      f"hidden validation libraries: {', '.join(box.spec.get('val_pdks') or ['tier VAL'])}",
+                      f"Training designs with setup work left ({len(train)}): {', '.join(train) or 'NONE'}",
+                      f"Hidden validation designs: {', '.join(val) or 'none'}", ""]
+        box.designs = train or None
+        box.spec["val_designs"] = val
+        save_box(box)
     write_text(PATHS.baseline / "SUMMARY.md", "\n".join(md) + "\n")
     log(f"{box.id}: baseline summary -> {PATHS.baseline / 'SUMMARY.md'}")
     return data

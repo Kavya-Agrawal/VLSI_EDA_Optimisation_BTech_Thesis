@@ -1,0 +1,133 @@
+# RepairTargetCollector.cc — outline (generated from the original source, 2956 lines)
+
+## Includes
+- `#include "RepairTargetCollector.hh"`
+- `#include <algorithm>`
+- `#include <cmath>`
+- `#include <cstddef>`
+- `#include <functional>`
+- `#include <limits>`
+- `#include <map>`
+- `#include <memory>`
+- `#include <numeric>`
+- `#include <optional>`
+- `#include <queue>`
+- `#include <set>`
+- `#include <string>`
+- `#include <unordered_set>`
+- `#include <utility>`
+- `#include <vector>`
+- `#include "OptimizerTypes.hh"`
+- `#include "PathGroupFilter.hh"`
+- `#include "Rebuffer.hh"`
+- `#include "RepairSetupProfiler.hh"`
+- `#include "rsz/Resizer.hh"`
+- `#include "sta/Delay.hh"`
+- `#include "sta/ExceptionPath.hh"`
+- `#include "sta/Fuzzy.hh"`
+- `#include "sta/Graph.hh"`
+- `#include "sta/GraphClass.hh"`
+- `#include "sta/Liberty.hh"`
+- `#include "sta/MinMax.hh"`
+- `#include "sta/Mode.hh"`
+- `#include "sta/Network.hh"`
+- `#include "sta/NetworkClass.hh"`
+- `#include "sta/Path.hh"`
+- `#include "sta/PathEnd.hh"`
+- `#include "sta/PathExpanded.hh"`
+- `#include "sta/PortDirection.hh"`
+- `#include "sta/Sdc.hh"`
+- `#include "sta/Search.hh"`
+- `#include "sta/SearchClass.hh"`
+- `#include "sta/Sta.hh"`
+- `#include "sta/StringUtil.hh"`
+- `#include "sta/TimingArc.hh"`
+- `#include "sta/Transition.hh"`
+- `#include "utl/Logger.h"`
+- `#include "utl/ThreadPool.h"`
+
+## Definitions
+- L84: `const char* RepairTargetCollector::getEnumString(ViolatorSortType sort_type)`
+- L104: `void RepairTargetCollector::printViolators(int numPrint = 0) const`
+- L152: `int RepairTargetCollector::getTotalViolations() const`
+- L157: `void RepairTargetCollector::printHistogram(int numBins) const`
+- L225: `void RepairTargetCollector::init(float slack_margin,`
+- L261: `void RepairTargetCollector::collectBySlack()`
+- L303: `std::pair<sta::Delay, sta::Delay> RepairTargetCollector::getEffortDelays(`
+- L374: `void RepairTargetCollector::updatePinData(const sta::Pin* pin, pinData& pd)`
+- L389: `int RepairTargetCollector::repairsPerPass(int max_repairs_per_pass)`
+- L414: `void RepairTargetCollector::sortByLoadDelay(float load_delay_threshold)`
+- L458: `sta::Slack RepairTargetCollector::getPathSlackByIndex(`
+- L513: `vector<const sta::Pin*> RepairTargetCollector::collectViolators(`
+- L680: `void RepairTargetCollector::sortPins(int numPins, ViolatorSortType sort_type)`
+- L740: `void RepairTargetCollector::sortByWns()`
+- L755: `sta::Delay RepairTargetCollector::getLocalPinTns(const sta::Pin* pin) const`
+- L788: `map<const sta::Pin*, sta::Delay> RepairTargetCollector::getLocalTns() const`
+- L797: `void RepairTargetCollector::sortByLocalTns()`
+- L811: `void RepairTargetCollector::sortByHeuristic(float load_delay_threshold)`
+- L841: `RepairTargetCollector::RepairTargetCollector(Resizer* resizer)`
+- L855: `RepairTargetCollector::~RepairTargetCollector() = default;`
+- L857: `void RepairTargetCollector::setScanThreadPool(utl::ThreadPool* pool,`
+- L865: `sta::Slack RepairTargetCollector::endpointPathSlack(sta::Vertex* endpoint) const`
+- L886: `void RepairTargetCollector::refreshGroupSlacks()`
+- L910: `void RepairTargetCollector::collectViolatingEndpoints()`
+- L1012: `void RepairTargetCollector::walkStartpoints(`
+- L1036: `void RepairTargetCollector::checkStartpointCache() const`
+- L1070: `void RepairTargetCollector::collectViolatingStartpoints()`
+- L1121: `sta::Path* RepairTargetCollector::findWorstSlackPath(`
+- L1127: `sta::Slack RepairTargetCollector::endpointSlack(sta::Vertex* endpoint) const`
+- L1138: `void RepairTargetCollector::worstSlack(sta::Slack& worst_slack,`
+- L1152: `sta::Slack RepairTargetCollector::totalNegativeSlack() const`
+- L1167: `void RepairTargetCollector::collectExpandedPathDriverTargets(`
+- L1203: `void RepairTargetCollector::collectExpandedPathDriverPins(`
+- L1222: `sta::Path* RepairTargetCollector::worstSlackPathForPin(`
+- L1229: `std::vector<Target> RepairTargetCollector::collectPathDriverTargets(`
+- L1260: `std::vector<Target> RepairTargetCollector::collectCritPathDriverPinTargets(`
+- L1305: `sta::Slack RepairTargetCollector::getStartpointWns(`
+- L1316: `sta::Slack RepairTargetCollector::getStartpointTns(`
+- L1356: `sta::Slack RepairTargetCollector::getEndpointWns(`
+- L1373: `sta::Slack RepairTargetCollector::getEndpointTns(`
+- L1413: `void RepairTargetCollector::collectByPaths(int endPointIndex,`
+- L1454: `set<const sta::Pin*> RepairTargetCollector::collectPinsByPathEndpoint(`
+- L1601: `vector<const sta::Pin*> RepairTargetCollector::collectViolatorsFromEndpoints(`
+- L1660: `vector<const sta::Pin*> RepairTargetCollector::collectViolatorsByPin(`
+- L1700: `vector<const sta::Pin*> RepairTargetCollector::collectViolatorsBySlackMargin(`
+- L1707: `vector<const sta::Pin*> RepairTargetCollector::collectViolatorsByFaninTraversal(`
+- L1875: `RepairTargetCollector::collectViolatorsByFanoutTraversal(`
+- L2036: `RepairTargetCollector::collectViolatorsByFaninTraversalForEndpoint(`
+- L2192: `void RepairTargetCollector::traverseFaninCone(`
+- L2316: `sta::Slack RepairTargetCollector::computeAdaptiveThreshold(`
+- L2406: `void RepairTargetCollector::collectPinsWithThreshold(`
+- L2424: `vector<const sta::Pin*> RepairTargetCollector::collectViolatorsByConeTraversal(`
+- L2537: `void RepairTargetCollector::setMaxPassesPerEndpoint(int max_passes)`
+- L2542: `bool RepairTargetCollector::shouldSkipEndpoint() const`
+- L2547: `int RepairTargetCollector::getEndpointPassCount() const`
+- L2552: `void RepairTargetCollector::resetEndpointPasses()`
+- L2560: `bool RepairTargetCollector::hasMoreEndpoints() const`
+- L2569: `void RepairTargetCollector::setToEndpoint(int index)`
+- L2577: `void RepairTargetCollector::setToStartpoint(int index)`
+- L2585: `void RepairTargetCollector::advanceToNextEndpoint()`
+- L2605: `sta::Slack RepairTargetCollector::getCurrentEndpointSlack() const`
+- L2613: `void RepairTargetCollector::useWorstEndpoint(sta::Vertex* end)`
+- L2618: `int RepairTargetCollector::getCurrentPass() const`
+- L2623: `void RepairTargetCollector::markEndpointVisitedInWns(const sta::Pin* endpoint)`
+- L2628: `bool RepairTargetCollector::wasEndpointVisitedInWns(`
+- L2634: `void RepairTargetCollector::clearWnsVisitedEndpoints()`
+- L2639: `void RepairTargetCollector::markPinConsidered(const sta::Pin* pin)`
+- L2644: `bool RepairTargetCollector::wasPinConsidered(const sta::Pin* pin) const`
+- L2649: `void RepairTargetCollector::clearConsideredPins()`
+- L2654: `const std::set<const sta::Pin*>& RepairTargetCollector::getConsideredPins()`
+- L2661: `RepairTargetCollector::getCriticalPinsNeverConsidered()`
+- L2728: `sta::Slack RepairTargetCollector::getOverallStartpointWns() const`
+- L2742: `sta::Slack RepairTargetCollector::getOverallStartpointTns(bool use_cone) const`
+- L2761: `sta::Slack RepairTargetCollector::getOverallEndpointWns() const`
+- L2788: `sta::Slack RepairTargetCollector::getOverallEndpointTns(bool use_cone) const`
+- L2818: `sta::Slack RepairTargetCollector::getWns() const`
+- L2833: `sta::Slack RepairTargetCollector::getTns(bool use_startpoints,`
+- L2846: `const sta::Pin* RepairTargetCollector::getWorstPin(bool use_startpoints) const`
+- L2890: `void RepairTargetCollector::collectViolatingPoints(bool use_startpoints)`
+- L2899: `int RepairTargetCollector::getMaxPointCount(bool use_startpoints) const`
+- L2907: `void RepairTargetCollector::setToPoint(int index, bool use_startpoints)`
+- L2916: `sta::Vertex* RepairTargetCollector::getCurrentPoint(bool use_startpoints) const`
+- L2924: `const sta::Pin* RepairTargetCollector::getCurrentPointPin(`
+- L2937: `RepairTargetCollector::collectViolatorsByDirectionalTraversal(`

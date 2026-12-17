@@ -23,6 +23,16 @@ HOLD_KNOBS: dict[str, Any] = {
                         "repair_hold6", "repair_hold7", "repair_hold8", "repair_setup1", "repair_design1"],
 }
 
+# B02 target selection: the CTS-stage setup repair call on the same post-CTS checkpoints (real clock skew).
+TARGETS_KNOBS: dict[str, Any] = {
+    "checkpoint": "cts",
+    "propagated_clock": True,
+    "pre_repair_args": "",
+    "repair_timing_args": "-setup -repair_tns 100 -verbose",
+    "score_fn": "setup",
+    "val_tier": "BOXVAL",
+}
+
 BOXES: list[dict[str, Any]] = [
     {
         "id": "B01_SETUP", "name": "Setup repair (policies + moves)", "cluster": "setup_strategy",
@@ -42,18 +52,24 @@ BOXES: list[dict[str, Any]] = [
         "knobs": {},
     },
     {
-        "id": "B02_TARGETS", "name": "Target selection", "cluster": "targets", "status": "not_started", "layout": "box",
+        "id": "B02_TARGETS", "name": "Target selection", "cluster": "targets", "status": "active", "layout": "box",
+        # library-agnostic check: train on two libraries, validate (hidden, PASS/FAIL) on a third one
+        "train_pdks": ["nangate45", "asap7"], "val_pdks": ["sky130hd"],
         "owned": ["RepairTargetCollector.*"], "owned_exclude": [],
         "entry": "called inside setup repair: RepairTargetCollector (violating endpoints, paths, driver pins)",
         "call_points": ["inside every setup-repair call"],
         "inputs": "timing graph after STA",
         "outputs": "an ordered list of endpoints / paths / driver pins for setup repair to work on",
         "goal": "Choose WHAT to fix so the same moves buy more slack.",
-        "objective": "setup score (as B01), with B01 at 0",
-        "knobs": {},
+        "objective": "setup score 0.7 dWNS/period + 0.3 dTNS/(period*endpoints) after the CTS-stage setup repair "
+                     "(post-CTS checkpoint, propagated clocks), with B01 at 0 (score.judge)",
+        "knobs": TARGETS_KNOBS,
     },
     {
-        "id": "B03_HOLD", "name": "Hold repair", "cluster": "hold", "status": "active", "layout": "box",
+        "id": "B03_HOLD", "name": "Hold repair", "cluster": "hold", "status": "parked", "layout": "box",
+        "parked_reason": "2026-12-17 baseline: zero hold violations on all 10 loop designs at the typical corner "
+                         "(hold slack after setup repair is +5..23% of the period); needs a fast-corner (FF) hold "
+                         "harness before it can be evolved.",
         # library-agnostic check: train on two libraries, validate (hidden, PASS/FAIL) on a third one
         "train_pdks": ["nangate45", "asap7"], "val_pdks": ["sky130hd"],
         "owned": ["RepairHold.*"], "owned_exclude": [],

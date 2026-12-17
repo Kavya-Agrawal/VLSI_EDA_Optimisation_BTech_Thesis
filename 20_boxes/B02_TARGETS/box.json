@@ -2,8 +2,15 @@
   "id": "B02_TARGETS",
   "name": "Target selection",
   "cluster": "targets",
-  "status": "not_started",
+  "status": "active",
   "layout": "box",
+  "train_pdks": [
+    "nangate45",
+    "asap7"
+  ],
+  "val_pdks": [
+    "sky130hd"
+  ],
   "owned": [
     "RepairTargetCollector.*"
   ],
@@ -15,6 +22,13 @@
   "inputs": "timing graph after STA",
   "outputs": "an ordered list of endpoints / paths / driver pins for setup repair to work on",
   "goal": "Choose WHAT to fix so the same moves buy more slack.",
-  "objective": "setup score (as B01), with B01 at 0",
-  "knobs": {}
+  "objective": "setup score 0.7 dWNS/period + 0.3 dTNS/(period*endpoints) after the CTS-stage setup repair (post-CTS checkpoint, propagated clocks), with B01 at 0 (score.judge)",
+  "knobs": {
+    "checkpoint": "cts",
+    "propagated_clock": true,
+    "pre_repair_args": "",
+    "repair_timing_args": "-setup -repair_tns 100 -verbose",
+    "score_fn": "setup",
+    "val_tier": "BOXVAL"
+  }
 }

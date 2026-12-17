@@ -1,6 +1,8 @@
 # B03_HOLD — Hold repair
 
-status: **active**  |  layout: `box`
+status: **parked**  |  layout: `box`
+
+**Parked.** 2026-12-17 baseline: zero hold violations on all 10 loop designs at the typical corner (hold slack after setup repair is +5..23% of the period); needs a fast-corner (FF) hold harness before it can be evolved.
 
 **Goal.** Fix every hold violation while hurting setup timing and area as little as possible.
 

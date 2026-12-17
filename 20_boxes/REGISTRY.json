@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-17T13:00:09Z",
+  "generated": "2026-12-17T13:21:16Z",
   "boxes": {
     "B01_SETUP": {
       "name": "Setup repair (policies + moves)",
@@ -150,7 +150,7 @@
     },
     "B02_TARGETS": {
       "name": "Target selection",
-      "status": "not_started",
+      "status": "active",
       "layout": "box",
       "owned": [
         "RepairTargetCollector.*"
@@ -163,7 +163,7 @@
     },
     "B03_HOLD": {
       "name": "Hold repair",
-      "status": "active",
+      "status": "parked",
       "layout": "box",
       "owned": [
         "RepairHold.*"

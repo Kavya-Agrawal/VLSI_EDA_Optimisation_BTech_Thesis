@@ -1,0 +1,15 @@
+{
+  "generated": "2026-12-17T13:21:16Z",
+  "box": "B02_TARGETS",
+  "clusters": {
+    "targets": {
+      "question": "Choose WHAT to fix so the same moves buy more slack.",
+      "editable": [
+        "RepairTargetCollector.cc",
+        "RepairTargetCollector.hh"
+      ],
+      "readonly_context": [],
+      "tests": []
+    }
+  }
+}

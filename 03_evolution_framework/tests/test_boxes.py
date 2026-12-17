@@ -175,21 +175,21 @@ def test_stubbed_box_iteration_writes_only_inside_the_box(tmp_path, monkeypatch)
 
     monkeypatch.setattr(PATHS, "boxes", tmp_path / "20_boxes")
     init_boxes()
-    box = load_registry()["B03_HOLD"]
+    box = load_registry()["B02_TARGETS"]
     legacy_ledger = (PATHS.knowledge / "hypotheses_ledger.md")
     legacy_before = legacy_ledger.read_text() if legacy_ledger.exists() else None
 
-    h = Hypothesis("hold", "shared-point hold buffering", "test hypothesis", ["src/RepairHold.cc"], "", "", "", [], "plan")
+    h = Hypothesis("targets", "shared-driver ranking", "test hypothesis", ["src/RepairTargetCollector.cc"], "", "", "", [], "plan")
     monkeypatch.setattr(orchestrator, "plan", lambda *a, **k: (h, {"result": "ok", "provider": "stub"}))
 
     def fake_code(iteration, hyp, knobs, *, log_dir, budget_cap_usd=None):
         cand = coder_mod.new_candidate_dir(iteration, hyp.cluster)
         rsz = cand / "rsz"
-        (rsz / "src" / "RepairHold.cc").write_text((rsz / "src" / "RepairHold.cc").read_text() + "\n// evolved\n")
+        (rsz / "src" / "RepairTargetCollector.cc").write_text((rsz / "src" / "RepairTargetCollector.cc").read_text() + "\n// evolved\n")
         (rsz / "src" / "Optimizer.cc").write_text("// out-of-box edit\n")      # must be reverted by the gate
         coder_mod.box_gate(rsz)
         patch = coder_mod.make_patch(rsz)
-        return coder_mod.CodeResult(rsz, None, ["src/RepairHold.cc"], "stub", patch, {"result": "ok", "provider": "stub"})
+        return coder_mod.CodeResult(rsz, None, ["src/RepairTargetCollector.cc"], "stub", patch, {"result": "ok", "provider": "stub"})
     monkeypatch.setattr(orchestrator.coder_mod, "code", fake_code)
 
     class B:  # build result stub
@@ -213,18 +213,18 @@ def test_stubbed_box_iteration_writes_only_inside_the_box(tmp_path, monkeypatch)
         b = Budget.load(PATHS.agent_data / "budget.json", budget_usd=0)
         entry = orchestrator.run_iteration(1, "A", ["nangate45/gcd"], box.harness_knobs(), b, replicates=1)
         orchestrator._box_audit(1)
-        cand_rsz = PATHS.candidates / "0001_hold" / "rsz"
+        cand_rsz = PATHS.candidates / "0001_targets" / "rsz"
         assert (cand_rsz / "src" / "Optimizer.cc").read_text() == (SNAP / "src" / "Optimizer.cc").read_text()
-        assert "evolved" in (cand_rsz / "src" / "RepairHold.cc").read_text()
+        assert "evolved" in (cand_rsz / "src" / "RepairTargetCollector.cc").read_text()
         assert (PATHS.knowledge / "iterations" / "0001.json").exists()
-        assert "shared-point" in (PATHS.knowledge / "hypotheses_ledger.md").read_text()
+        assert "shared-driver" in (PATHS.knowledge / "hypotheses_ledger.md").read_text()
         assert (PATHS.agent_data / "0001" / "leak_audit.json").exists()
         assert str(tmp_path) in entry["results_dir"]
     assert (legacy_ledger.read_text() if legacy_ledger.exists() else None) == legacy_before
 
 
 def test_hold_box_cross_library_split():
-    box = load_registry()["B03_HOLD"]
+    box = load_registry()["B02_TARGETS"]
     train, val = box.train_pool(), box.val_pool()
     assert train and val and not set(train) & set(val)
     assert {d.split("/")[0] for d in train} <= {"nangate45", "asap7"}

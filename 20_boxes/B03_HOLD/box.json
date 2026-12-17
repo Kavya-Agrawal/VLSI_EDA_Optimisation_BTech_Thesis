@@ -2,8 +2,9 @@
   "id": "B03_HOLD",
   "name": "Hold repair",
   "cluster": "hold",
-  "status": "active",
+  "status": "parked",
   "layout": "box",
+  "parked_reason": "2026-12-17 baseline: zero hold violations on all 10 loop designs at the typical corner (hold slack after setup repair is +5..23% of the period); needs a fast-corner (FF) hold harness before it can be evolved.",
   "train_pdks": [
     "nangate45",
     "asap7"

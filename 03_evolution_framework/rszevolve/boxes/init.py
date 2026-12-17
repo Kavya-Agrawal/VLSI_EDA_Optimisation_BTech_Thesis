@@ -65,6 +65,7 @@ def _rows() -> str:
 def _box_md(b: Box) -> str:
     s = b.spec
     lines = [f"# {b.id} — {b.name}", "", f"status: **{b.status}**  |  layout: `{b.layout}`", "",
+             *([f"**Parked.** {s['parked_reason']}", ""] if s.get("parked_reason") else []),
              f"**Goal.** {s.get('goal', '')}", "", f"**Objective.** {s.get('objective', '')}", "",
              f"**Entry point.** `{s.get('entry', '')}`", "",
              "**Runs at (ORFS).** " + "; ".join(s.get("call_points", [])), "",
@@ -151,6 +152,13 @@ the hold buffer chosen by delay/area along the fast path with a setup-slack guar
 """
 
 
+def _seeds(box_id: str) -> dict[str, str]:
+    from .seeds import SEEDS
+    if box_id == "B03_HOLD":
+        return {"contract": HOLD_CONTRACT, "rulebase": HOLD_RULEBASE, "directions": HOLD_DIRECTIONS}
+    return SEEDS.get(box_id, {})
+
+
 def init_boxes(*, force: bool = False) -> None:
     root = PATHS.boxes
     root.mkdir(parents=True, exist_ok=True)
@@ -217,10 +225,11 @@ def _seed_active(b: Box, *, force: bool) -> None:
     legacy = PATHS.root / "09_agent_context"
     (ctx / "algorithms").mkdir(parents=True, exist_ok=True)
     (ctx / "files").mkdir(exist_ok=True)
+    seeds = _seeds(b.id)
     dossier = ctx / "algorithms" / f"{b.cluster}.md"
     if force or not dossier.exists():
         src = legacy / "algorithms" / f"{b.cluster}.md"
-        write_text(dossier, (src.read_text() if src.exists() else f"# {b.name}\n\n(dossier to be written)\n"))
+        write_text(dossier, seeds.get("dossier") or (src.read_text() if src.exists() else f"# {b.name}\n\n(dossier to be written)\n"))
     lc = (read_json(legacy / "clusters.json", {}) or {}).get("clusters", {}).get(b.cluster, {})
     owned_src = [rel[len("src/"):] for rel in b.owned_files(PATHS.rsz_snapshot)]
     readonly = [r for r in lc.get("readonly_context", []) if r not in owned_src]
@@ -235,21 +244,19 @@ def _seed_active(b: Box, *, force: bool) -> None:
         out = ctx / "files" / (rel.replace("/", "__") + ".outline.md")
         if force or not out.exists():
             write_text(out, _outline(PATHS.rsz_snapshot / "src" / rel, rel))
-    if b.id == "B03_HOLD":
-        if force or not (ctx / "EVAL_CONTRACT.md").exists():
-            write_text(ctx / "EVAL_CONTRACT.md", HOLD_CONTRACT)
+    if seeds.get("contract") and (force or not (ctx / "EVAL_CONTRACT.md").exists()):
+        write_text(ctx / "EVAL_CONTRACT.md", seeds["contract"])
     champ = b.dir / "champion"
     if not (champ / "rsz" / "src").exists():
         shutil.copytree(PATHS.rsz_snapshot, champ / "rsz", symlinks=True)
         write_json(champ / "champion.json", {"source": "original", "iteration": 0, "score_vs_baseline": 0.0,
                                              "aggregate_path": None, "updated": now_iso()})
     with use_box(b):
-        if b.id == "B03_HOLD":
-            kn = PATHS.knowledge
-            kn.mkdir(parents=True, exist_ok=True)
-            for name, text in (("rulebase.md", HOLD_RULEBASE), ("directions.md", HOLD_DIRECTIONS)):
-                if force or not (kn / name).exists():
-                    write_text(kn / name, text)
+        kn = PATHS.knowledge
+        kn.mkdir(parents=True, exist_ok=True)
+        for name, key in (("rulebase.md", "rulebase"), ("directions.md", "directions")):
+            if seeds.get(key) and (force or not (kn / name).exists()):
+                write_text(kn / name, seeds[key])
         from ..knowledge.ledger import ensure_knowledge_files
         ensure_knowledge_files()
         graph_dir = ctx / "graph"
