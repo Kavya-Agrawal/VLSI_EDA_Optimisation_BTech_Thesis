@@ -18,6 +18,13 @@ SLOT="$OPENROAD_SRC/src/rsz"
 mode="${1:-stock}"
 mkdir -p "$BUILD_DIR/bin" "$BUILD_DIR/logs"
 
+# Several checkouts (e.g. the algorithm boxes) may share one OpenROAD source tree: the src/rsz overlay + build +
+# restore must never interleave. Serialize on a lock file next to the source tree (Linux flock; macOS has none).
+if command -v flock >/dev/null 2>&1 && [ "$mode" != "restore" ]; then
+  exec 9>"${OPENROAD_SRC%/}.rsz_overlay.lock"
+  flock 9
+fi
+
 bazel_build() { # $1 = out binary path, $2 = log name
   local out="$1" log="$BUILD_DIR/logs/$2.log" t0 t1
   t0=$(date +%s)

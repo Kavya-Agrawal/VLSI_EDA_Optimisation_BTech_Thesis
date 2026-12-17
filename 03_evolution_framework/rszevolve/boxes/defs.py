@@ -16,6 +16,9 @@ HOLD_KNOBS: dict[str, Any] = {
     "repair_timing_args": "-hold -verbose",
     "score_fn": "hold",
     "val_tier": "VAL",
+    "bazel_unit_tests": ["//src/rsz/test:cpp_tests", "//src/rsz/test:TestResizer", "//src/rsz/test:TestPreChecks",
+                         "//src/rsz/test:TestInsertBuffer", "//src/rsz/test:TestNestedJournal",
+                         "//src/rsz/test:TestRepairHold", "//src/rsz/test:TestRepairHoldRollback"],
     "smoke_tcl_tests": ["repair_hold1", "repair_hold2", "repair_hold3", "repair_hold4", "repair_hold5",
                         "repair_hold6", "repair_hold7", "repair_hold8", "repair_setup1", "repair_design1"],
 }

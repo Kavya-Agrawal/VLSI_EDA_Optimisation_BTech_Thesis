@@ -28,6 +28,15 @@ status: **active**  |  layout: `box`
  "repair_timing_args": "-hold -verbose",
  "score_fn": "hold",
  "val_tier": "VAL",
+ "bazel_unit_tests": [
+  "//src/rsz/test:cpp_tests",
+  "//src/rsz/test:TestResizer",
+  "//src/rsz/test:TestPreChecks",
+  "//src/rsz/test:TestInsertBuffer",
+  "//src/rsz/test:TestNestedJournal",
+  "//src/rsz/test:TestRepairHold",
+  "//src/rsz/test:TestRepairHoldRollback"
+ ],
  "smoke_tcl_tests": [
   "repair_hold1",
   "repair_hold2",

@@ -50,8 +50,11 @@ def run_unit_tests(rsz_dir: Path, knobs: Knobs, out_dir: Path) -> dict[str, str]
             results[t] = "MISSING"
     if not targets:
         return results
-    import subprocess
+    import fcntl
     slot = PATHS.openroad_src / "src" / "rsz"
+    # same lock as tools/build_openroad.sh: other checkouts (algorithm boxes) share this source tree
+    lock = open(f"{str(PATHS.openroad_src).rstrip('/')}.rsz_overlay.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
     run(["rsync", "-a", "--delete", f"{rsz_dir}/", f"{slot}/"], timeout=300)
     try:
         res = run(["bazelisk", "test", f"--jobs={__import__('os').environ.get('BAZEL_JOBS', '8')}", "--config=no-werror",
@@ -65,6 +68,7 @@ def run_unit_tests(rsz_dir: Path, knobs: Knobs, out_dir: Path) -> dict[str, str]
             results.setdefault(t, "PASSED" if res.ok else "FAILED")
     finally:
         run([PATHS.tools / "build_openroad.sh", "restore"], timeout=300)
+        fcntl.flock(lock, fcntl.LOCK_UN); lock.close()
     return results
 
 
