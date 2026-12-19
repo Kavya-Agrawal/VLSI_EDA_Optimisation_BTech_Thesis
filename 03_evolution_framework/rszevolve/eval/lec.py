@@ -24,8 +24,11 @@ from typing import Any
 
 from ..util import log, run, write_json
 
-YOSYS = shutil.which("yosys") or "/opt/homebrew/bin/yosys"
-ABC = shutil.which("yosys-abc") or "/opt/homebrew/bin/yosys-abc"
+import os as _os
+# YOSYS_EXE (set on servers, e.g. ORFS' own yosys) first, then PATH, then Homebrew (macOS).
+YOSYS = _os.environ.get("YOSYS_EXE") or shutil.which("yosys") or "/opt/homebrew/bin/yosys"
+_abc_sibling = _os.path.join(_os.path.dirname(YOSYS), "yosys-abc")
+ABC = (_abc_sibling if _os.path.exists(_abc_sibling) else None) or shutil.which("yosys-abc") or "/opt/homebrew/bin/yosys-abc"
 
 
 @dataclass

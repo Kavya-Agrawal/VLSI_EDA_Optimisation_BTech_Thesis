@@ -215,7 +215,10 @@ def _parse_codex(out: str, err: str, rc: int) -> dict[str, Any]:
 
 
 def _run_codex(call: AgentCall) -> _Attempt:
-    sandbox = "workspace-write" if _editable(call) else "read-only"
+    # CODEX_EDIT_SANDBOX: on hosts where Codex's bwrap sandbox cannot run (Ubuntu 24.04 restricts unprivileged user
+    # namespaces) the operator may allow danger-full-access for editing roles; edits stay in the candidate tree
+    # (cwd) and the box ownership gate reverts anything outside the box's files.
+    sandbox = os.environ.get("CODEX_EDIT_SANDBOX", "workspace-write") if _editable(call) else "read-only"
     cmd = [PATHS.codex_bin, "--no-daemon", "-s", sandbox, "-a", "never", "-C", str(call.cwd),
            "-m", _model_for(call, "codex"), "exec"]
     if session := _session_for(call, "codex"):
