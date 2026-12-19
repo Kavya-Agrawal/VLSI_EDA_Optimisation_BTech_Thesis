@@ -29,7 +29,8 @@ bazel_build() { # $1 = out binary path, $2 = log name
   local out="$1" log="$BUILD_DIR/logs/$2.log" t0 t1
   t0=$(date +%s)
   echo "[build] bazelisk build --jobs=$BAZEL_JOBS $BAZEL_CONFIG //:openroad   (log: $log)"
-  ( cd "$OPENROAD_SRC" && bazelisk build --jobs="$BAZEL_JOBS" $BAZEL_CONFIG --config=no-werror //:openroad ) 2>&1 | tee "$log" | grep -E --line-buffered "ERROR|error:|FAILED|Build completed|Elapsed|INFO: Found|Analyzed" || true
+  # 9>&-: the bazel server outlives this script; it must not inherit the overlay lock fd (deadlocks later builds)
+  ( cd "$OPENROAD_SRC" && bazelisk build --jobs="$BAZEL_JOBS" $BAZEL_CONFIG --config=no-werror //:openroad 9>&- ) 2>&1 | tee "$log" | grep -E --line-buffered "ERROR|error:|FAILED|Build completed|Elapsed|INFO: Found|Analyzed" || true
   if ! grep -q "Build completed successfully" "$log"; then echo "[build] FAILED — see $log"; exit 2; fi
   cp -f "$OPENROAD_SRC/bazel-bin/openroad" "$out"
   t1=$(date +%s)
