@@ -27,7 +27,9 @@ from ..util import log, write_text
 
 READ_TOOLS = ["Read", "Grep", "Glob", "LS"]
 EDIT_TOOLS = READ_TOOLS + ["Edit", "Write", "MultiEdit"]
-KNOWN_PROVIDERS = ("claude", "codex", "antigravity")
+# codex2 = the same Codex CLI on a second account (CODEX2_HOME, default ~/.codex-account2): fallback when the first
+# account hits its usage limit (AGENT_PROVIDERS=codex,codex2).
+KNOWN_PROVIDERS = ("claude", "codex", "codex2", "antigravity")
 
 
 @dataclass
@@ -105,7 +107,7 @@ def _session_for(call: AgentCall, provider: str) -> str | None:
 def _model_for(call: AgentCall, provider: str) -> str:
     if provider == "claude":
         return call.model
-    if provider == "codex":
+    if provider in ("codex", "codex2"):
         return os.environ.get("CODEX_AGENT_MODEL", "gpt-6-luna")
     return os.environ.get("ANTIGRAVITY_AGENT_MODEL", "gemini-3.8-flash-high")
 
@@ -119,11 +121,13 @@ def _base_env(provider: str) -> dict[str, str]:
     if provider == "claude":
         for key in ("CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT"):
             env[key] = ""
-    elif provider == "codex":
+    elif provider in ("codex", "codex2"):
         # Do not make a child Codex attach to a parent thread or inherit a parent sandbox/network restriction.
         for key in tuple(env):
             if key.startswith("CODEX_") and key != "CODEX_HOME":
                 env.pop(key, None)
+        if provider == "codex2":
+            env["CODEX_HOME"] = os.path.expanduser(os.environ.get("CODEX2_HOME", "~/.codex-account2"))
     return env
 
 
@@ -214,19 +218,19 @@ def _parse_codex(out: str, err: str, rc: int) -> dict[str, Any]:
             "api_error": failure_text, "stderr_tail": (err or "")[-2000:], "stdout_tail": out[-2000:]}
 
 
-def _run_codex(call: AgentCall) -> _Attempt:
+def _run_codex(call: AgentCall, provider: str = "codex") -> _Attempt:
     # CODEX_EDIT_SANDBOX: on hosts where Codex's bwrap sandbox cannot run (Ubuntu 24.04 restricts unprivileged user
     # namespaces) the operator may allow danger-full-access for editing roles; edits stay in the candidate tree
     # (cwd) and the box ownership gate reverts anything outside the box's files.
     sandbox = os.environ.get("CODEX_EDIT_SANDBOX", "workspace-write") if _editable(call) else "read-only"
     cmd = [PATHS.codex_bin, "--no-daemon", "-s", sandbox, "-a", "never", "-C", str(call.cwd),
-           "-m", _model_for(call, "codex"), "exec"]
-    if session := _session_for(call, "codex"):
+           "-m", _model_for(call, provider), "exec"]
+    if session := _session_for(call, provider):
         cmd += ["resume", "--json", session, "-"]
     else:
         cmd += ["--json", "-"]
-    out, err, rc, secs = _run_process(cmd, call, "codex", stdin_text=call.prompt)
-    return _Attempt("codex", _parse_codex(out, err, rc), rc, secs, cmd)
+    out, err, rc, secs = _run_process(cmd, call, provider, stdin_text=call.prompt)
+    return _Attempt(provider, _parse_codex(out, err, rc), rc, secs, cmd)
 
 
 def _run_antigravity(call: AgentCall) -> _Attempt:
@@ -288,7 +292,8 @@ def run_agent(call: AgentCall, *, log_dir: Path, tag: str) -> AgentResult:
     """Run an agent with audited availability fallback and normalized result JSON."""
     log_dir.mkdir(parents=True, exist_ok=True)
     write_text(log_dir / f"{tag}.prompt.md", call.prompt)
-    runners = {"claude": _run_claude, "codex": _run_codex, "antigravity": _run_antigravity}
+    runners = {"claude": _run_claude, "codex": _run_codex, "codex2": lambda c: _run_codex(c, "codex2"),
+               "antigravity": _run_antigravity}
     attempts: list[_Attempt] = []
     selected: _Attempt | None = None
     providers = _provider_order(call)
