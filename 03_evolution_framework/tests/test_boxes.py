@@ -268,3 +268,19 @@ def test_every_active_box_has_its_own_harness_and_texts():
     for b in active:
         assert _seeds(b.id).get("contract") and _seeds(b.id).get("rulebase"), b.id
         assert b.train_pool() and b.val_pool()
+
+
+def test_each_box_builds_and_evaluates_its_own_binary(monkeypatch):
+    """Box loops run in parallel on one build dir: a box must never evaluate another box's binary."""
+    import os
+    monkeypatch.delenv("OPENROAD_EVOLVED", raising=False)
+    default = PATHS.openroad_evolved
+    reg = load_registry()
+    seen = set()
+    for bid in ("B02_TARGETS", "B04_DRV", "B05_REBUFFER"):
+        with use_box(reg[bid]):
+            p = PATHS.openroad_evolved
+            assert p.name == f"openroad_evolved_{bid}" and p != default
+            seen.add(p)
+    assert len(seen) == 3
+    assert "OPENROAD_EVOLVED" not in os.environ and PATHS.openroad_evolved == default

@@ -56,7 +56,7 @@ case "$mode" in
     echo "[build] overlaying $cand -> $SLOT"
     rsync -a --delete "$cand/" "$SLOT/"
     trap 'echo "[build] restoring pristine rsz"; restore_slot' EXIT
-    bazel_build "$OPENROAD_EVOLVED" "build_evolved_$(date +%Y%m%d_%H%M%S)"
+    bazel_build "$OPENROAD_EVOLVED" "build_evolved_${BUILD_TAG:+${BUILD_TAG}_}$(date +%Y%m%d_%H%M%S)"
     ;;
   restore)
     restore_slot && echo "[build] src/rsz restored from snapshot"

@@ -4,6 +4,7 @@
   "tests/test_boxes.py::test_box_tier_override",
   "tests/test_boxes.py::test_compose_all_stock_is_the_snapshot",
   "tests/test_boxes.py::test_compose_setup_on_overlays_only_owned_changed_files",
+  "tests/test_boxes.py::test_each_box_builds_and_evaluates_its_own_binary",
   "tests/test_boxes.py::test_every_active_box_has_its_own_harness_and_texts",
   "tests/test_boxes.py::test_hold_box_cross_library_split",
   "tests/test_boxes.py::test_judge_drv_objective_and_gates",

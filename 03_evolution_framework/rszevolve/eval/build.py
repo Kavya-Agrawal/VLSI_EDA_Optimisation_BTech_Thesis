@@ -65,9 +65,16 @@ def build_candidate(rsz_dir: Path, knobs: Knobs, *, tag: str = "candidate") -> B
         raise FileNotFoundError(f"{rsz_dir} is not an rsz tree (no src/)")
     script = PATHS.tools / "build_openroad.sh"
     log(f"build[{tag}]: overlay {rsz_dir.relative_to(PATHS.root) if rsz_dir.is_relative_to(PATHS.root) else rsz_dir} and bazelisk build //:openroad")
-    res = run([script, "evolved", rsz_dir], timeout=knobs.build_timeout_s)
-    # the script writes its own full log under build/logs; find the newest
-    logs = sorted((PATHS.build / "logs").glob("build_evolved_*.log"))
+    # Several box loops may build concurrently (one shared source tree, serialized by a lock in the script): each build
+    # gets its own log tag and the binary goes to PATHS.openroad_evolved, which is per box while a box is active.
+    import re as _re
+    build_tag = _re.sub(r"[^A-Za-z0-9_.-]", "_", tag)[:80]
+    binary = PATHS.openroad_evolved
+    if binary.exists():          # never let a stale binary pass for this build
+        binary.chmod(0o755); binary.unlink()
+    res = run([script, "evolved", rsz_dir], timeout=knobs.build_timeout_s,
+              env={"BUILD_TAG": build_tag, "OPENROAD_EVOLVED": str(binary)})
+    logs = sorted((PATHS.build / "logs").glob(f"build_evolved_{build_tag}_*.log"))
     log_path = logs[-1] if logs else PATHS.build / "logs" / "missing.log"
     full = log_path.read_text() if log_path.exists() else res.stdout
     errs, warns = _parse(full)

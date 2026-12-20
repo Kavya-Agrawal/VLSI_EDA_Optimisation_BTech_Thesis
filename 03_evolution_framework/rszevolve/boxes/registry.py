@@ -174,11 +174,16 @@ def current_box() -> Box | None:
 def use_box(box: Box) -> Iterator[Box]:
     """Scope PATHS (and the "BOX" tier) to `box` for the duration of the block; always restored afterwards."""
     saved = {name: getattr(PATHS, name) for name in REBOUND}
+    import os
+    saved_bin = os.environ.get("OPENROAD_EVOLVED")
     saved_tier = config.TIER_OVERRIDES.get("BOX")
     saved_val = config.TIER_OVERRIDES.get("BOXVAL")
     try:
         for name, value in box.paths().items():
             setattr(PATHS, name, value)
+        # each box builds and evaluates its own binary: box loops run in parallel and must never pick up
+        # another box's candidate (they share one OpenROAD source tree and build directory)
+        os.environ["OPENROAD_EVOLVED"] = str(PATHS.build / "bin" / f"openroad_evolved_{box.id}")
         if box.designs:
             config.TIER_OVERRIDES["BOX"] = list(box.designs)
         else:
@@ -190,6 +195,10 @@ def use_box(box: Box) -> Iterator[Box]:
         _ACTIVE.pop()
         for name, value in saved.items():
             setattr(PATHS, name, value)
+        if saved_bin is None:
+            os.environ.pop("OPENROAD_EVOLVED", None)
+        else:
+            os.environ["OPENROAD_EVOLVED"] = saved_bin
         for key, val in (("BOX", saved_tier), ("BOXVAL", saved_val)):
             if val is None:
                 config.TIER_OVERRIDES.pop(key, None)
