@@ -216,6 +216,26 @@ def evaluate(rsz_dir: Path, knobs: Knobs, *, tier: str = "A", replicates: int = 
                "every repair move): the changed code did not alter a single committed decision on this harness. "
                "Target code that is actually executed by this box's harness (see the dossier's 'executed path').")
         vs_champ.reasons.append(msg); vs_champ.accepted = False; vs_base.reasons.append(msg)
+    # Runtime gate (CPU time, load-independent): a faster-QoR candidate that takes much longer is not acceptable.
+    cpu_pairs = {k: ((agg.get(k) or {}).get("cpu_s") or {}).get("mean") for k in champ}
+    cpu_ref = {k: ((champ.get(k) or {}).get("cpu_s") or {}).get("mean") for k in champ}
+    both = [k for k in champ if cpu_pairs.get(k) and cpu_ref.get(k)]
+    if both:
+        total = sum(cpu_pairs[k] for k in both) / max(1e-9, sum(cpu_ref[k] for k in both))
+        for k in both:
+            if k in vs_champ.per_design:
+                vs_champ.per_design[k]["cpu_ratio"] = cpu_pairs[k] / cpu_ref[k]
+        msg = f"CPU time vs reference: x{total:.2f} total (" + ", ".join(f"{k} x{cpu_pairs[k]/cpu_ref[k]:.2f}" for k in both) + ")"
+        vs_base.reasons.append("info: " + msg)
+        if knobs.max_cpu_ratio > 0 and total > knobs.max_cpu_ratio:
+            vs_champ.reasons.append(f"runtime: {msg} exceeds the limit x{knobs.max_cpu_ratio:.2f}"); vs_champ.accepted = False
+        if knobs.max_cpu_ratio_design > 0:
+            slow = [k for k in both if cpu_ref[k] >= 20 and cpu_pairs[k] / cpu_ref[k] > knobs.max_cpu_ratio_design]
+            for k in slow:
+                vs_champ.reasons.append(f"runtime: {k} CPU x{cpu_pairs[k]/cpu_ref[k]:.2f} vs reference (limit x{knobs.max_cpu_ratio_design:.2f})")
+                vs_champ.accepted = False
+    elif knobs.max_cpu_ratio > 0:
+        vs_base.reasons.append("warning: runtime gate skipped (no CPU time for candidate or reference; re-run the baseline on Linux)")
     if note.startswith("new logic never fired"):
         vs_champ.reasons.append(note); vs_champ.accepted = False
         vs_base.reasons.append(note)

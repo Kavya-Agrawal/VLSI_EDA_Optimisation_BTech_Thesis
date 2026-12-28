@@ -171,6 +171,8 @@ class Knobs:
     hold_w_area: float = 0.02                     # x relative change of hold-buffer area (10% less area = +0.002)
     hold_tns_tolerance_ns: float = 0.001          # residual hold TNS may not be worse than reference by more than this
     hold_violation_tolerance: int = 0             # residual hold-violating endpoints allowed above reference
+    max_cpu_ratio: float = 0.0                    # >0: reject if total CPU time of the runs > ratio x reference (0 = off)
+    max_cpu_ratio_design: float = 0.0             # >0: reject if any design with >= 20 s reference CPU exceeds this ratio
     hold_margin_period_frac: float = 0.0          # >0: add `-hold_margin frac*period` to a -hold repair (over-fix target,
                                                   # like ORFS HOLD_SLACK_MARGIN; scales with each design's clock/units)
     eval_timeout_s: int = 1800

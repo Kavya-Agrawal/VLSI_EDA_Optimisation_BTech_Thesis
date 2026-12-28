@@ -115,6 +115,9 @@ What that means for your box:
 4. **Stay general.** No design, instance or cell names, no constants fitted to one library: the composed Resizer is
    judged on held-out designs and libraries.
 5. **Stay deterministic and bounded.** Same input, same output; deterministic work limits, never wall-clock time.
+6. **Do not slow the tool down.** CPU time of the harness runs is a hard gate: at most 1.2x the reference in total
+   and 1.5x on any large design. A QoR gain bought with double runtime is rejected (an earlier setup champion was
+   ~2x slower; that must not happen again).
 
 After the per-box loops, the switch combinations (all 0, single boxes, pairs, all 1) are built and compared up to
 post-route; interactions between boxes are measured there.

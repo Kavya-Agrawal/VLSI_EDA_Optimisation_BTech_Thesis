@@ -167,9 +167,18 @@ def run_one(binary: Path, design: Design, variant: str, out_dir: Path, knobs: Kn
     out_dir.mkdir(parents=True, exist_ok=True)
     env = env_for(design, variant, out_dir, knobs, skip_repair=skip_repair, repair_args=repair_args, sdc_override=sdc_override)
     cmd = [binary, "-no_splash", "-exit", "-metrics", out_dir / "or_metrics.json", PATHS.tcl / knobs.eval_script]
+    # CPU time (user + sys) of the whole OpenROAD run: a load-independent runtime measure (wall time swings with the
+    # number of parallel jobs). GNU time is Linux-only; on macOS no CPU time is recorded and the runtime gate is skipped.
+    import sys as _sys
+    if _sys.platform.startswith("linux") and Path("/usr/bin/time").exists():
+        cmd = ["/usr/bin/time", "-f", "EVO_CPU_S %U %S", *cmd]
     res = run(cmd, env=env, timeout=timeout or knobs.eval_timeout_s, log_file=out_dir / "openroad.log")
     metrics = read_json(out_dir / "metrics.json", {}) or {}
     if metrics:
+        import re as _re
+        cpu = _re.findall(r"EVO_CPU_S ([0-9.]+) ([0-9.]+)", res.stdout)
+        if cpu:
+            metrics["cpu_s"] = float(cpu[-1][0]) + float(cpu[-1][1])
         metrics["evolve_counters"] = parse_counters(res.stdout)
         metrics["repair_stats"] = parse_repair_stats(res.stdout)
         write_json(out_dir / "metrics.json", metrics)
@@ -259,6 +268,7 @@ def aggregate(runs: list[EvalRun]) -> dict[str, dict[str, Any]]:
                        "placement_violations": max(float(r.metrics.get("final_placement_violations", 0) or 0) for r in good)}
                       if all(r.metrics.get("final") for r in good) else None),
             "repair_ms": stat("repair_ms", "metrics") if all("repair_ms" in r.metrics for r in good) else None,
+            "cpu_s": stat("cpu_s", "metrics") if all("cpu_s" in r.metrics for r in good) else None,
             "deterministic": (wns["max"] - wns["min"] < 1e-6) and (tns["max"] - tns["min"] < 1e-6),
             "evolve_counters": good[0].metrics.get("evolve_counters", {}),
             "repair_stats": good[0].metrics.get("repair_stats", {}),
