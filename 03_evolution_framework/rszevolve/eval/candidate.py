@@ -203,6 +203,19 @@ def evaluate(rsz_dir: Path, knobs: Knobs, *, tier: str = "A", replicates: int = 
                 if has_applied else "new logic never fired on any design (all RSZ_EVOLVE counters are 0): hypothesis is inapplicable here")
     else:
         note = ""
+    # No-op detection: identical numbers AND identical move counts on every design = the changed code altered no
+    # committed decision on this harness (it is not on the executed path, or its effect is always overridden).
+    def _same(a: dict, r: dict) -> bool:
+        keys = ("wns_setup", "tns_setup", "area_um2")
+        pa, pr = a.get("post", {}), r.get("post", {})
+        return (all(abs(float(pa[k]["mean"]) - float(pr[k]["mean"])) < 1e-12 for k in keys if k in pa and k in pr)
+                and (a.get("repair_stats") or {}) == (r.get("repair_stats") or {}))
+    compared = [k for k in champ if (agg.get(k) or {}).get("ok") and (champ.get(k) or {}).get("ok")]
+    if compared and all(_same(agg[k], champ[k]) for k in compared):
+        msg = ("candidate is BIT-IDENTICAL to the reference on every design (same WNS/TNS/area and the same count of "
+               "every repair move): the changed code did not alter a single committed decision on this harness. "
+               "Target code that is actually executed by this box's harness (see the dossier's 'executed path').")
+        vs_champ.reasons.append(msg); vs_champ.accepted = False; vs_base.reasons.append(msg)
     if note.startswith("new logic never fired"):
         vs_champ.reasons.append(note); vs_champ.accepted = False
         vs_base.reasons.append(note)

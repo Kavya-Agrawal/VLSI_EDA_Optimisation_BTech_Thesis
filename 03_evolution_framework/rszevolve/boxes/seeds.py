@@ -28,6 +28,17 @@ ORFS flow goes through it (floorplan, CTS stage, global-route stage).
    (load delay, WNS, TNS, heuristic) with `pinData` (slack, tns, intrinsic/load delay, level).
 6. Slack queries scoped to `-path_group` (`endpointSlack`, `worstSlack`, `totalNegativeSlack`).
 
+## Executed path in THIS harness (important)
+The harness runs the default setup repair: phases LEGACY -> LAST_GASP -> CRIT_VT_SWAP (SetupLegacyBase/Policy).
+Those call only these collector methods: `init` (-> `collectViolatingEndpoints`), `getViolatingEndpoints`,
+`useWorstEndpoint`, `findWorstSlackPath`, `repairsPerPass`, `getCurrentEndpointSlack`, `getMaxEndpointCount`,
+`getTotalViolations`, `endpointSlack`, `worstSlack`, `totalNegativeSlack`, `refreshGroupSlacks`.
+`collectCritPathDriverPinTargets`, the violator-pin collections (`collectViolatorsBy*`, cone/fanout collectors) and
+startpoint collection are used only by optional phases (PARALLEL_EVAL, WNS_CONE, STARTPOINT_FANOUT, ...) that this
+harness does NOT run: changing them changes nothing here (a previous attempt did exactly that and was a no-op).
+Real levers: which endpoints are violating and in what order (`collectViolatingEndpoints`), the worst-path choice
+per endpoint (`findWorstSlackPath`), and effort per endpoint (`repairsPerPass`, pass budgets).
+
 ## Known weaknesses (starting hypotheses, not facts)
 - Worst-endpoint-first with only each endpoint's single worst path ignores how many violating paths share a driver:
   a gate on hundreds of failing paths is treated like one on a single path.
