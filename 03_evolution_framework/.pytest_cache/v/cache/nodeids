@@ -2,6 +2,7 @@
   "tests/test_boxes.py::test_agent_dirs_are_box_scoped",
   "tests/test_boxes.py::test_box_prompts_fill_every_box_placeholder",
   "tests/test_boxes.py::test_box_tier_override",
+  "tests/test_boxes.py::test_box_uses_its_own_openroad_source_when_ready",
   "tests/test_boxes.py::test_compose_all_stock_is_the_snapshot",
   "tests/test_boxes.py::test_compose_setup_on_overlays_only_owned_changed_files",
   "tests/test_boxes.py::test_each_box_builds_and_evaluates_its_own_binary",

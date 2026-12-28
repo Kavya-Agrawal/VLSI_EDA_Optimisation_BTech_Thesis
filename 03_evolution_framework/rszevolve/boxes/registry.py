@@ -176,6 +176,7 @@ def use_box(box: Box) -> Iterator[Box]:
     saved = {name: getattr(PATHS, name) for name in REBOUND}
     import os
     saved_bin = os.environ.get("OPENROAD_EVOLVED")
+    saved_src, saved_src_env = PATHS.openroad_src, os.environ.get("OPENROAD_SRC")
     saved_tier = config.TIER_OVERRIDES.get("BOX")
     saved_val = config.TIER_OVERRIDES.get("BOXVAL")
     try:
@@ -184,6 +185,13 @@ def use_box(box: Box) -> Iterator[Box]:
         # each box builds and evaluates its own binary: box loops run in parallel and must never pick up
         # another box's candidate (they share one OpenROAD source tree and build directory)
         os.environ["OPENROAD_EVOLVED"] = str(PATHS.build / "bin" / f"openroad_evolved_{box.id}")
+        # Own OpenROAD source tree per box (BOX_OPENROAD_SRC_ROOT/<BOX>/OpenROAD, marked .box_ready once built):
+        # builds and unit tests of parallel box loops then never wait on each other. Otherwise: shared tree + lock.
+        src_root = os.environ.get("BOX_OPENROAD_SRC_ROOT")
+        own = Path(src_root).expanduser() / box.id / "OpenROAD" if src_root else None
+        if own is not None and (own / ".box_ready").exists():
+            PATHS.openroad_src = own
+            os.environ["OPENROAD_SRC"] = str(own)
         if box.designs:
             config.TIER_OVERRIDES["BOX"] = list(box.designs)
         else:
@@ -195,6 +203,11 @@ def use_box(box: Box) -> Iterator[Box]:
         _ACTIVE.pop()
         for name, value in saved.items():
             setattr(PATHS, name, value)
+        PATHS.openroad_src = saved_src
+        if saved_src_env is None:
+            os.environ.pop("OPENROAD_SRC", None)
+        else:
+            os.environ["OPENROAD_SRC"] = saved_src_env
         if saved_bin is None:
             os.environ.pop("OPENROAD_EVOLVED", None)
         else:

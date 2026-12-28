@@ -284,3 +284,20 @@ def test_each_box_builds_and_evaluates_its_own_binary(monkeypatch):
             seen.add(p)
     assert len(seen) == 3
     assert "OPENROAD_EVOLVED" not in os.environ and PATHS.openroad_evolved == default
+
+
+def test_box_uses_its_own_openroad_source_when_ready(tmp_path, monkeypatch):
+    import os
+    monkeypatch.setenv("BOX_OPENROAD_SRC_ROOT", str(tmp_path))
+    monkeypatch.delenv("OPENROAD_SRC", raising=False)
+    shared = PATHS.openroad_src
+    reg = load_registry()
+    (tmp_path / "B02_TARGETS" / "OpenROAD").mkdir(parents=True)
+    (tmp_path / "B02_TARGETS" / "OpenROAD" / ".box_ready").write_text("")
+    (tmp_path / "B04_DRV" / "OpenROAD").mkdir(parents=True)          # not ready -> shared tree
+    with use_box(reg["B02_TARGETS"]):
+        assert PATHS.openroad_src == tmp_path / "B02_TARGETS" / "OpenROAD"
+        assert os.environ["OPENROAD_SRC"] == str(tmp_path / "B02_TARGETS" / "OpenROAD")
+    with use_box(reg["B04_DRV"]):
+        assert PATHS.openroad_src == shared
+    assert PATHS.openroad_src == shared and "OPENROAD_SRC" not in os.environ
