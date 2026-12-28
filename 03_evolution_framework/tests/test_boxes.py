@@ -251,7 +251,7 @@ def test_judge_drv_objective_and_gates():
     assert judge_for(k) is judge_drv
     ref = {"d": _dagg(-0.10)}
     v = judge_drv({"d": _dagg(-0.09, post_area=105.0)}, ref, k)          # better final timing, half the DRV area
-    assert v.accepted and v.per_design["d"]["drv_area_rel"] == pytest.approx(-0.5)
+    assert v.accepted and v.per_design["d"]["drv_area_rel"] == pytest.approx(-5.0 / 110.0)   # vs whole design area
     v = judge_drv({"d": _dagg(-0.05, drv_post=4)}, ref, k)               # leaves DRVs -> rejected by the gate
     assert not v.accepted and any("DRV" in r for r in v.reasons)
 

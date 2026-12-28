@@ -188,7 +188,10 @@ def drv_design_score(cand: dict[str, Any], ref: dict[str, Any], knobs: Knobs) ->
     c_added = _mean(cand["post"], "area_um2") - float((cand.get("pre") or {}).get("area_um2") or _mean(cand["post"], "area_um2"))
     r_added = _mean(ref["post"], "area_um2") - float((ref.get("pre") or {}).get("area_um2") or _mean(ref["post"], "area_um2"))
     d_wns, d_tns = (cw - rw) / period, (ct - rt) / (period * eps)
-    rel_area = (c_added - r_added) / r_added if r_added > 1e-9 else 0.0
+    # area repair_design adds, as a fraction of the whole design's area (relative to the added area itself, a 4 um2
+    # saving on a 90,000 um2 design counted as -77% and dominated the score)
+    design_area = _mean(ref["post"], "area_um2") or 1.0
+    rel_area = (c_added - r_added) / design_area
     score = knobs.wns_weight * d_wns + (1 - knobs.wns_weight) * d_tns - knobs.drv_w_area * max(-1.0, min(1.0, rel_area))
     return {"score": score, "d_wns_frac_period": d_wns, "wns_cand": cw, "wns_ref": rw, "tns_cand": ct, "tns_ref": rt,
             "d_wns_ns": cw - rw, "d_tns_ns": ct - rt, "d_wns_pct_period": 100.0 * d_wns,

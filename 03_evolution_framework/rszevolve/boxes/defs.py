@@ -134,8 +134,8 @@ BOXES: list[dict[str, Any]] = [
         "outputs": "electrically legal netlist (repeaters inserted, drivers resized)",
         "goal": "Make the design electrically legal with buffers that also help (or at least do not hurt) timing.",
         "objective": "gate: DRV after repair_design not more than the reference; score = 0.7 dWNS/period + 0.3 "
-                     "dTNS/(period*endpoints) after the stock setup repair that follows - 0.02 x relative change of "
-                     "the area repair_design adds (score.judge_drv)",
+                     "dTNS/(period*endpoints) after the stock setup repair that follows - 0.5 x (change of the area "
+                     "repair_design adds) / design area (score.judge_drv)",
         "knobs": DRV_KNOBS,
     },
     {
