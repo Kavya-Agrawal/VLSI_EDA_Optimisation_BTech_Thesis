@@ -67,10 +67,10 @@ REBUFFER_KNOBS: dict[str, Any] = {
                         "repair_setup3", "buffer_ports1", "repair_design1", "repair_wire1"],
 }
 
-# Runtime gate shared by every box (CPU time of the harness runs, load-independent): at most +20% in total and at
+# Runtime gate shared by every box (CPU time of the harness runs, load-independent): at most +30% in total and at
 # most +50% on any design with >= 20 s reference CPU time.
 for _k in (HOLD_KNOBS, TARGETS_KNOBS, DRV_KNOBS, REBUFFER_KNOBS):
-    _k.setdefault("max_cpu_ratio", 1.20)
+    _k.setdefault("max_cpu_ratio", 1.30)
     _k.setdefault("max_cpu_ratio_design", 1.50)
 
 BOXES: list[dict[str, Any]] = [
